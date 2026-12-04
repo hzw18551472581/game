@@ -165,10 +165,109 @@
       });
     }
 
+    var glSurface = null;
+
+    function createOffscreenCanvas(w, h) {
+      var cw = Math.max(1, Math.floor(w || 256));
+      var ch = Math.max(1, Math.floor(h || 256));
+      if (isWeChat) {
+        var cWx = wx.createCanvas();
+        cWx.width = cw;
+        cWx.height = ch;
+        return cWx;
+      }
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        var cDom = document.createElement('canvas');
+        cDom.width = cw;
+        cDom.height = ch;
+        return cDom;
+      }
+      return null;
+    }
+
+    function createWebGLSurface() {
+      if (glSurface) return glSurface;
+      if (isWeChat) {
+        try {
+          var wxGl = wx.createCanvas();
+          wxGl.width = Math.floor(width * dpr);
+          wxGl.height = Math.floor(height * dpr);
+          if (!wxGl.style) wxGl.style = {};
+          if (typeof wxGl.addEventListener !== 'function') wxGl.addEventListener = function () {};
+          if (typeof wxGl.removeEventListener !== 'function') wxGl.removeEventListener = function () {};
+          var wxVisible = false;
+          glSurface = {
+            canvas: wxGl,
+            isLayered: false,
+            setVisible: function (vis) { wxVisible = Boolean(vis); },
+            isVisible: function () { return wxVisible; },
+            resize: function (w2, h2, d2) {
+              wxGl.width = Math.floor(w2 * (d2 || dpr));
+              wxGl.height = Math.floor(h2 * (d2 || dpr));
+            },
+            compositeTo2D: function (targetCtx, w2, h2) {
+              if (!wxVisible || !targetCtx) return;
+              try { targetCtx.drawImage(wxGl, 0, 0, w2, h2); } catch (ec) {}
+            }
+          };
+          return glSurface;
+        } catch (ewx) {
+          return null;
+        }
+      }
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function' && canvas) {
+        var domGl = document.createElement('canvas');
+        domGl.id = 'geo3dWebGLCanvas';
+        domGl.width = Math.floor(width * dpr);
+        domGl.height = Math.floor(height * dpr);
+        domGl.style.position = 'fixed';
+        domGl.style.left = '0';
+        domGl.style.top = '0';
+        domGl.style.width = width + 'px';
+        domGl.style.height = height + 'px';
+        domGl.style.zIndex = '1';
+        domGl.style.pointerEvents = 'none';
+        domGl.style.display = 'none';
+
+        canvas.style.position = 'fixed';
+        canvas.style.left = '0';
+        canvas.style.top = '0';
+        canvas.style.zIndex = '2';
+        canvas.style.background = 'transparent';
+
+        if (canvas.parentNode) {
+          canvas.parentNode.insertBefore(domGl, canvas);
+        } else if (document.body) {
+          document.body.appendChild(domGl);
+        }
+        var domVisible = false;
+        glSurface = {
+          canvas: domGl,
+          isLayered: true,
+          setVisible: function (vis) {
+            domVisible = Boolean(vis);
+            domGl.style.display = domVisible ? 'block' : 'none';
+          },
+          isVisible: function () { return domVisible; },
+          resize: function (w2, h2, d2) {
+            domGl.style.width = w2 + 'px';
+            domGl.style.height = h2 + 'px';
+            domGl.width = Math.floor(w2 * (d2 || dpr));
+            domGl.height = Math.floor(h2 * (d2 || dpr));
+          },
+          compositeTo2D: function () {}
+        };
+        return glSurface;
+      }
+      return null;
+    }
+
     return {
       isWeChat: isWeChat,
       canvas: canvas,
       ctx: ctx,
+      createOffscreenCanvas: createOffscreenCanvas,
+      createWebGLSurface: createWebGLSurface,
       getSize: function () { return { width: width, height: height, dpr: dpr, safeTop: safeTop, safeBottom: safeBottom }; },
       onPointerDown: function (fn) { listeners.down.push(fn); },
       onPointerMove: function (fn) { listeners.move.push(fn); },

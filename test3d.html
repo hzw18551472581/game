@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>视界几何 3D · Three.js 概念图原型</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      background: linear-gradient(180deg, #98caf0 0%, #c6e2f6 38%, #f3e4cd 74%, #f3d6a2 100%);
+      touch-action: none;
+    }
+    #stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+    }
+    /* Dreamy Monument Valley Sky Backdrop (SVG sun, clouds, distant silhouettes, horizon water) */
+    #backdrop {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0;
+    }
+    #webgl-wrap {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 1;
+    }
+    #webgl-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    /* Concept-art Frosted HUD */
+    .hud-top {
+      position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      width: min(calc(100% - 24px), 420px);
+      display: flex; align-items: center; gap: 8px;
+      z-index: 10; pointer-events: none;
+    }
+    .circle-btn {
+      pointer-events: auto;
+      width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.92);
+      background: rgba(255,252,248,0.88);
+      box-shadow: 0 4px 12px rgba(45, 58, 92, 0.14);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; color: #3a3136; cursor: pointer; flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .circle-btn:active { transform: scale(0.92); }
+    .title-pill {
+      pointer-events: auto;
+      flex: 1; height: 48px; border-radius: 24px;
+      border: 1.5px solid rgba(255,255,255,0.9);
+      background: rgba(255,251,246,0.82);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 5px 16px rgba(45, 58, 92, 0.13);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px 0 16px; gap: 6px;
+    }
+    .title-text { flex: 1; text-align: center; min-width: 0; }
+    .title-main { font-size: 15px; font-weight: 800; color: #362e36; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title-sub { font-size: 10.5px; font-weight: 600; color: #6c5e68; margin-top: 1px; }
+    .mode-chip {
+      padding: 5px 10px; border-radius: 14px; border: 1px solid rgba(160,150,170,0.35);
+      background: rgba(244,240,236,0.94); color: #3a3136;
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .mode-chip.active { background: #5a7ca8; color: #fff; border-color: #5a7ca8; }
+
+    .tip-pill {
+      position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 56px); left: 50%; transform: translateX(-50%);
+      max-width: min(calc(100% - 28px), 370px);
+      padding: 5px 14px; border-radius: 15px;
+      background: rgba(66, 52, 78, 0.72);
+      border: 1px solid rgba(255,255,255,0.32);
+      color: #fff6e8; font-size: 11px; font-weight: 600;
+      text-align: center; z-index: 10; pointer-events: none;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .tip-pill.aligned {
+      background: rgba(46, 118, 92, 0.86);
+      border-color: rgba(255, 232, 156, 0.65);
+      color: #fffbe0;
+    }
+
+    /* Right unified zoom pill (matches concept art) */
+    .zoom-pill {
+      position: fixed; right: 14px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
+      width: 44px; border-radius: 22px;
+      background: rgba(255, 251, 245, 0.92);
+      border: 1.5px solid rgba(255,255,255,0.94);
+      box-shadow: 0 6px 18px rgba(56, 50, 74, 0.16);
+      display: flex; flex-direction: column; align-items: center;
+      padding: 6px 0; z-index: 10;
+    }
+    .zoom-btn {
+      width: 36px; height: 34px; border: none; background: transparent;
+      font-size: 18px; font-weight: 700; color: #3f353b; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zoom-btn.reset-txt { font-size: 11.5px; font-weight: 700; color: #564a50; height: 30px; }
+    .zoom-sep { width: 22px; height: 1px; background: rgba(150,136,128,0.22); margin: 2px 0; }
+
+    /* Bottom rotate pills */
+    .hud-bottom {
+      position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      display: flex; gap: 12px; z-index: 10;
+    }
+    .rot-btn {
+      height: 42px; padding: 0 18px; border-radius: 21px;
+      border: 1.5px solid rgba(255,255,255,0.94);
+      background: rgba(255, 251, 245, 0.92);
+      box-shadow: 0 6px 16px rgba(62, 54, 78, 0.14);
+      font-size: 13.5px; font-weight: 700; color: #3a3136;
+      white-space: nowrap;
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+      transition: transform 0.15s ease;
+    }
+    .rot-btn:active { transform: scale(0.94); }
+
+    /* Slim horizontal mechanism chips bar tucked neatly below tip pill (never blocks wizard!) */
+    .mech-panel {
+      position: fixed; top: calc(max(14px, env(safe-area-inset-top)) + 86px); left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: row; gap: 6px; z-index: 10;
+      max-width: calc(100% - 20px);
+    }
+    .mech-chip {
+      padding: 4px 8px; border-radius: 12px;
+      background: rgba(255, 251, 245, 0.84);
+      border: 1.2px solid rgba(255,255,255,0.9);
+      box-shadow: 0 3px 10px rgba(56, 50, 74, 0.11);
+      font-size: 10.5px; font-weight: 700; color: #4a3f46;
+      white-space: nowrap;
+      cursor: pointer; display: flex; align-items: center; gap: 3px;
+      transition: all 0.2s ease;
+    }
+    .mech-chip.done {
+      background: rgba(226, 248, 236, 0.92);
+      border-color: #7cc9a6;
+      color: #256e52;
+    }
+    .mech-chip:active { transform: scale(0.95); }
+
+    /* Win Modal */
+    .win-overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: rgba(34, 30, 52, 0.42);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+    }
+    .win-overlay.show { display: flex; }
+    .win-card {
+      width: min(calc(100% - 48px), 310px);
+      background: linear-gradient(180deg, #fffdf8 0%, #fff4e4 100%);
+      border-radius: 26px; padding: 26px 22px 20px;
+      border: 2px solid rgba(255,255,255,0.95);
+      box-shadow: 0 18px 44px rgba(36, 30, 62, 0.28);
+      text-align: center;
+    }
+    .win-stars { font-size: 34px; color: #ffb928; letter-spacing: 6px; margin-bottom: 8px; }
+    .win-title { font-size: 20px; font-weight: 800; color: #362e36; margin-bottom: 6px; }
+    .win-desc { font-size: 12.5px; color: #756870; margin-bottom: 20px; line-height: 1.5; }
+    .win-actions { display: flex; gap: 10px; }
+    .win-btn {
+      flex: 1; height: 42px; border-radius: 14px; border: none;
+      font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .win-btn.secondary { background: #f2e5d6; color: #3a3136; }
+    .win-btn.primary { background: #3a3136; color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- Concept-Art Painted Sky Backdrop -->
+    <svg id="backdrop" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#96c9f0" />
+          <stop offset="34%" stop-color="#c3dff6" />
+          <stop offset="68%" stop-color="#f2e4ce" />
+          <stop offset="86%" stop-color="#f8dbae" />
+          <stop offset="100%" stop-color="#ecc88f" />
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffdf4" stop-opacity="0.96" />
+          <stop offset="48%" stop-color="#fff8e0" stop-opacity="0.72" />
+          <stop offset="100%" stop-color="#fff4d6" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f5d49d" stop-opacity="0.75" />
+          <stop offset="100%" stop-color="#e3bc82" stop-opacity="0.95" />
+        </linearGradient>
+      </defs>
+      <rect width="390" height="844" fill="url(#skyGrad)" />
+      <!-- Warm morning sun -->
+      <circle cx="122" cy="192" r="78" fill="url(#sunGlow)" />
+      <circle cx="122" cy="192" r="36" fill="#fffaf0" opacity="0.92" />
+      <!-- Soft distant fairytale castle silhouettes (left & right) -->
+      <g fill="#9db6df" opacity="0.52">
+        <path d="M22 415 L22 336 L19 336 L26 308 L33 336 L30 336 L30 354 L42 354 L42 296 L38 296 L48 258 L58 296 L54 296 L54 342 L68 342 L68 320 L65 320 L72 298 L79 320 L76 320 L76 415 Z" />
+        <ellipse cx="48" cy="415" rx="46" ry="12" fill="#e6ecf6" opacity="0.7" />
+      </g>
+      <g fill="#a6bde2" opacity="0.46">
+        <path d="M332 458 L332 394 L329 394 L336 372 L343 394 L340 394 L340 404 L350 404 L350 364 L347 364 L356 334 L365 364 L362 364 L362 396 L372 396 L372 378 L377 362 L382 378 L382 458 Z" />
+        <ellipse cx="358" cy="458" rx="40" ry="10" fill="#ebeef6" opacity="0.65" />
+      </g>
+      <!-- Upper fluffy flat-bottom clouds -->
+      <g fill="#ffffff" opacity="0.82">
+        <path d="M-10 176 Q14 146 46 154 Q66 136 92 152 Q112 154 116 176 Z" />
+        <path d="M276 156 Q296 134 326 140 Q352 120 384 136 Q400 144 402 156 Z" />
+        <path d="M330 274 Q346 254 370 258 Q386 248 400 264 L400 274 Z" opacity="0.72" />
+      </g>
+      <!-- Calm golden sand/horizon band -->
+      <rect x="0" y="704" width="390" height="140" fill="url(#seaGrad)" />
+      <g stroke="#fff3d4" stroke-width="1.2" opacity="0.5">
+        <line x1="28" y1="726" x2="118" y2="726" />
+        <line x1="226" y1="742" x2="342" y2="742" />
+        <line x1="72" y1="764" x2="210" y2="764" />
+        <line x1="260" y1="788" x2="356" y2="788" />
+      </g>
+    </svg>
+
+    <div id="webgl-wrap"></div>
+
+    <!-- Top Concept HUD -->
+    <div class="hud-top">
+      <button class="circle-btn" id="btn-home" title="返回原版游戏">🏠</button>
+      <div class="title-pill">
+        <div class="title-text">
+          <div class="title-main" id="hud-title">🧪 视界初启 · Three.js</div>
+          <div class="title-sub" id="hud-sub">迷宫模式 · 步 0 · 225°</div>
+        </div>
+        <button class="mode-chip" id="btn-mode">原图对照</button>
+      </div>
+      <button class="circle-btn" id="btn-reset" title="重置迷宫">↻</button>
+    </div>
+
+    <div class="tip-pill" id="tip-pill">点击红滑块、木栅栏、中景转阶，再旋转视角(315°)拼通金星塔</div>
+
+    <!-- Quick mechanism helper chips -->
+    <div class="mech-panel" id="mech-panel">
+      <button class="mech-chip" id="chip-bridge">🧱 拱桥滑块</button>
+      <button class="mech-chip" id="chip-fence">🪵 木栅栏门</button>
+      <button class="mech-chip" id="chip-stairs">🌀 中景转阶</button>
+      <button class="mech-chip" id="chip-cam">👁️ 视角对齐</button>
+    </div>
+
+    <!-- Right Zoom Pill -->
+    <div class="zoom-pill">
+      <button class="zoom-btn" id="btn-zoom-in">＋</button>
+      <div class="zoom-sep"></div>
+      <button class="zoom-btn reset-txt" id="btn-zoom-reset">复位</button>
+      <div class="zoom-sep"></div>
+      <button class="zoom-btn" id="btn-zoom-out">－</button>
+    </div>
+
+    <!-- Bottom Rotation Pills -->
+    <div class="hud-bottom">
+      <button class="rot-btn" id="btn-rot-left">↺ 左转视角</button>
+      <button class="rot-btn" id="btn-rot-right">右转视角 ↻</button>
+    </div>
+
+    <!-- Win Overlay -->
+    <div class="win-overlay" id="win-overlay">
+      <div class="win-card">
+        <div class="win-stars">★★★</div>
+        <div class="win-title">幻境重塑通关！</div>
+        <div class="win-desc" id="win-desc">你已通过机关与视错觉复原空中圣殿，并带领小巫师登上金星塔顶。</div>
+        <div class="win-actions">
+          <button class="win-btn secondary" id="btn-win-replay">再玩一次</button>
+          <button class="win-btn primary" id="btn-win-preset">欣赏完整城堡</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/vendor/three.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    if (!window.THREE) {
+      document.getElementById('tip-pill').textContent = 'Three.js 未加载，请检查 assets/vendor/three.min.js';
+      return;
+    }
+    var THREE = window.THREE;
+
+    // =========================================================================
+    // 1. 轻柔竖琴/木琴 WebAudio 反馈
+    // =========================================================================
+    var audioCtx = null;
+    function playTone(freq, dur, vol, type) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(vol || 0.08, audioCtx.currentTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.25));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + (dur || 0.25) + 0.02);
+      } catch (e) {}
+    }
+    var sfx = {
+      click: function () { playTone(523.25, 0.16, 0.07, 'triangle'); },
+      mech:  function () { playTone(392.00, 0.22, 0.08, 'triangle'); setTimeout(function () { playTone(587.33, 0.28, 0.08, 'sine'); }, 75); },
+      rot:   function () { playTone(329.63, 0.18, 0.06, 'sine'); },
+      align: function () { playTone(587.33, 0.30, 0.08, 'sine'); setTimeout(function () { playTone(880.00, 0.45, 0.09, 'sine'); }, 90); },
+      step:  function () { playTone(440 + Math.random() * 60, 0.07, 0.035, 'triangle'); },
+      win:   function () {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+          setTimeout(function () { playTone(f, 0.55, 0.09, 'sine'); }, i * 110);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 2. 程序化美术材质贴图（奶油石灰石 / 薄荷玉大理石 / 暖陶砖墙 / 轨桥金线 / 魔法阵 / 晨雾云）
+    // =========================================================================
+    function makeTexture(size, drawFn) {
+      var c = document.createElement('canvas');
+      c.width = c.height = size;
+      var ctx = c.getContext('2d');
+      drawFn(ctx, size);
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    var texCream = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, s, s);
+      g.addColorStop(0, '#f3e5cf');
+      g.addColorStop(1, '#e1ccb1');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      for (var i = 0; i < 650; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,242,0.18)' : 'rgba(156,130,104,0.10)';
+        ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 4, 2);
+      }
+      ctx.strokeStyle = 'rgba(164, 138, 114, 0.18)';
+      ctx.lineWidth = 1.2;
+      for (var y = 64; y < s; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+      }
+    });
+
+    var texMintMarble = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, s, s);
+      g.addColorStop(0, '#9bd5bf');
+      g.addColorStop(0.5, '#7fc2ab');
+      g.addColorStop(1, '#66ab94');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      ctx.lineCap = 'round';
+      for (var i = 0; i < 16; i++) {
+        ctx.beginPath();
+        var y0 = (i / 16) * s + (Math.random() - 0.5) * 18;
+        ctx.moveTo(-10, y0);
+        ctx.bezierCurveTo(s * 0.3, y0 + (Math.random() - 0.5) * 44, s * 0.68, y0 + (Math.random() - 0.5) * 44, s + 10, y0 + (Math.random() - 0.5) * 28);
+        ctx.strokeStyle = i % 3 === 0 ? 'rgba(220, 248, 236, 0.42)' : 'rgba(54, 116, 98, 0.28)';
+        ctx.lineWidth = i % 3 === 0 ? 4.8 : 2.6;
+        ctx.stroke();
+      }
+    });
+
+    var texTerraBrick = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, 0, s);
+      g.addColorStop(0, '#d27358');
+      g.addColorStop(1, '#b85a43');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      var rows = 8, rh = s / rows;
+      ctx.strokeStyle = 'rgba(246, 206, 186, 0.30)';
+      ctx.lineWidth = 1.6;
+      for (var r = 0; r < rows; r++) {
+        var y = r * rh;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+        var off = (r % 2) * 32;
+        for (var x = off; x < s; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rh); ctx.stroke();
+        }
+      }
+    });
+
+    var texBridgeDeck = makeTexture(256, function (ctx, s) {
+      ctx.fillStyle = '#f2e4cc';
+      ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = '#f8eedc';
+      ctx.fillRect(0, 0, 26, s);
+      ctx.fillRect(s - 26, 0, 26, s);
+      ctx.fillStyle = '#e7d5b8';
+      ctx.fillRect(32, 0, s - 64, s);
+      ctx.strokeStyle = '#b48a62';
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath(); ctx.moveTo(64, 0); ctx.lineTo(64, s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s - 64, 0); ctx.lineTo(s - 64, s); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(154, 122, 92, 0.50)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(30, s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s - 30, 0); ctx.lineTo(s - 30, s); ctx.stroke();
+    });
+    texBridgeDeck.wrapS = THREE.ClampToEdgeWrapping;
+    texBridgeDeck.wrapT = THREE.RepeatWrapping;
+    texBridgeDeck.repeat.set(1, 3.2);
+
+    var texRuneCircle = makeTexture(256, function (ctx, s) {
+      var cx = s / 2, cy = s / 2;
+      var rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 116);
+      rg.addColorStop(0, 'rgba(255, 232, 140, 0.55)');
+      rg.addColorStop(0.7, 'rgba(255, 206, 94, 0.25)');
+      rg.addColorStop(1, 'rgba(255, 206, 94, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = '#f2be4c';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 100, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 82, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.stroke();
+      // 六芒星魔法纹路
+      ctx.lineWidth = 2.6;
+      for (var t = 0; t < 2; t++) {
+        ctx.beginPath();
+        for (var k = 0; k < 3; k++) {
+          var a = (t * Math.PI / 3) + (k * Math.PI * 2 / 3) - Math.PI / 2;
+          var px = cx + Math.cos(a) * 80, py = cy + Math.sin(a) * 80;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.stroke();
+      }
+      for (var d = 0; d < 12; d++) {
+        var da = (d / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(da) * 85, cy + Math.sin(da) * 85);
+        ctx.lineTo(cx + Math.cos(da) * 97, cy + Math.sin(da) * 97);
+        ctx.stroke();
+      }
+    });
+
+    var texCloud = makeTexture(128, function (ctx, s) {
+      var rg = ctx.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s / 2);
+      rg.addColorStop(0, 'rgba(255, 253, 250, 0.92)');
+      rg.addColorStop(0.52, 'rgba(255, 248, 240, 0.56)');
+      rg.addColorStop(1, 'rgba(255, 248, 240, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, s, s);
+    });
+
+    var texStarGlow = makeTexture(128, function (ctx, s) {
+      var rg = ctx.createRadialGradient(s / 2, s / 2, 4, s / 2, s / 2, s / 2);
+      rg.addColorStop(0, 'rgba(255, 246, 192, 0.95)');
+      rg.addColorStop(0.4, 'rgba(255, 214, 96, 0.45)');
+      rg.addColorStop(1, 'rgba(255, 200, 70, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, s, s);
+    });
+
+    // 辅助函数：将 sRGB 概念图色值准确转换至 Three.js 线性色彩空间，彻底杜绝发白发雾！
+    function srgbCol(hex) { return new THREE.Color(hex).convertSRGBToLinear(); }
+
+    // 统一低饱和莫兰迪材质库（精准复刻概念图奶油石/翡翠大理石/暖陶砖/紫灰尖顶/暖金木栅栏）
+    var MAT = {
+      cream:     new THREE.MeshStandardMaterial({ map: texCream, roughness: 0.88, metalness: 0.01 }),
+      creamTop:  new THREE.MeshStandardMaterial({ color: srgbCol(0xf7ebd6), roughness: 0.84, metalness: 0.01 }),
+      creamTrim: new THREE.MeshStandardMaterial({ color: srgbCol(0xeadac0), roughness: 0.86, metalness: 0.01 }),
+      mint:      new THREE.MeshStandardMaterial({ map: texMintMarble, roughness: 0.74, metalness: 0.03 }),
+      mintTop:   new THREE.MeshStandardMaterial({ map: texMintMarble, color: srgbCol(0xe8fff5), roughness: 0.70, metalness: 0.03 }),
+      terra:     new THREE.MeshStandardMaterial({ map: texTerraBrick, roughness: 0.82, metalness: 0.02 }),
+      slider:    new THREE.MeshStandardMaterial({ color: srgbCol(0xcf634a), roughness: 0.64, metalness: 0.04 }),
+      sliderTop: new THREE.MeshStandardMaterial({ color: srgbCol(0xdd765e), roughness: 0.58, metalness: 0.04 }),
+      sliderDot: new THREE.MeshStandardMaterial({ color: srgbCol(0xfffaf2), roughness: 0.35, metalness: 0.02 }),
+      slate:     new THREE.MeshStandardMaterial({ color: srgbCol(0x74709e), roughness: 0.78, metalness: 0.04 }),
+      slateDark: new THREE.MeshStandardMaterial({ color: srgbCol(0x5b5784), roughness: 0.82, metalness: 0.04 }),
+      wood:      new THREE.MeshStandardMaterial({ color: srgbCol(0xd9903a), roughness: 0.76, metalness: 0.02 }),
+      bridgeDeck:new THREE.MeshStandardMaterial({ map: texBridgeDeck, roughness: 0.84, metalness: 0.01 }),
+      bush:      new THREE.MeshStandardMaterial({ color: srgbCol(0x4ea870), roughness: 0.86, metalness: 0.0 }),
+      bushLight: new THREE.MeshStandardMaterial({ color: srgbCol(0x72c78e), roughness: 0.86, metalness: 0.0 }),
+      pot:       new THREE.MeshStandardMaterial({ color: srgbCol(0xc47352), roughness: 0.82, metalness: 0.02 }),
+      winGlow:   new THREE.MeshStandardMaterial({ color: srgbCol(0xffd75e), emissive: srgbCol(0xffaa28), emissiveIntensity: 0.85, roughness: 0.35 }),
+      winFrame:  new THREE.MeshStandardMaterial({ color: srgbCol(0x724830), roughness: 0.82 }),
+      darkRecess:new THREE.MeshStandardMaterial({ color: srgbCol(0x5c4b5c), roughness: 0.96 }),
+      gold:      new THREE.MeshStandardMaterial({ color: srgbCol(0xffc324), emissive: srgbCol(0xff9c12), emissiveIntensity: 0.42, roughness: 0.26, metalness: 0.25 }),
+      goldRing:  new THREE.MeshBasicMaterial({ color: 0xffe494, transparent: true, opacity: 0.84 })
+    };
+
+    // =========================================================================
+    // 3. Three.js 场景、正交等轴相机、柔和三点光 & 软阴影
+    // =========================================================================
+    var wrap = document.getElementById('webgl-wrap');
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.96;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    wrap.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+
+    // 正交相机（真等轴投影，保证 3D 视错觉零透视畸变！）
+    var frustumSize = 17.2;
+    var camera = new THREE.OrthographicCamera(-5, 5, 5, -5, -40, 80);
+
+    // 精准雕刻立体明暗关系：主暖阳从左前上方斜射（贴合背景太阳方向！），右侧受光面形成柔和暖紫灰过渡
+    var hemiLight = new THREE.HemisphereLight(0xfff6ea, 0x8e7ea8, 0.56);
+    scene.add(hemiLight);
+
+    var ambLight = new THREE.AmbientLight(0xf2e2d4, 0.14);
+    scene.add(ambLight);
+
+    var sunLight = new THREE.DirectionalLight(0xfff2dc, 1.18);
+    sunLight.position.set(-5, 19, 13);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 48;
+    sunLight.shadow.camera.left = -10;
+    sunLight.shadow.camera.right = 10;
+    sunLight.shadow.camera.top = 10;
+    sunLight.shadow.camera.bottom = -10;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.025;
+    sunLight.shadow.radius = 2.8;
+    scene.add(sunLight);
+
+    var rimLight = new THREE.DirectionalLight(0xaac8f2, 0.34);
+    rimLight.position.set(14, 7, -10);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 4. 真实 3D 雕塑级建筑构件工厂（真镂空拱廊、光滑多级楼梯、锥顶圆塔、花坛灯笼）
+    // =========================================================================
+    var interactiveMeshes = [];
+    function tagInteractive(obj, meta) {
+      obj.traverse(function (ch) {
+        if (ch.isMesh) {
+          ch.userData.interact = meta;
+          interactiveMeshes.push(ch);
+        }
+      });
+    }
+
+    function addBox(parent, w, h, d, x, y, z, mat, castSh, recvSh) {
+      var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = castSh !== false;
+      mesh.receiveShadow = recvSh !== false;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // 真实镂空拱门/连续拱廊（THREE.Shape + 弧形挖孔 + ExtrudeGeometry）
+    function createHollowColonnade(bays, bayW, totalH, archR, archBaseH, depth, mat) {
+      var totalW = bays * bayW;
+      var shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      for (var i = 0; i < bays; i++) {
+        var bx = i * bayW;
+        var pierW = (bayW - archR * 2) * 0.5;
+        shape.lineTo(bx + pierW, 0);
+        shape.lineTo(bx + pierW, archBaseH);
+        shape.absarc(bx + bayW * 0.5, archBaseH, archR, Math.PI, 0, true);
+        shape.lineTo(bx + bayW - pierW, 0);
+        shape.lineTo(bx + bayW, 0);
+      }
+      shape.lineTo(totalW, totalH);
+      shape.lineTo(0, totalH);
+      shape.closePath();
+
+      var geo = new THREE.ExtrudeGeometry(shape, {
+        depth: depth,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 20
+      });
+      geo.translate(-totalW * 0.5, 0, -depth * 0.5);
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    // 精致带窗格的发光圆拱窗
+    function createArchedWindow(w, h) {
+      var g = new THREE.Group();
+      var r = w * 0.5;
+      var rectH = Math.max(0.05, h - r);
+      var sh = new THREE.Shape();
+      sh.moveTo(-r, 0);
+      sh.lineTo(-r, rectH);
+      sh.absarc(0, rectH, r, Math.PI, 0, true);
+      sh.lineTo(r, 0);
+      sh.closePath();
+      var pane = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false, curveSegments: 14 }), MAT.winGlow);
+      g.add(pane);
+      // 十字暖木窗棂
+      var vBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, h * 0.94, 0.055), MAT.winFrame);
+      vBar.position.set(0, h * 0.47, 0.025);
+      g.add(vBar);
+      var hBar = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, 0.032, 0.055), MAT.winFrame);
+      hBar.position.set(0, rectH * 0.65, 0.025);
+      g.add(hBar);
+      var sill = new THREE.Mesh(new THREE.BoxGeometry(w * 1.18, 0.045, 0.09), MAT.creamTrim);
+      sill.position.set(0, -0.02, 0.035);
+      g.add(sill);
+      return g;
+    }
+
+    // 多级平滑雕刻石梯（沿局部 -Z 方向攀升）
+    function createStairFlight(width, rise, run, steps, matTop, matSide) {
+      var g = new THREE.Group();
+      var stepH = rise / steps;
+      var stepD = run / steps;
+      for (var i = 0; i < steps; i++) {
+        var hCur = stepH * (i + 1);
+        var zPos = run * 0.5 - stepD * (i + 0.5);
+        addBox(g, width, hCur, stepD + 0.015, 0, hCur * 0.5, zPos, matSide || MAT.cream);
+        addBox(g, width + 0.02, 0.035, stepD + 0.02, 0, hCur + 0.01, zPos, matTop || MAT.creamTop);
+      }
+      return g;
+    }
+
+    // 绿植盆栽 + 小白花
+    function createBushPot(scale) {
+      var sc = scale || 1;
+      var g = new THREE.Group();
+      var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19 * sc, 0.14 * sc, 0.17 * sc, 16), MAT.pot);
+      pot.position.y = 0.085 * sc;
+      pot.castShadow = true; pot.receiveShadow = true;
+      g.add(pot);
+      var rim = new THREE.Mesh(new THREE.CylinderGeometry(0.21 * sc, 0.20 * sc, 0.045 * sc, 16), MAT.creamTrim);
+      rim.position.y = 0.165 * sc;
+      g.add(rim);
+      var puffs = [
+        [0, 0.30, 0, 0.22, MAT.bush],
+        [-0.12, 0.26, 0.08, 0.15, MAT.bushLight],
+        [0.12, 0.27, -0.06, 0.16, MAT.bushLight],
+        [0.05, 0.28, 0.12, 0.14, MAT.bush],
+        [-0.08, 0.35, -0.07, 0.13, MAT.bushLight]
+      ];
+      puffs.forEach(function (p) {
+        var sp = new THREE.Mesh(new THREE.SphereGeometry(p[3] * sc, 14, 12), p[4]);
+        sp.position.set(p[0] * sc, p[1] * sc, p[2] * sc);
+        sp.castShadow = true; sp.receiveShadow = true;
+        g.add(sp);
+      });
+      // 几颗小白花点缀
+      var flMat = new THREE.MeshBasicMaterial({ color: 0xfffef8 });
+      [[-0.08, 0.43, 0.06], [0.11, 0.39, 0.08], [0.02, 0.48, -0.04]].forEach(function (fp) {
+        var dot = new THREE.Mesh(new THREE.SphereGeometry(0.026 * sc, 8, 8), flMat);
+        dot.position.set(fp[0] * sc, fp[1] * sc, fp[2] * sc);
+        g.add(dot);
+      });
+      return g;
+    }
+
+    // 暖光铜提灯
+    function createLantern() {
+      var g = new THREE.Group();
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 8), MAT.slateDark);
+      base.position.y = 0.025;
+      g.add(base);
+      var core = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.18, 8), MAT.winGlow);
+      core.position.y = 0.13;
+      g.add(core);
+      var cap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.11, 8), MAT.slateDark);
+      cap.position.y = 0.265;
+      g.add(cap);
+      var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.65, depthWrite: false }));
+      glow.scale.set(0.75, 0.75, 1);
+      glow.position.y = 0.15;
+      g.add(glow);
+      return g;
+    }
+
+    // 右下角概念图同款：圆柱尖顶瞭望塔（带雉堞、暖光窗、倒置锥底 + 软云浮雾）
+    function createRoundTurret(radius, bodyH, hasBattlements) {
+      var g = new THREE.Group();
+      // 主圆柱石身
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.96, bodyH, 32), MAT.cream);
+      body.position.y = bodyH * 0.5;
+      body.castShadow = true; body.receiveShadow = true;
+      g.add(body);
+      // 底部石环 + 倒置淡紫尖锥（浮空童话感）
+      var botRing = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.03, radius * 0.96, 0.14, 32), MAT.creamTrim);
+      botRing.position.y = 0.05;
+      g.add(botRing);
+      var invCone = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.88, radius * 1.08, 32), MAT.slate);
+      invCone.rotation.x = Math.PI;
+      invCone.position.y = -radius * 0.54;
+      invCone.castShadow = true;
+      g.add(invCone);
+      // 顶部石檐环
+      var topRing = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.12, radius * 1.02, 0.16, 32), MAT.creamTop);
+      topRing.position.y = bodyH + 0.06;
+      topRing.castShadow = true; topRing.receiveShadow = true;
+      g.add(topRing);
+      // 雉堞齿墙
+      if (hasBattlements) {
+        var count = 10;
+        for (var i = 0; i < count; i++) {
+          var a = (i / count) * Math.PI * 2;
+          var m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.16), MAT.creamTop);
+          m.position.set(Math.cos(a) * (radius * 0.96), bodyH + 0.23, Math.sin(a) * (radius * 0.96));
+          m.rotation.y = -a;
+          m.castShadow = true;
+          g.add(m);
+        }
+      }
+      // 圆锥紫灰尖顶 + 顶珠
+      var roof = new THREE.Mesh(new THREE.ConeGeometry(radius * 1.04, radius * 1.65, 32), MAT.slate);
+      roof.position.y = bodyH + (hasBattlements ? 0.22 : 0.14) + radius * 0.82;
+      roof.castShadow = true;
+      g.add(roof);
+      var finial = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 12), MAT.slateDark);
+      finial.position.y = bodyH + (hasBattlements ? 0.22 : 0.14) + radius * 1.66;
+      g.add(finial);
+      // 两扇弧形暖光小窗贴于圆柱正面两侧
+      [0.32, 1.35].forEach(function (ang) {
+        var win = createArchedWindow(0.24, 0.36);
+        win.position.set(Math.sin(ang) * (radius - 0.01), bodyH * 0.44, Math.cos(ang) * (radius - 0.01));
+        win.rotation.y = ang;
+        g.add(win);
+      });
+      // 塔底轻柔云雾精灵
+      [[-0.35, 0.18, 0.45, 1.35], [0.42, 0.06, 0.25, 1.15], [0.05, -0.18, 0.52, 1.25]].forEach(function (cf) {
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.72, depthWrite: false }));
+        sp.position.set(cf[0], cf[1], cf[2]);
+        sp.scale.set(cf[3], cf[3] * 0.62, 1);
+        g.add(sp);
+      });
+      return g;
+    }
+
+    // 立体倒角五角星（用于金星圣殿顶部）
+    function createGoldenStar() {
+      var shape = new THREE.Shape();
+      var rOut = 0.46, rIn = 0.21;
+      for (var i = 0; i < 10; i++) {
+        var r = i % 2 === 0 ? rOut : rIn;
+        var a = Math.PI / 2 + (i * Math.PI) / 5;
+        var px = Math.cos(a) * r, py = Math.sin(a) * r;
+        if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+      }
+      shape.closePath();
+      var geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.045, bevelSegments: 3
+      });
+      geo.center();
+      var mesh = new THREE.Mesh(geo, MAT.gold);
+      mesh.castShadow = false;
+      return mesh;
+    }
+
+    // 概念图同款 3D Q版小巫师（蓝尖帽+金帽檐+黄绒球+飘逸红围巾+白长袍）
+    function createWizard() {
+      var root = new THREE.Group();
+      var bodyGrp = new THREE.Group();
+      root.add(bodyGrp);
+
+      // 小皮靴
+      var bootMat = new THREE.MeshStandardMaterial({ color: srgbCol(0x4d3428), roughness: 0.8 });
+      [-0.1, 0.1].forEach(function (bx) {
+        var b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), bootMat);
+        b.scale.set(1, 0.72, 1.35);
+        b.position.set(bx, 0.06, 0.02);
+        b.castShadow = true;
+        bodyGrp.add(b);
+      });
+      // 洁白长袍
+      var robeMat = new THREE.MeshStandardMaterial({ color: srgbCol(0xfdfaf5), roughness: 0.78 });
+      var robe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.25, 0.42, 20), robeMat);
+      robe.position.y = 0.30;
+      robe.castShadow = true;
+      bodyGrp.add(robe);
+      // 蓝灰腰带
+      var belt = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.21, 0.055, 20), new THREE.MeshStandardMaterial({ color: srgbCol(0x3f4a6b), roughness: 0.7 }));
+      belt.position.y = 0.28;
+      bodyGrp.add(belt);
+      // 温暖小脑袋 + 棕发刘海 + 小黑眼
+      var skinMat = new THREE.MeshStandardMaterial({ color: srgbCol(0xffd7b3), roughness: 0.72 });
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 18), skinMat);
+      head.position.y = 0.65;
+      head.castShadow = true;
+      bodyGrp.add(head);
+      var hairMat = new THREE.MeshStandardMaterial({ color: srgbCol(0x4a2a1e), roughness: 0.85 });
+      var hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+      hair.position.set(0, 0.67, -0.02);
+      bodyGrp.add(hair);
+      var eyeMat = new THREE.MeshBasicMaterial({ color: 0x241818 });
+      [-0.075, 0.075].forEach(function (ex) {
+        var eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeMat);
+        eye.position.set(ex, 0.63, 0.20);
+        bodyGrp.add(eye);
+      });
+      // 鲜红围巾 + 飘带
+      var scarfMat = new THREE.MeshStandardMaterial({ color: srgbCol(0xde3b3b), roughness: 0.68 });
+      var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.055, 10, 22), scarfMat);
+      scarf.rotation.x = Math.PI / 2;
+      scarf.position.y = 0.49;
+      scarf.castShadow = true;
+      bodyGrp.add(scarf);
+      var tail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.34), scarfMat);
+      tail.position.set(-0.18, 0.46, -0.14);
+      tail.rotation.y = 0.55;
+      tail.rotation.x = -0.22;
+      tail.castShadow = true;
+      bodyGrp.add(tail);
+      // 亮蓝魔法尖帽 + 金带 + 小黄绒球
+      var hatMat = new THREE.MeshStandardMaterial({ color: srgbCol(0x2e60d8), roughness: 0.66 });
+      var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.38, 0.045, 24), hatMat);
+      brim.position.set(0, 0.81, -0.01);
+      brim.rotation.x = -0.08;
+      brim.castShadow = true;
+      bodyGrp.add(brim);
+      var band = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.225, 0.08, 22), new THREE.MeshStandardMaterial({ color: srgbCol(0xf5b126), roughness: 0.48 }));
+      band.position.set(0, 0.87, -0.02);
+      band.rotation.x = -0.08;
+      bodyGrp.add(band);
+      var cone = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.50, 22), hatMat);
+      cone.position.set(0, 1.13, -0.06);
+      cone.rotation.x = -0.18;
+      cone.castShadow = true;
+      bodyGrp.add(cone);
+      var pom = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), new THREE.MeshStandardMaterial({ color: srgbCol(0xffd838), emissive: srgbCol(0xffa818), emissiveIntensity: 0.28 }));
+      pom.position.set(0, 1.37, -0.11);
+      bodyGrp.add(pom);
+
+      root.userData.bodyGrp = bodyGrp;
+      root.userData.tail = tail;
+      return root;
+    }
+
+    // =========================================================================
+    // 5. 构建完整的概念图预设城堡 + 扭曲错位机构
+    //    坐标约定（在 225° 黄金视角 camera = (+1, +1, +1) 下）：
+    //    -Z = 朝右上 | +Z = 朝左下 | -X = 朝左上 | +X = 朝右下 | +Y = 向上
+    // =========================================================================
+    var castleRoot = new THREE.Group();
+    scene.add(castleRoot);
+
+    // 5.1 前景起点魔法平台 + 登桥石阶 (x = 0, z = +4.4 -> +2.4)
+    var startGroup = new THREE.Group();
+    castleRoot.add(startGroup);
+    addBox(startGroup, 1.55, 1.6, 1.55, 0, 0.2, 4.35, MAT.cream);
+    addBox(startGroup, 1.66, 0.14, 1.66, 0, 1.0, 4.35, MAT.creamTop);
+    // 发光金色魔法阵
+    var runePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.36, 1.36),
+      new THREE.MeshBasicMaterial({ map: texRuneCircle, transparent: true, depthWrite: false })
+    );
+    runePlane.rotation.x = -Math.PI / 2;
+    runePlane.position.set(0, 1.08, 4.35);
+    startGroup.add(runePlane);
+    // 底座浮云
+    [[-0.65, -0.35, 4.7, 1.8], [0.55, -0.45, 4.6, 1.6]].forEach(function (c) {
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCloud, transparent: true, opacity: 0.78, depthWrite: false }));
+      sp.position.set(c[0], c[1], c[2]); sp.scale.set(c[3], c[3] * 0.55, 1);
+      startGroup.add(sp);
+    });
+    tagInteractive(startGroup, { type: 'walk', nodeId: 'start' });
+
+    // 登桥石阶 Stair 1: z = 3.55 -> 2.45, y = 1.0 -> 1.85
+    var stair1 = createStairFlight(1.34, 0.85, 1.12, 5, MAT.creamTop, MAT.cream);
+    stair1.position.set(0, 1.0, 3.0);
+    castleRoot.add(stair1);
+    tagInteractive(stair1, { type: 'walk', nodeId: 'bridge_head' });
+
+    // 5.2 前景大跨度拱桥 + 薄荷绿大理石巨型桥墩 + 双红褐色滑块机构
+    var bridgeBaseGroup = new THREE.Group();
+    castleRoot.add(bridgeBaseGroup);
+    // 桥前段固定台 (z = 2.45 -> 1.55)
+    addBox(bridgeBaseGroup, 1.38, 0.42, 0.92, 0, 1.64, 2.0, MAT.cream);
+    addBox(bridgeBaseGroup, 1.38, 0.06, 0.92, 0, 1.86, 2.0, MAT.bridgeDeck);
+    // 桥后段固定台 (z = -0.85 -> -2.05)
+    addBox(bridgeBaseGroup, 1.38, 0.42, 1.24, 0, 1.64, -1.45, MAT.cream);
+    addBox(bridgeBaseGroup, 1.38, 0.06, 1.24, 0, 1.86, -1.45, MAT.bridgeDeck);
+    // 桥底巨型薄荷绿大理石支撑墩 + 大跨度真镂空石拱
+    addBox(bridgeBaseGroup, 1.32, 3.35, 1.02, 0, -0.1, 0.72, MAT.mint);
+    var frontVault = createHollowColonnade(1, 2.8, 2.05, 1.05, 0.42, 1.24, MAT.cream);
+    frontVault.rotation.y = Math.PI / 2;
+    frontVault.position.set(0, -0.35, 2.05);
+    bridgeBaseGroup.add(frontVault);
+    tagInteractive(bridgeBaseGroup, { type: 'walk', nodeId: 'bridge_end' });
+
+    // 可动拱桥中段 + 两块扁平红褐色三圆点滑块（扭曲时滑块与中段错开，点击平滑拼合！）
+    var bridgeMidGroup = new THREE.Group();
+    castleRoot.add(bridgeMidGroup);
+    addBox(bridgeMidGroup, 1.38, 0.42, 2.44, 0, 1.64, 0.35, MAT.cream);
+    addBox(bridgeMidGroup, 1.38, 0.06, 2.44, 0, 1.86, 0.35, MAT.bridgeDeck);
+    tagInteractive(bridgeMidGroup, { type: 'mech', mechId: 'bridge' });
+
+    function createSliderPad() {
+      var sg = new THREE.Group();
+      addBox(sg, 0.96, 0.22, 0.96, 0, 0.11, 0, MAT.slider);
+      addBox(sg, 0.88, 0.04, 0.88, 0, 0.225, 0, MAT.sliderTop);
+      // 标志性三圆点
+      [-0.18, 0, 0.18].forEach(function (dz) {
+        var dot = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 14), MAT.sliderDot);
+        dot.position.set(0, 0.25, dz);
+        sg.add(dot);
+      });
+      return sg;
+    }
+    var sliderPad1 = createSliderPad();
+    var sliderPad2 = createSliderPad();
+    bridgeMidGroup.add(sliderPad1);
+    bridgeMidGroup.add(sliderPad2);
+    tagInteractive(sliderPad1, { type: 'mech', mechId: 'bridge' });
+    tagInteractive(sliderPad2, { type: 'mech', mechId: 'bridge' });
+
+    // 5.3 中景衔接平台 + 左侧木栅栏薄荷绿露台 + 底层拱廊
+    var midTerraceGroup = new THREE.Group();
+    castleRoot.add(midTerraceGroup);
+    // 桥尾向左上 (-X) 过渡平台 (x = -1.15, z = -1.45, y = 1.85)
+    addBox(midTerraceGroup, 1.25, 1.6, 1.26, -1.18, 1.05, -1.45, MAT.cream);
+    addBox(midTerraceGroup, 1.28, 0.08, 1.28, -1.18, 1.86, -1.45, MAT.creamTop);
+    // 平台旁花丛 + 暖光小提灯
+    var midBush = createBushPot(1.02);
+    midBush.position.set(-1.35, 1.9, -2.12);
+    midTerraceGroup.add(midBush);
+    var midLantern = createLantern();
+    midLantern.position.set(-0.78, 1.9, -2.25);
+    midTerraceGroup.add(midLantern);
+    tagInteractive(midTerraceGroup, { type: 'walk', nodeId: 'mid_landing' });
+
+    // 左侧薄荷绿大理石下露台 + 底层真镂空拱墙 + 内嵌灌木
+    var leftLowerGroup = new THREE.Group();
+    castleRoot.add(leftLowerGroup);
+    addBox(leftLowerGroup, 1.9, 0.28, 2.6, -2.75, 1.72, 0.85, MAT.mintTop);
+    addBox(leftLowerGroup, 1.65, 1.45, 2.35, -2.85, 0.9, 0.85, MAT.darkRecess, false, true);
+    var lowerArc = createHollowColonnade(2, 1.25, 1.55, 0.42, 0.62, 0.28, MAT.cream);
+    lowerArc.rotation.y = Math.PI / 2;
+    lowerArc.position.set(-1.92, 0.16, 0.85);
+    leftLowerGroup.add(lowerArc);
+    // 拱门内壁若隐若现的两簇绿植
+    var hidBush1 = createBushPot(0.7); hidBush1.position.set(-2.22, 0.22, 1.45); leftLowerGroup.add(hidBush1);
+    var hidBush2 = createBushPot(0.7); hidBush2.position.set(-2.22, 0.22, 0.25); leftLowerGroup.add(hidBush2);
+
+    // 可升降金色木栅栏门（概念图核心装饰 & 机关！）
+    var fenceGroup = new THREE.Group();
+    castleRoot.add(fenceGroup);
+    // 横梁
+    addBox(fenceGroup, 0.08, 0.08, 2.32, -1.86, 2.12, 0.72, MAT.wood);
+    addBox(fenceGroup, 0.08, 0.08, 2.32, -1.86, 2.48, 0.72, MAT.wood);
+    // 9 根尖头木栅栏柱
+    for (var fi = 0; fi < 9; fi++) {
+      var fz = -0.32 + fi * 0.26;
+      addBox(fenceGroup, 0.09, 0.72, 0.13, -1.86, 2.24, fz, MAT.wood);
+      var fTip = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.14, 4), MAT.wood);
+      fTip.rotation.y = Math.PI / 4;
+      fTip.position.set(-1.86, 2.67, fz);
+      fenceGroup.add(fTip);
+    }
+    // 兼作中景通道阻隔栏（横在 mid_landing 入口）
+    var gateBar = new THREE.Group();
+    for (var gi = 0; gi < 4; gi++) {
+      var gz = -1.86 + gi * 0.28;
+      addBox(gateBar, 0.09, 0.66, 0.13, -1.78, 2.20, gz, MAT.wood);
+      var gTip = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.13, 4), MAT.wood);
+      gTip.rotation.y = Math.PI / 4;
+      gTip.position.set(-1.78, 2.59, gz);
+      gateBar.add(gTip);
+    }
+    addBox(gateBar, 0.08, 0.07, 1.05, -1.78, 2.26, -1.44, MAT.wood);
+    fenceGroup.add(gateBar);
+    tagInteractive(fenceGroup, { type: 'mech', mechId: 'fence' });
+
+    // 5.4 中景“之”字形双段折返石梯（可绕中心轴旋转 90° 机关！）
+    // 枢轴设在中央方形拐角平台 (-2.65, 0, -1.45)
+    var midStairPivot = new THREE.Group();
+    midStairPivot.position.set(-2.65, 0, -1.45);
+    castleRoot.add(midStairPivot);
+
+    // 支撑底座石柱
+    addBox(midStairPivot, 1.32, 2.6, 1.32, 0, 1.35, 0, MAT.cream);
+    // 中央转折平台顶 (y = 2.75)
+    addBox(midStairPivot, 1.38, 0.16, 1.38, 0, 2.72, 0, MAT.creamTop);
+    // Stair 2: 从右下 (+X = +0.92, y = 1.85) 向左上 (-X = 0, y = 2.75) 攀升！
+    var stair2 = createStairFlight(1.18, 0.90, 1.05, 5, MAT.creamTop, MAT.cream);
+    stair2.rotation.y = Math.PI / 2; // 局部 -Z 转向 -X
+    stair2.position.set(0.88, 1.85, 0);
+    midStairPivot.add(stair2);
+    // Stair 3: 从中央平台 (z = -0.68, y = 2.75) 朝右上 (-Z = -2.25, y = 3.85) 攀升！
+    var stair3 = createStairFlight(1.22, 1.10, 1.65, 7, MAT.creamTop, MAT.cream);
+    stair3.position.set(0, 2.75, -1.48);
+    midStairPivot.add(stair3);
+    // 楼梯下方薄荷玉大理石承重墙
+    addBox(midStairPivot, 1.16, 2.55, 1.55, 0, 1.5, -1.45, MAT.mint);
+    // 中央平台微小四针转轮徽章暗示可旋转
+    var dialRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 8, 20), MAT.slider);
+    dialRing.rotation.x = Math.PI / 2;
+    dialRing.position.set(0, 2.82, 0);
+    midStairPivot.add(dialRing);
+    tagInteractive(midStairPivot, { type: 'mech', mechId: 'stairs' });
+
+    // 5.5 左上薄荷绿大理石柱廊（真 4 跨镂空半圆拱廊！）+ 顶廊走道 + 后方尖顶角楼
+    var upperGalleryGroup = new THREE.Group();
+    castleRoot.add(upperGalleryGroup);
+
+    // 4 跨真镂空拱廊主体（沿 Z 方向排列，x = -3.85, z = +0.85 -> -4.15）
+    var colonnade = createHollowColonnade(4, 1.22, 1.72, 0.42, 0.72, 0.96, MAT.cream);
+    colonnade.rotation.y = Math.PI / 2;
+    colonnade.position.set(-3.82, 2.08, -1.65);
+    upperGalleryGroup.add(colonnade);
+
+    // 上方薄荷绿大理石长廊甲板 (y = 3.85)
+    addBox(upperGalleryGroup, 1.24, 0.24, 5.15, -3.82, 3.82, -1.65, MAT.mintTop);
+    // 廊道白色雕石缘条
+    addBox(upperGalleryGroup, 1.32, 0.09, 5.22, -3.82, 3.68, -1.65, MAT.creamTrim);
+
+    // 左前端悬挑花坛阳台 + 绿植
+    addBox(upperGalleryGroup, 0.95, 0.16, 0.95, -4.35, 2.62, 1.05, MAT.creamTop);
+    var leftFrontBush = createBushPot(0.95);
+    leftFrontBush.position.set(-4.35, 2.70, 1.05);
+    upperGalleryGroup.add(leftFrontBush);
+
+    // 绿廊上的经典半圆拱形石雕装饰座（呼应概念图左侧紫色小拱顶）
+    var archCapBase = addBox(upperGalleryGroup, 0.64, 0.16, 0.88, -3.82, 4.02, 0.15, MAT.slate);
+    var archCapCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.72, 18, 1, false, 0, Math.PI), MAT.slateDark);
+    archCapCyl.rotation.z = Math.PI / 2;
+    archCapCyl.rotation.y = Math.PI / 2;
+    archCapCyl.position.set(-3.82, 4.10, 0.15);
+    upperGalleryGroup.add(archCapCyl);
+
+    // 后方顶部横向连廊（连接 Stair 3 顶 (-2.65, 3.85, -3.7) 与后景尖顶角楼及右上金星塔！）
+    addBox(upperGalleryGroup, 2.65, 0.28, 1.35, -2.55, 3.80, -3.85, MAT.creamTop);
+    addBox(upperGalleryGroup, 2.45, 2.0, 1.18, -2.55, 2.68, -3.85, MAT.mint);
+    // 顶部走道旁花丛与暖光提灯
+    var topBush = createBushPot(0.95); topBush.position.set(-2.35, 3.94, -4.25); upperGalleryGroup.add(topBush);
+    var topLantern = createLantern(); topLantern.position.set(-1.95, 3.94, -4.18); upperGalleryGroup.add(topLantern);
+
+    // 后景尖顶角楼（概念图最上方淡紫四棱尖顶方塔！）
+    var rearTower = new THREE.Group();
+    rearTower.position.set(-3.82, 3.92, -4.55);
+    upperGalleryGroup.add(rearTower);
+    addBox(rearTower, 1.26, 1.15, 1.26, 0, 0.58, 0, MAT.cream);
+    addBox(rearTower, 1.38, 0.14, 1.38, 0, 1.18, 0, MAT.creamTop);
+    // 12 齿雉堞
+    [[-0.56,-0.56],[0,-0.56],[0.56,-0.56],[-0.56,0.56],[0,0.56],[0.56,0.56],[-0.56,0],[0.56,0]].forEach(function (cp) {
+      addBox(rearTower, 0.24, 0.24, 0.24, cp[0], 1.34, cp[1], MAT.creamTop);
+    });
+    // 四棱锥紫灰屋顶
+    var pyrRoof = new THREE.Mesh(new THREE.ConeGeometry(0.86, 1.25, 4), MAT.slate);
+    pyrRoof.rotation.y = Math.PI / 4;
+    pyrRoof.position.y = 1.92;
+    pyrRoof.castShadow = true;
+    rearTower.add(pyrRoof);
+    // 角楼暖光小窗 & 拱门洞
+    var rearWin = createArchedWindow(0.24, 0.34);
+    rearWin.position.set(0, 0.36, 0.63);
+    rearTower.add(rearWin);
+    var rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.34), MAT.darkRecess);
+    rearDoor.position.set(0.62, 0.28, 0);
+    rearTower.add(rearDoor);
+
+    tagInteractive(upperGalleryGroup, { type: 'walk', nodeId: 'upper_bridge' });
+
+    // 5.6 右上金星圣殿主塔（含完整预设位 + 沿 315° 视深轴 (+1, +1, -1) 视错觉错位！）
+    // 预设完整位：紧贴 upper_bridge 右端 (-1.22 + 0.72 = -0.52, y = 0, z = -3.85)
+    var HERO_PRESET_POS = new THREE.Vector3(-0.52, 0, -3.85);
+    // 视错觉错位向量：沿 view 3 (315°, camera dir = (+1, +1, -1)) 平移 k = +1.15 格！
+    var OPTICAL_SHIFT = new THREE.Vector3(1.15, 1.15, -1.15);
+
+    var heroTowerGroup = new THREE.Group();
+    heroTowerGroup.position.copy(HERO_PRESET_POS);
+    castleRoot.add(heroTowerGroup);
+
+    // 下段暖陶红砖塔身 + 紫灰腰带 + 两扇发光拱窗
+    addBox(heroTowerGroup, 1.48, 0.22, 1.48, 0, 1.15, 0, MAT.slate);
+    addBox(heroTowerGroup, 1.42, 1.95, 1.42, 0, 2.22, 0, MAT.terra);
+    addBox(heroTowerGroup, 1.48, 0.44, 1.48, 0, 3.40, 0, MAT.slate);
+    // 底部延伸至云雾的石柱基座
+    addBox(heroTowerGroup, 1.32, 1.25, 1.32, 0, 0.45, 0, MAT.mint);
+
+    var hWin1 = createArchedWindow(0.32, 0.52); hWin1.position.set(0, 1.85, 0.71); heroTowerGroup.add(hWin1);
+    var hWin2 = createArchedWindow(0.32, 0.52); hWin2.position.set(0.71, 1.85, 0); hWin2.rotation.y = Math.PI / 2; heroTowerGroup.add(hWin2);
+
+    // 外挑石台与右侧花丛小阳台 (y = 3.85 与上层连廊齐平!)
+    addBox(heroTowerGroup, 1.66, 0.20, 1.66, 0, 3.74, 0, MAT.creamTop);
+    // 朝左上迎向连廊的石门阶台
+    addBox(heroTowerGroup, 0.68, 0.20, 1.18, -0.82, 3.78, 0, MAT.creamTop);
+    // 右侧外挑花丛阳台
+    addBox(heroTowerGroup, 0.62, 0.16, 0.72, 1.02, 3.82, 0.15, MAT.creamTop);
+    var heroBalconyBush = createBushPot(0.86);
+    heroBalconyBush.position.set(1.04, 3.90, 0.15);
+    heroTowerGroup.add(heroBalconyBush);
+
+    // 上段奶油石四面镂空钟楼亭（真正贯通的暗影拱门洞！）
+    var belfryH = 1.42;
+    addBox(heroTowerGroup, 0.88, belfryH * 0.92, 0.88, 0, 3.84 + belfryH * 0.46, 0, MAT.darkRecess, false, true);
+    // 四面各贴一片真镂空拱门墙
+    for (var side = 0; side < 4; side++) {
+      var archFace = createHollowColonnade(1, 1.46, belfryH, 0.34, 0.62, 0.24, MAT.cream);
+      var sa = side * (Math.PI / 2);
+      archFace.rotation.y = sa;
+      archFace.position.set(Math.sin(sa) * 0.61, 3.84, Math.cos(sa) * 0.61);
+      heroTowerGroup.add(archFace);
+    }
+    // 顶层冠冕平台 + 12 齿女儿墙雉堞
+    addBox(heroTowerGroup, 1.64, 0.18, 1.64, 0, 5.32, 0, MAT.creamTop);
+    [
+      [-0.68,-0.68],[-0.22,-0.68],[0.22,-0.68],[0.68,-0.68],
+      [-0.68, 0.68],[-0.22, 0.68],[0.22, 0.68],[0.68, 0.68],
+      [-0.68,-0.22],[-0.68, 0.22],[0.68,-0.22],[0.68, 0.22]
+    ].forEach(function (mp) {
+      addBox(heroTowerGroup, 0.24, 0.28, 0.24, mp[0], 5.54, mp[1], MAT.creamTop);
+    });
+
+    // 塔顶悬浮发光金星 + 柔光环 + 辉光精灵
+    var starRig = new THREE.Group();
+    starRig.position.set(0, 6.26, 0);
+    heroTowerGroup.add(starRig);
+    var starMesh = createGoldenStar();
+    starRig.add(starMesh);
+    var haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.038, 12, 40), MAT.goldRing);
+    starRig.add(haloRing);
+    var starGlowSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.78, depthWrite: false }));
+    starGlowSp.scale.set(2.2, 2.2, 1);
+    starRig.add(starGlowSp);
+
+    // 视错觉接通时的金色星芒提示环（位于连廊与主塔接口）
+    var seamGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0, depthWrite: false }));
+    seamGlow.scale.set(1.85, 1.85, 1);
+    seamGlow.position.set(-1.18, 4.18, -3.85);
+    castleRoot.add(seamGlow);
+
+    tagInteractive(heroTowerGroup, { type: 'walk', nodeId: 'goal' });
+
+    // 5.7 右下双座圆柱尖顶瞭望塔（概念图前景灵魂配角！）
+    var turretFront = createRoundTurret(0.72, 2.05, true);
+    turretFront.position.set(1.95, -0.35, 1.25);
+    castleRoot.add(turretFront);
+
+    var turretBack = createRoundTurret(0.84, 2.38, false);
+    turretBack.position.set(2.35, 0.55, -1.45);
+    castleRoot.add(turretBack);
+
+    // 5.8 3D 小巫师主角
+    var wizard = createWizard();
+    castleRoot.add(wizard);
+
+    // =========================================================================
+    // 6. 谜题状态机、平滑动画与真实 3D 路径寻路
+    // =========================================================================
+    var VIEWS = [
+      { deg: 225, az: Math.PI * 0.25,  dir: new THREE.Vector3( 1, 1,  1).normalize() }, // 黄金概念图机位!
+      { deg: 315, az: Math.PI * 0.75,  dir: new THREE.Vector3( 1, 1, -1).normalize() }, // 视错觉拼通机位!
+      { deg:  45, az: Math.PI * 1.25,  dir: new THREE.Vector3(-1, 1, -1).normalize() },
+      { deg: 135, az: Math.PI * 1.75,  dir: new THREE.Vector3(-1, 1,  1).normalize() }
+    ];
+
+    var state = {
+      mode: 'maze',      // 'maze' | 'preset'
+      viewIdx: 0,        // 初始打开即为概念图 225° 黄金机位！
+      camAz: VIEWS[0].az,
+      targetAz: VIEWS[0].az,
+      zoom: 1.0,
+      targetZoom: 1.0,
+      panX: 0, panY: 0,
+      targetPanX: 0, targetPanY: 0,
+      // 3 大机关状态（0 = 扭曲/关闭，1 = 归位/打通）
+      bridgeFixed: false,
+      fenceOpen: false,
+      stairsFixed: false,
+      // 连续动画插值进度
+      animBridge: 0,
+      animFence: 0,
+      animStairs: 0,
+      animTowerWarp: 1, // 1 = 扭曲悬空，0 = 预设贴合
+      // 角色与步数
+      moves: 0,
+      won: false,
+      playerNode: 'start',
+      walkQueue: [],
+      walkSegT: 0,
+      walkFrom: null,
+      walkTo: null
+    };
+
+    // 路径节点（真实 3D 坐标，楼梯按逐级插值平滑攀爬！）
+    function getNodePos(id) {
+      var heroPos = heroTowerGroup.position;
+      switch (id) {
+        case 'start':        return new THREE.Vector3(0, 1.08, 4.35);
+        case 'bridge_head':  return new THREE.Vector3(0, 1.90, 2.05);
+        case 'bridge_mid':   return new THREE.Vector3(0, 1.90, 0.35);
+        case 'bridge_end':   return new THREE.Vector3(0, 1.90, -1.45);
+        case 'mid_landing':  return new THREE.Vector3(-1.18, 1.90, -1.45);
+        case 'stair_center': return new THREE.Vector3(-2.65, 2.82, -1.45);
+        case 'upper_top':    return new THREE.Vector3(-2.65, 3.95, -3.85);
+        case 'upper_bridge': return new THREE.Vector3(-1.55, 3.95, -3.85);
+        case 'hero_entry':   return new THREE.Vector3(heroPos.x - 0.65, heroPos.y + 3.90, heroPos.z);
+        case 'goal':         return new THREE.Vector3(heroPos.x, heroPos.y + 5.42, heroPos.z);
+      }
+      return new THREE.Vector3(0, 1.08, 4.35);
+    }
+
+    function isCameraAligned() {
+      if (state.mode === 'preset') return true;
+      var normAz = ((state.camAz % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      var diff = Math.abs(normAz - VIEWS[1].az);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      return diff < 0.09; // 接近 315° 视错觉对准角！
+    }
+
+    function getWalkableEdges() {
+      var edges = [
+        ['start', 'bridge_head'],
+        ['bridge_end', 'mid_landing'],
+        ['upper_top', 'upper_bridge'],
+        ['hero_entry', 'goal']
+      ];
+      if (state.mode === 'preset' || state.bridgeFixed) {
+        edges.push(['bridge_head', 'bridge_mid']);
+        edges.push(['bridge_mid', 'bridge_end']);
+      }
+      if (state.mode === 'preset' || (state.fenceOpen && state.stairsFixed)) {
+        edges.push(['mid_landing', 'stair_center']);
+        edges.push(['stair_center', 'upper_top']);
+      }
+      if (state.mode === 'preset' || isCameraAligned()) {
+        edges.push(['upper_bridge', 'hero_entry']);
+      }
+      return edges;
+    }
+
+    function findPath(fromId, toId) {
+      if (fromId === toId) return [];
+      var edges = getWalkableEdges();
+      var adj = {};
+      edges.forEach(function (e) {
+        adj[e[0]] = adj[e[0]] || []; adj[e[0]].push(e[1]);
+        adj[e[1]] = adj[e[1]] || []; adj[e[1]].push(e[0]);
+      });
+      var q = [[fromId]], vis = {}; vis[fromId] = true;
+      while (q.length) {
+        var path = q.shift();
+        var cur = path[path.length - 1];
+        var nexts = adj[cur] || [];
+        for (var i = 0; i < nexts.length; i++) {
+          var nx = nexts[i];
+          if (vis[nx]) continue;
+          var np = path.concat([nx]);
+          if (nx === toId) return np.slice(1);
+          vis[nx] = true;
+          q.push(np);
+        }
+      }
+      return null;
+    }
+
+    function commandWalk(targetNode) {
+      if (state.won) return;
+      var path = findPath(state.playerNode, targetNode);
+      if (!path) {
+        // 如果点击金星主塔但尚未连通，给出精准提示
+        var tipEl = document.getElementById('tip-pill');
+        if (!state.bridgeFixed) tipEl.textContent = '前景拱桥尚未拼合，先轻点红褐色滑块推进桥段！';
+        else if (!state.fenceOpen) tipEl.textContent = '金色木栅栏挡住了通路，轻点木栅栏降下解锁！';
+        else if (!state.stairsFixed) tipEl.textContent = '中景折返石阶拧偏了 90°，轻点石阶旋转归位！';
+        else if (!isCameraAligned()) tipEl.textContent = '顶部金星塔仍悬空错位！点击「右转视角」转至 315° 拼通！';
+        sfx.click();
+        return;
+      }
+      if (path.length === 0) return;
+      state.moves += 1;
+      state.walkQueue = path;
+      state.walkFrom = null;
+      state.walkTo = null;
+      sfx.click();
+      updateHUD();
+    }
+
+    function toggleMechanism(mechId) {
+      if (state.mode === 'preset') {
+        setMode('maze');
+      }
+      if (state.walkQueue.length > 0 || state.walkTo) return;
+      if (mechId === 'bridge') {
+        state.bridgeFixed = !state.bridgeFixed;
+        state.moves += 1;
+        sfx.mech();
+      } else if (mechId === 'fence') {
+        state.fenceOpen = !state.fenceOpen;
+        state.moves += 1;
+        sfx.mech();
+      } else if (mechId === 'stairs') {
+        state.stairsFixed = !state.stairsFixed;
+        state.moves += 1;
+        sfx.mech();
+      }
+      updateHUD();
+    }
+
+    function rotateStep(delta) {
+      state.viewIdx = ((state.viewIdx + delta) % 4 + 4) % 4;
+      state.targetAz = state.camAz + delta * (Math.PI * 0.5);
+      // 对齐到最近的 90° 倍数 + 45°
+      var k = Math.round((state.targetAz - Math.PI * 0.25) / (Math.PI * 0.5));
+      state.targetAz = Math.PI * 0.25 + k * (Math.PI * 0.5);
+      state.moves += (state.mode === 'maze' ? 1 : 0);
+      if (state.viewIdx === 1 && state.mode === 'maze') sfx.align();
+      else sfx.rot();
+      updateHUD();
+    }
+
+    function setMode(m) {
+      state.mode = m;
+      state.walkQueue = [];
+      state.walkTo = null;
+      if (m === 'preset') {
+        state.viewIdx = 0;
+        var k0 = Math.round((state.camAz - VIEWS[0].az) / (Math.PI * 2));
+        state.targetAz = VIEWS[0].az + k0 * Math.PI * 2;
+        state.targetZoom = 1.0; state.targetPanX = 0; state.targetPanY = 0;
+        state.playerNode = 'start';
+        wizard.position.copy(getNodePos('start'));
+        document.getElementById('win-overlay').classList.remove('show');
+      } else {
+        resetMaze();
+        return;
+      }
+      updateHUD();
+    }
+
+    function resetMaze() {
+      state.mode = 'maze';
+      state.bridgeFixed = false;
+      state.fenceOpen = false;
+      state.stairsFixed = false;
+      state.moves = 0;
+      state.won = false;
+      state.playerNode = 'start';
+      state.walkQueue = [];
+      state.walkFrom = null;
+      state.walkTo = null;
+      state.viewIdx = 0;
+      var k0 = Math.round((state.camAz - VIEWS[0].az) / (Math.PI * 2));
+      state.targetAz = VIEWS[0].az + k0 * Math.PI * 2;
+      state.targetZoom = 1.0; state.targetPanX = 0; state.targetPanY = 0;
+      wizard.position.copy(getNodePos('start'));
+      document.getElementById('win-overlay').classList.remove('show');
+      updateHUD();
+    }
+
+    // 初始化角色位置
+    wizard.position.copy(getNodePos('start'));
+
+    // =========================================================================
+    // 7. HUD 更新与按钮绑定
+    // =========================================================================
+    var elSub = document.getElementById('hud-sub');
+    var elTip = document.getElementById('tip-pill');
+    var elModeBtn = document.getElementById('btn-mode');
+    var elChipBridge = document.getElementById('chip-bridge');
+    var elChipFence = document.getElementById('chip-fence');
+    var elChipStairs = document.getElementById('chip-stairs');
+    var elChipCam = document.getElementById('chip-cam');
+
+    function updateHUD() {
+      var deg = Math.round(((((state.camAz - Math.PI * 0.25) * 180 / Math.PI) + 225) % 360 + 360) % 360);
+      var aligned = isCameraAligned();
+      if (state.mode === 'preset') {
+        elSub.textContent = '完整预设城堡 · ' + deg + '°';
+        elModeBtn.textContent = '返回迷宫';
+        elModeBtn.classList.add('active');
+        elTip.textContent = '未扭曲的完整 3D 预设城堡（支持 360° 旋转）';
+        elTip.classList.remove('aligned');
+      } else {
+        elSub.textContent = '扭曲迷宫 · 步 ' + state.moves + ' · ' + deg + '°';
+        elModeBtn.textContent = '原图对照';
+        elModeBtn.classList.remove('active');
+        if (state.bridgeFixed && state.fenceOpen && state.stairsFixed && aligned) {
+          elTip.textContent = '✨ 视错觉已拼合！轻点右上金星塔登顶通关';
+          elTip.classList.add('aligned');
+        } else if (aligned) {
+          elTip.textContent = '✨ 315° 视错觉已对准！请复原其余机关';
+          elTip.classList.add('aligned');
+        } else {
+          elTip.textContent = '点红滑块、木栅栏、转阶，再右转至 315° 拼通';
+          elTip.classList.remove('aligned');
+        }
+      }
+      elChipBridge.classList.toggle('done', state.mode === 'preset' || state.bridgeFixed);
+      elChipFence.classList.toggle('done', state.mode === 'preset' || state.fenceOpen);
+      elChipStairs.classList.toggle('done', state.mode === 'preset' || state.stairsFixed);
+      elChipCam.classList.toggle('done', aligned);
+      elChipBridge.textContent = (state.bridgeFixed || state.mode === 'preset' ? '✓ ' : '🧱 ') + '拱桥滑块';
+      elChipFence.textContent  = (state.fenceOpen   || state.mode === 'preset' ? '✓ ' : '🪵 ') + '木栅栏门';
+      elChipStairs.textContent = (state.stairsFixed || state.mode === 'preset' ? '✓ ' : '🌀 ') + '中景转阶';
+      elChipCam.textContent    = (aligned ? '✓ 315°对齐' : '👁️ 转至315°');
+    }
+
+    document.getElementById('btn-home').addEventListener('click', function () {
+      window.location.href = './play.html';
+    });
+    document.getElementById('btn-reset').addEventListener('click', function () { sfx.click(); resetMaze(); });
+    document.getElementById('btn-mode').addEventListener('click', function () {
+      sfx.mech();
+      setMode(state.mode === 'maze' ? 'preset' : 'maze');
+    });
+    document.getElementById('btn-rot-left').addEventListener('click', function () { rotateStep(-1); });
+    document.getElementById('btn-rot-right').addEventListener('click', function () { rotateStep(1); });
+    document.getElementById('btn-zoom-in').addEventListener('click', function () {
+      state.targetZoom = Math.min(2.1, state.targetZoom + 0.22); sfx.click();
+    });
+    document.getElementById('btn-zoom-out').addEventListener('click', function () {
+      state.targetZoom = Math.max(0.68, state.targetZoom - 0.22); sfx.click();
+    });
+    document.getElementById('btn-zoom-reset').addEventListener('click', function () {
+      state.targetZoom = 1.0; state.targetPanX = 0; state.targetPanY = 0; sfx.click();
+    });
+    elChipBridge.addEventListener('click', function () { toggleMechanism('bridge'); });
+    elChipFence.addEventListener('click', function () { toggleMechanism('fence'); });
+    elChipStairs.addEventListener('click', function () { toggleMechanism('stairs'); });
+    elChipCam.addEventListener('click', function () {
+      if (state.mode === 'preset') setMode('maze');
+      var diff = ((1 - state.viewIdx) % 4 + 4) % 4;
+      if (diff === 3) rotateStep(-1);
+      else if (diff > 0) rotateStep(diff);
+    });
+    document.getElementById('btn-win-replay').addEventListener('click', function () { sfx.click(); resetMaze(); });
+    document.getElementById('btn-win-preset').addEventListener('click', function () { sfx.mech(); setMode('preset'); });
+
+    // =========================================================================
+    // 8. 触控 / 鼠标交互（单指旋转 + 双指平移缩放 + 精准 3D Raycaster 点击）
+    // =========================================================================
+    var raycaster = new THREE.Raycaster();
+    var pointers = new Map();
+    var gesture = { mode: null, sx: 0, sy: 0, moved: false, startAz: 0, startDist: 0, startZoom: 1, startMidX: 0, startMidY: 0, startPanX: 0, startPanY: 0 };
+
+    function handleTap(clientX, clientY) {
+      var rect = renderer.domElement.getBoundingClientRect();
+      var ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      var hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (!hits.length) return;
+      var meta = hits[0].object.userData.interact;
+      if (!meta) return;
+      if (meta.type === 'mech') {
+        toggleMechanism(meta.mechId);
+      } else if (meta.type === 'walk') {
+        commandWalk(meta.nodeId);
+      }
+    }
+
+    var dom = renderer.domElement;
+    dom.addEventListener('pointerdown', function (e) {
+      dom.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        gesture.mode = 'orbit';
+        gesture.sx = e.clientX; gesture.sy = e.clientY;
+        gesture.moved = false;
+        gesture.startAz = state.targetAz;
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        gesture.mode = 'pinch';
+        gesture.moved = true;
+        gesture.startDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        gesture.startZoom = state.targetZoom;
+        gesture.startMidX = (pts[0].x + pts[1].x) * 0.5;
+        gesture.startMidY = (pts[0].y + pts[1].y) * 0.5;
+        gesture.startPanX = state.targetPanX;
+        gesture.startPanY = state.targetPanY;
+      }
+    });
+
+    dom.addEventListener('pointermove', function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (gesture.mode === 'orbit' && pointers.size === 1) {
+        var dx = e.clientX - gesture.sx;
+        var dy = e.clientY - gesture.sy;
+        if (Math.hypot(dx, dy) > 8) gesture.moved = true;
+        if (gesture.moved) {
+          state.targetAz = gesture.startAz - dx * 0.0085;
+        }
+      } else if (gesture.mode === 'pinch' && pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        var dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (gesture.startDist > 12) {
+          state.targetZoom = Math.max(0.68, Math.min(2.1, gesture.startZoom * (dist / gesture.startDist)));
+        }
+        var midX = (pts[0].x + pts[1].x) * 0.5;
+        var midY = (pts[0].y + pts[1].y) * 0.5;
+        var scale = frustumSize / (window.innerHeight * state.zoom);
+        state.targetPanX = Math.max(-4, Math.min(4, gesture.startPanX - (midX - gesture.startMidX) * scale));
+        state.targetPanY = Math.max(-4, Math.min(4, gesture.startPanY + (midY - gesture.startMidY) * scale));
+      }
+    });
+
+    dom.addEventListener('pointerup', function (e) {
+      var wasOrbitTap = (gesture.mode === 'orbit' && !gesture.moved);
+      pointers.delete(e.pointerId);
+      if (wasOrbitTap) {
+        handleTap(e.clientX, e.clientY);
+      } else if (gesture.mode === 'orbit' && gesture.moved) {
+        // 吸附到最近的 90° 等轴视角（与纪念碑谷手感一致）
+        var k = Math.round((state.targetAz - Math.PI * 0.25) / (Math.PI * 0.5));
+        state.targetAz = Math.PI * 0.25 + k * (Math.PI * 0.5);
+        state.viewIdx = ((k % 4) + 4) % 4;
+        if (state.viewIdx === 1 && state.mode === 'maze') sfx.align();
+        else sfx.rot();
+        updateHUD();
+      }
+      if (pointers.size === 0) gesture.mode = null;
+    });
+
+    dom.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      state.targetZoom = Math.max(0.68, Math.min(2.1, state.targetZoom - e.deltaY * 0.0012));
+    }, { passive: false });
+
+    // =========================================================================
+    // 9. 自适应窗口 + 主渲染循环
+    // =========================================================================
+    var sceneCenter = new THREE.Vector3(-0.75, 2.75, -0.35);
+
+    function onResize() {
+      var w = window.innerWidth;
+      var h = window.innerHeight;
+      renderer.setSize(w, h);
+      var aspect = w / h;
+      // 竖屏手机自适应视野：确保整座城堡（左下小巫师、右下双圆塔、右上金星塔、左前端绿植）完整留白居中
+      var baseF = aspect < 0.65 ? 17.4 : (aspect < 0.9 ? 14.8 : 13.0);
+      frustumSize = baseF;
+      updateCameraProjection();
+    }
+
+    function updateCameraProjection() {
+      var aspect = window.innerWidth / window.innerHeight;
+      var halfH = (frustumSize / state.zoom) * 0.5;
+      var halfW = halfH * aspect;
+      camera.left   = -halfW + state.panX;
+      camera.right  =  halfW + state.panX;
+      camera.top    =  halfH + state.panY;
+      camera.bottom = -halfH + state.panY;
+      camera.updateProjectionMatrix();
+    }
+
+    window.addEventListener('resize', onResize);
+    onResize();
+    updateHUD();
+
+    var lastTime = performance.now();
+    var elapsed = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      var dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+
+      // 相机角度 & 缩放平移平滑阻尼
+      var camK = Math.min(1, dt * 8.5);
+      state.camAz += (state.targetAz - state.camAz) * camK;
+      state.zoom  += (state.targetZoom - state.zoom) * camK;
+      state.panX  += (state.targetPanX - state.panX) * camK;
+      state.panY  += (state.targetPanY - state.panY) * camK;
+
+      // 严格等轴俯仰角：elevation = asin(1/sqrt(3)) => y = R / sqrt(3), horiz = R * sqrt(2/3)
+      var dist = 24;
+      var horiz = dist * Math.sqrt(2 / 3);
+      var camY  = dist * Math.sqrt(1 / 3);
+      camera.position.set(
+        sceneCenter.x + Math.sin(state.camAz) * horiz,
+        sceneCenter.y + camY,
+        sceneCenter.z + Math.cos(state.camAz) * horiz
+      );
+      camera.lookAt(sceneCenter);
+      updateCameraProjection();
+
+      // 机关与扭曲状态平滑插值
+      var mK = Math.min(1, dt * 6.5);
+      var tBridge = (state.mode === 'preset' || state.bridgeFixed) ? 1 : 0;
+      var tFence  = (state.mode === 'preset') ? 0 : (state.fenceOpen ? 1 : 0);
+      var tStairs = (state.mode === 'preset' || state.stairsFixed) ? 1 : 0;
+      var tWarp   = (state.mode === 'preset') ? 0 : 1;
+
+      state.animBridge    += (tBridge - state.animBridge) * mK;
+      state.animFence     += (tFence  - state.animFence)  * mK;
+      state.animStairs    += (tStairs - state.animStairs) * mK;
+      state.animTowerWarp += (tWarp   - state.animTowerWarp) * (dt * 4.5);
+
+      // 1) 拱桥中段 + 两块红褐色三圆点滑块（初始时中段偏侧脱轨、滑块分离；点击后合拢归位！）
+      bridgeMidGroup.position.x = (1 - state.animBridge) * 1.15;
+      bridgeMidGroup.position.y = (1 - state.animBridge) * -0.28;
+      sliderPad1.position.set(0, 1.88, 1.05 - state.animBridge * 0.16);
+      sliderPad2.position.set(0, 1.88, -0.45 + state.animBridge * 0.16);
+
+      // 2) 木栅栏门（开启时门栏优雅沉入石台下）
+      gateBar.position.y = -state.animFence * 0.78;
+      gateBar.visible = state.animFence < 0.96;
+
+      // 3) 中景折返石阶（初始偏转 90°，点击丝滑旋回 0°！）
+      midStairPivot.rotation.y = (1 - state.animStairs) * (Math.PI * 0.5);
+
+      // 4) 金星主塔 3D 景深错位
+      heroTowerGroup.position.set(
+        HERO_PRESET_POS.x + OPTICAL_SHIFT.x * state.animTowerWarp,
+        HERO_PRESET_POS.y + OPTICAL_SHIFT.y * state.animTowerWarp,
+        HERO_PRESET_POS.z + OPTICAL_SHIFT.z * state.animTowerWarp
+      );
+
+      // 金星始终正面微摆展示五角星轮廓 + 魔法阵微旋 + 视错觉对齐金色星芒
+      starRig.position.y = 6.26 + Math.sin(elapsed * 2.2) * 0.09;
+      starMesh.lookAt(camera.position);
+      starMesh.rotateZ(Math.sin(elapsed * 1.4) * 0.14);
+      haloRing.lookAt(camera.position);
+      runePlane.rotation.z = elapsed * 0.25;
+
+      var alignedNow = (state.mode === 'maze' && isCameraAligned());
+      if (alignedNow !== state._lastAligned) {
+        state._lastAligned = alignedNow;
+        updateHUD();
+      }
+      seamGlow.material.opacity = alignedNow ? (0.48 + Math.sin(elapsed * 4.5) * 0.24) : 0;
+
+      // 角色沿路径行走动画
+      if (!state.walkTo && state.walkQueue.length > 0) {
+        var nextId = state.walkQueue.shift();
+        state.walkFrom = wizard.position.clone();
+        state.walkTo = { id: nextId, pos: getNodePos(nextId) };
+        state.walkSegT = 0;
+        // 面向目标方向
+        var dxw = state.walkTo.pos.x - state.walkFrom.x;
+        var dzw = state.walkTo.pos.z - state.walkFrom.z;
+        if (Math.hypot(dxw, dzw) > 0.01) {
+          wizard.rotation.y = Math.atan2(dxw, dzw);
+        }
+      }
+      if (state.walkTo) {
+        var isIllusionJump = (state.playerNode === 'upper_bridge' && state.walkTo.id === 'hero_entry') ||
+                             (state.playerNode === 'hero_entry' && state.walkTo.id === 'upper_bridge');
+        var segSpeed = isIllusionJump ? 2.6 : 2.1;
+        state.walkSegT = Math.min(1, state.walkSegT + dt * segSpeed);
+        var t = state.walkSegT;
+        if (isIllusionJump) {
+          // 视错觉瞬间跨接（先靠近边缘再无缝切换至主塔入口）
+          if (t < 0.5) {
+            wizard.position.lerpVectors(state.walkFrom, state.walkFrom, t * 2);
+          } else {
+            wizard.position.copy(state.walkTo.pos);
+          }
+        } else {
+          wizard.position.lerpVectors(state.walkFrom, state.walkTo.pos, t);
+        }
+        // 可爱的小碎步弹跳
+        wizard.userData.bodyGrp.position.y = Math.abs(Math.sin(t * Math.PI * 3)) * 0.09;
+        wizard.userData.tail.rotation.y = 0.55 + Math.sin(elapsed * 10) * 0.18;
+
+        if (state.walkSegT >= 1) {
+          wizard.position.copy(state.walkTo.pos);
+          wizard.userData.bodyGrp.position.y = 0;
+          state.playerNode = state.walkTo.id;
+          state.walkTo = null;
+          sfx.step();
+          if (state.playerNode === 'goal' && state.mode === 'maze' && !state.won) {
+            state.won = true;
+            sfx.win();
+            document.getElementById('win-desc').textContent = '共操作 ' + state.moves + ' 步，成功复原概念图空中圣殿！';
+            document.getElementById('win-overlay').classList.add('show');
+          }
+        }
+      } else {
+        // 待机呼吸微动
+        wizard.userData.bodyGrp.position.y = Math.sin(elapsed * 2.6) * 0.025;
+        wizard.userData.tail.rotation.y = 0.55 + Math.sin(elapsed * 3.2) * 0.1;
+      }
+
+      // 实时刷新视角角度显示
+      var liveDeg = Math.round(((((state.camAz - Math.PI * 0.25) * 180 / Math.PI) + 225) % 360 + 360) % 360);
+      if (state.mode === 'maze') {
+        elSub.textContent = '扭曲迷宫 · 步 ' + state.moves + ' · ' + liveDeg + '°';
+      } else {
+        elSub.textContent = '完整预设城堡 · ' + liveDeg + '°';
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  })();
+  </script>
+</body>
+</html>
