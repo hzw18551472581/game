@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>方案 1 · 2.5D 立体画块旋转（纪念碑谷风）</title>
+  <style>
+    :root {
+      --ink: #3a3136;
+      --muted: #6f616a;
+      --panel: rgba(255, 250, 245, 0.86);
+      --border: rgba(110, 90, 100, 0.18);
+      --accent: #d47b59;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: linear-gradient(180deg, #98a2c8 0%, #d8a9a6 48%, #f4cfa9 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      height: 100%; max-width: 540px; margin: 0 auto; padding: 14px 16px 18px; gap: 10px;
+    }
+    .topbar {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px;
+    }
+    .title-group { display: flex; flex-direction: column; gap: 2px; }
+    .level-title { font-size: 16px; font-weight: 700; }
+    .level-sub { font-size: 12px; color: var(--muted); }
+    .level-pills { display: flex; gap: 6px; }
+    .pill {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.7);
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+    }
+    .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .stage-wrap {
+      position: relative; width: 100%; flex: 1; min-height: 320px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas { display: block; touch-action: none; cursor: pointer; }
+    .toast {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%) translateY(-6px);
+      background: rgba(58, 49, 54, 0.88); color: #fff; font-size: 12px;
+      padding: 6px 14px; border-radius: 999px; pointer-events: none;
+      opacity: 0; transition: all 0.2s ease; white-space: nowrap; z-index: 10;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .bottom-bar {
+      width: 100%; display: flex; flex-direction: column; gap: 8px;
+    }
+    .stats {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--ink);
+      background: var(--panel); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
+    }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel); color: var(--ink);
+      border-radius: 12px; padding: 11px 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(8px); transition: transform 0.1s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .modal {
+      position: fixed; inset: 0; background: rgba(45, 36, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s; z-index: 30; padding: 20px;
+    }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%; max-width: 330px; background: #fcf7f2; border-radius: 20px;
+      padding: 24px 20px 20px; text-align: center; box-shadow: 0 16px 36px rgba(45,32,38,0.22);
+    }
+    .modal-badge {
+      display: inline-block; background: #f3dfd5; color: var(--accent);
+      font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .modal-title { font-size: 20px; margin: 0 0 6px; }
+    .modal-desc { font-size: 13px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions .btn { flex: 1; }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-group">
+        <div class="level-title" id="levelTitle">第 1 关 · 初登石阶</div>
+        <div class="level-sub" id="levelSub">点击任意浮岛旋转 90°，拼通高低台阶抵达金色拱门</div>
+      </div>
+      <div class="level-pills" id="levelPills"></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="toast" id="toast"></div>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="stats">
+        <span id="moveStat">旋转次数：<strong>0</strong></span>
+        <span>提示：上层高台需与上层对接，阶梯连接上下两层</span>
+      </div>
+      <div class="controls">
+        <button class="btn" id="btnReset">↻ 重置</button>
+        <button class="btn" id="btnDemo">▶ 演示正解</button>
+        <button class="btn" id="btnSound">🔊 音效</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div class="modal-card">
+      <div class="modal-badge" id="winBadge">通关成功</div>
+      <h2 class="modal-title" id="winTitle">初登石阶</h2>
+      <p class="modal-desc" id="winDesc">旅人已顺利穿过金色拱门。</p>
+      <div class="modal-actions">
+        <button class="btn" id="btnReplay">重玩本关</button>
+        <button class="btn btn-primary" id="btnNext">下一关 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 核心数据与关卡定义
+    // 方向枚举: 0=N(右上), 1=E(右下), 2=S(左下), 3=W(左上)
+    // 高度枚举: 0=下层地面, 1=上层高台
+    // =========================================================================
+    const DIRS = [
+      { dr: -1, dc: 0 }, // 0: N
+      { dr: 0, dc: 1 },  // 1: E
+      { dr: 1, dc: 0 },  // 2: S
+      { dr: 0, dc: -1 }  // 3: W
+    ];
+
+    // 每种浮岛的基础连通段（rot = 0 时的端口对）
+    const TILE_SEGMENTS = {
+      empty: [],
+      start_e: [[1, 0, -1, 0]], // 中心(-1)连向 E(1)下层
+      start_s: [[2, 0, -1, 0]], // 中心连向 S(2)下层
+      goal_w: [[3, 1, -1, 1]],  // 中心连向 W(3)上层
+      straight_low: [[3, 0, 1, 0]],
+      corner_low: [[0, 0, 1, 0]],
+      straight_high: [[3, 1, 1, 1]],
+      corner_high: [[0, 1, 1, 1]],
+      stair: [[2, 0, 0, 1]],          // S(下层) 爬升到 N(上层)
+      stair_corner: [[1, 0, 0, 1]],   // E(下层) 转角爬升到 N(上层)
+      overpass: [[0, 0, 2, 0], [3, 1, 1, 1]] // 下层拱洞 N-S + 上层石桥 W-E
+    };
+
+    const TILE_COLORS = {
+      cream: { top: '#f5ead6', left: '#dfd0b7', right: '#c7b59a', high: '#fbf4e7' },
+      sage:  { top: '#a7bea4', left: '#8ca58a', right: '#748e73', high: '#c3d5be' },
+      terra: { top: '#d88b6d', left: '#be7356', right: '#a35d43', high: '#e9a78c' },
+      slate: { top: '#8da5ba', left: '#758da2', right: '#5e768b', high: '#a9bed0' }
+    };
+
+    const LEVELS = [
+      {
+        id: 1,
+        name: '初登石阶',
+        tip: '旋转左下转角、中央阶梯与上方高台，接通到金色拱门的路。',
+        size: 3,
+        tiles: [
+          [
+            { type: 'empty', rot: 0, locked: true, color: 'cream' },
+            { type: 'corner_high', rot: 3, solvedRot: 1, color: 'sage' },
+            { type: 'goal_w', rot: 0, locked: true, color: 'terra' }
+          ],
+          [
+            { type: 'empty', rot: 0, locked: true, color: 'sage' },
+            { type: 'stair', rot: 2, solvedRot: 0, color: 'cream' },
+            { type: 'empty', rot: 0, locked: true, color: 'sage' }
+          ],
+          [
+            { type: 'start_e', rot: 0, locked: true, color: 'cream' },
+            { type: 'corner_low', rot: 1, solvedRot: 3, color: 'sage' },
+            { type: 'empty', rot: 0, locked: true, color: 'slate' }
+          ]
+        ]
+      },
+      {
+        id: 2,
+        name: '空中连廊',
+        tip: '全盘 9 块联动：先绕行下层，再从中央阶梯登上空中连廊。',
+        size: 3,
+        tiles: [
+          [
+            { type: 'corner_high', rot: 3, solvedRot: 1, color: 'cream' },
+            { type: 'straight_high', rot: 1, solvedRot: 0, color: 'sage' },
+            { type: 'goal_w', rot: 0, locked: true, color: 'terra' }
+          ],
+          [
+            { type: 'corner_high', rot: 2, solvedRot: 0, color: 'sage' },
+            { type: 'stair', rot: 1, solvedRot: 3, color: 'terra' },
+            { type: 'corner_low', rot: 0, solvedRot: 2, color: 'sage' }
+          ],
+          [
+            { type: 'start_e', rot: 0, locked: true, color: 'cream' },
+            { type: 'straight_low', rot: 1, solvedRot: 0, color: 'sage' },
+            { type: 'corner_low', rot: 1, solvedRot: 3, color: 'slate' }
+          ]
+        ]
+      },
+      {
+        id: 3,
+        name: '立体立交',
+        tip: '先穿过中央立交桥底下的拱洞，爬上转角石阶后，再从同一座桥上方跨过！',
+        size: 3,
+        tiles: [
+          [
+            { type: 'empty', rot: 0, locked: true, color: 'cream' },
+            { type: 'start_s', rot: 0, locked: true, color: 'cream' },
+            { type: 'empty', rot: 0, locked: true, color: 'sage' }
+          ],
+          [
+            { type: 'corner_high', rot: 3, solvedRot: 1, color: 'sage' },
+            { type: 'overpass', rot: 1, solvedRot: 0, color: 'terra' },
+            { type: 'goal_w', rot: 0, locked: true, color: 'terra' }
+          ],
+          [
+            { type: 'stair_corner', rot: 2, solvedRot: 0, color: 'cream' },
+            { type: 'corner_low', rot: 1, solvedRot: 3, color: 'sage' },
+            { type: 'empty', rot: 0, locked: true, color: 'slate' }
+          ]
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 路径连通性求解器（严格校验方向 + 高度匹配）
+    // =========================================================================
+    function getRotatedSegments(tile) {
+      const base = TILE_SEGMENTS[tile.type] || [];
+      const rot = ((tile.rot % 4) + 4) % 4;
+      return base.map(([d1, h1, d2, h2]) => [
+        d1 === -1 ? -1 : (d1 + rot) % 4, h1,
+        d2 === -1 ? -1 : (d2 + rot) % 4, h2
+      ]);
+    }
+
+    function findSolutionPath(grid) {
+      const size = grid.length;
+      let start = null, goal = null;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c].type.startsWith('start_')) start = { r, c };
+          if (grid[r][c].type.startsWith('goal_')) goal = { r, c };
+        }
+      }
+      if (!start || !goal) return null;
+
+      // 状态节点: { r, c, portDir, h }
+      // 从 start 中心(-1, h0)出发
+      const startSegs = getRotatedSegments(grid[start.r][start.c]);
+      const initNode = { r: start.r, c: start.c, dir: -1, h: startSegs[0][1] };
+      const keyOf = n => `${n.r},${n.c},${n.dir},${n.h}`;
+
+      const queue = [initNode];
+      const prev = new Map([[keyOf(initNode), null]]);
+      const nodeMap = new Map([[keyOf(initNode), initNode]]);
+
+      let foundKey = null;
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const curKey = keyOf(cur);
+        const tile = grid[cur.r][cur.c];
+        const segs = getRotatedSegments(tile);
+
+        // 检查是否到达终点中心
+        if (cur.r === goal.r && cur.c === goal.c && cur.dir === -1) {
+          foundKey = curKey;
+          break;
+        }
+
+        // 1. 在当前格子内，沿连通段走到另一端
+        for (const [d1, h1, d2, h2] of segs) {
+          let nextLocal = null;
+          if (d1 === cur.dir && h1 === cur.h) nextLocal = { r: cur.r, c: cur.c, dir: d2, h: h2 };
+          else if (d2 === cur.dir && h2 === cur.h) nextLocal = { r: cur.r, c: cur.c, dir: d1, h: h1 };
+          if (nextLocal) {
+            const nk = keyOf(nextLocal);
+            if (!prev.has(nk)) {
+              prev.set(nk, curKey);
+              nodeMap.set(nk, nextLocal);
+              queue.push(nextLocal);
+            }
+          }
+        }
+
+        // 2. 如果当前在边缘端口(dir >= 0)，尝试跨入相邻格子的对应端口（必须同高度！）
+        if (cur.dir >= 0) {
+          const nr = cur.r + DIRS[cur.dir].dr;
+          const nc = cur.c + DIRS[cur.dir].dc;
+          if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+            const oppDir = (cur.dir + 2) % 4;
+            const neighborSegs = getRotatedSegments(grid[nr][nc]);
+            const hasMatchingPort = neighborSegs.some(
+              ([d1, h1, d2, h2]) => (d1 === oppDir && h1 === cur.h) || (d2 === oppDir && h2 === cur.h)
+            );
+            if (hasMatchingPort) {
+              const nextAdj = { r: nr, c: nc, dir: oppDir, h: cur.h };
+              const nk = keyOf(nextAdj);
+              if (!prev.has(nk)) {
+                prev.set(nk, curKey);
+                nodeMap.set(nk, nextAdj);
+                queue.push(nextAdj);
+              }
+            }
+          }
+        }
+      }
+
+      if (!foundKey) return null;
+      const path = [];
+      let k = foundKey;
+      while (k !== null) {
+        path.push(nodeMap.get(k));
+        k = prev.get(k);
+      }
+      path.reverse();
+      return path;
+    }
+
+    // =========================================================================
+    // 3. 合成音效引擎
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.enabled = true; this.ctx = null; }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      }
+      playRotate() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.12);
+      }
+      playLocked() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.08);
+      }
+      playWin() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + i * 0.09;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.48);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. 2.5D 等距立体渲染器
+    // =========================================================================
+    class IsoRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.layout = { w: 420, h: 460, cx: 210, cy: 140, hw: 62, hh: 36, depth: 28, highLift: 24 };
+      }
+
+      resize(w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cw = Math.floor(Math.min(w, 500));
+        const ch = Math.floor(Math.min(h, 520));
+        this.canvas.style.width = `${cw}px`;
+        this.canvas.style.height = `${ch}px`;
+        this.canvas.width = Math.floor(cw * dpr);
+        this.canvas.height = Math.floor(ch * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const hw = Math.min(64, Math.floor(Math.min(cw / 6.8, ch / 6.2)));
+        const hh = Math.floor(hw * 0.57);
+        this.layout = {
+          w: cw, h: ch,
+          cx: cw / 2,
+          cy: ch * 0.30,
+          hw, hh,
+          gap: 1.12,
+          depth: Math.floor(hw * 0.46),
+          highLift: Math.floor(hw * 0.38)
+        };
+      }
+
+      // 将格子局部坐标 (u, v) in [-1, 1] 按旋转角 angle 投影到屏幕
+      projectLocal(r, c, u, v, hLevel, rotAngle, liftY = 0) {
+        const { cx, cy, hw, hh, gap, highLift } = this.layout;
+        const baseX = cx + (c - r) * hw * gap;
+        const baseY = cy + (c + r) * hh * gap - liftY;
+
+        // 顺时针旋转 (u: +E, v: +S)
+        const cosA = Math.cos(rotAngle);
+        const sinA = Math.sin(rotAngle);
+        const ru = u * cosA - v * sinA;
+        const rv = u * sinA + v * cosA;
+
+        // 等距投影: +u -> 右下(E), +v -> 左下(S)
+        const px = baseX + (ru - rv) * (hw * 0.5);
+        const py = baseY + (ru + rv) * (hh * 0.5) - hLevel * highLift;
+        return { x: px, y: py };
+      }
+
+      dirToUV(dir) {
+        if (dir === 0) return { u: 0, v: -1 }; // N
+        if (dir === 1) return { u: 1, v: 0 };  // E
+        if (dir === 2) return { u: 0, v: 1 };  // S
+        if (dir === 3) return { u: -1, v: 0 }; // W
+        return { u: 0, v: 0 };                 // center
+      }
+
+      hitTest(x, y, size) {
+        let best = null;
+        let bestDist = Infinity;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const p = this.projectLocal(r, c, 0, 0, 0, 0, 0);
+            const dx = (x - p.x) / (this.layout.hw * 0.92);
+            const dy = (y - p.y) / (this.layout.hh * 1.15);
+            const d = Math.abs(dx) + Math.abs(dy);
+            if (d <= 1.05 && d < bestDist) {
+              bestDist = d;
+              best = { r, c };
+            }
+          }
+        }
+        return best;
+      }
+
+      drawIsoQuad(ctx, pts, fill, stroke = null) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      drawTile(ctx, r, c, tile, isHovered, time) {
+        const pal = TILE_COLORS[tile.color] || TILE_COLORS.cream;
+        const rotAngle = (tile.visualRot !== undefined ? tile.visualRot : tile.rot) * (Math.PI / 2);
+        const animLift = tile.lift || 0;
+        const hoverLift = isHovered && !tile.locked ? 5 : 0;
+        const totalLift = animLift + hoverLift;
+        const { depth } = this.layout;
+
+        const P = (u, v, h = 0) => this.projectLocal(r, c, u, v, h, rotAngle, totalLift);
+        const Pbase = (u, v) => this.projectLocal(r, c, u, v, 0, rotAngle, 0);
+
+        // 1. 底部浮空柔和投影
+        const sh = [Pbase(-1, -1), Pbase(1, -1), Pbase(1, 1), Pbase(-1, 1)].map(p => ({ x: p.x, y: p.y + depth + 12 }));
+        this.drawIsoQuad(ctx, sh, 'rgba(78, 56, 66, 0.14)');
+
+        // 2. 浮岛底座立方体（始终按屏幕朝向画左右侧面，保持稳定立体感）
+        const corners = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)];
+        // 找出屏幕上最左、最下、最右的角点画底座厚度
+        const sortedByY = corners.slice().sort((a, b) => a.y - b.y);
+        const bottomPt = sortedByY[3];
+        const sortedByX = corners.slice().sort((a, b) => a.x - b.x);
+        const leftPt = sortedByX[0];
+        const rightPt = sortedByX[3];
+
+        // 左侧面
+        this.drawIsoQuad(ctx, [
+          leftPt, bottomPt,
+          { x: bottomPt.x, y: bottomPt.y + depth },
+          { x: leftPt.x, y: leftPt.y + depth }
+        ], pal.left);
+
+        // 右侧面
+        this.drawIsoQuad(ctx, [
+          bottomPt, rightPt,
+          { x: rightPt.x, y: rightPt.y + depth },
+          { x: bottomPt.x, y: bottomPt.y + depth }
+        ], pal.right);
+
+        // 顶面底板
+        this.drawIsoQuad(ctx, corners, pal.top, 'rgba(255,255,255,0.22)');
+
+        // 3. 绘制具体建筑路径（下层石道 / 阶梯 / 上层石桥 / 立交桥）
+        this.drawArchitecture(ctx, r, c, tile, rotAngle, totalLift, pal, time);
+
+        // 4. 悬停旋转指示圈（可旋转浮岛）
+        if (isHovered && !tile.locked) {
+          const center = P(0, 0, 0.2);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(center.x, center.y - 16, 15, -Math.PI * 0.75, Math.PI * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      drawPathRibbon(ctx, r, c, rotAngle, lift, u1, v1, h1, u2, v2, h2, color, width = 10) {
+        const p1 = this.projectLocal(r, c, u1, v1, h1, rotAngle, lift);
+        const p2 = this.projectLocal(r, c, u2, v2, h2, rotAngle, lift);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawHighPillar(ctx, r, c, rotAngle, lift, u, v, pal) {
+        const top = this.projectLocal(r, c, u, v, 1, rotAngle, lift);
+        const bot = this.projectLocal(r, c, u, v, 0, rotAngle, lift);
+        ctx.save();
+        ctx.strokeStyle = pal.right;
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y + 3);
+        ctx.lineTo(bot.x, bot.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawArchitecture(ctx, r, c, tile, rotAngle, lift, pal, time) {
+        const P = (u, v, h = 0) => this.projectLocal(r, c, u, v, h, rotAngle, lift);
+        const roadLow = '#fff9f0';
+        const roadHigh = '#fffdf8';
+
+        if (tile.type === 'empty') {
+          // 装饰小建筑庭院
+          const inner = [P(-0.45,-0.45,0), P(0.45,-0.45,0), P(0.45,0.45,0), P(-0.45,0.45,0)];
+          this.drawIsoQuad(ctx, inner, 'rgba(60, 48, 52, 0.08)');
+          return;
+        }
+
+        if (tile.type === 'start_e' || tile.type === 'start_s') {
+          const d = tile.type === 'start_e' ? 1 : 2;
+          const uv = this.dirToUV(d);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, 0, 0, uv.u, uv.v, 0, roadLow, 12);
+          // 起点石台
+          const pad = [P(-0.38,-0.38,0), P(0.38,-0.38,0), P(0.38,0.38,0), P(-0.38,0.38,0)];
+          this.drawIsoQuad(ctx, pad, '#fffaf2');
+          return;
+        }
+
+        if (tile.type === 'goal_w') {
+          // 上层高台 + 金色拱门
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, -0.5, 0, pal);
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0.2, 0, pal);
+          const plat = [P(-0.65,-0.65,1), P(0.65,-0.65,1), P(0.65,0.65,1), P(-0.65,0.65,1)];
+          const pBot = plat.map(p => ({ x: p.x, y: p.y + 8 }));
+          this.drawIsoQuad(ctx, [plat[2], plat[3], pBot[3], pBot[2]], pal.left);
+          this.drawIsoQuad(ctx, [plat[1], plat[2], pBot[2], pBot[1]], pal.right);
+          this.drawIsoQuad(ctx, plat, pal.high);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 1, 0, 0, 1, roadHigh, 11);
+
+          // 发光金色拱门
+          const g = P(0.1, 0, 1);
+          const pulse = 0.78 + Math.sin(time * 0.005) * 0.2;
+          ctx.save();
+          ctx.shadowColor = '#ffcf5c';
+          ctx.shadowBlur = 16;
+          ctx.fillStyle = `rgba(255, 224, 122, ${pulse})`;
+          ctx.fillRect(g.x - 9, g.y - 30, 18, 28);
+          ctx.strokeStyle = '#e09d32';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(g.x - 9, g.y - 30, 18, 28);
+          ctx.restore();
+          return;
+        }
+
+        if (tile.type === 'straight_low') {
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 0, 1, 0, 0, roadLow, 12);
+        } else if (tile.type === 'corner_low') {
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, -1, 0, 0, 0, 0, roadLow, 12);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, 0, 0, 1, 0, 0, roadLow, 12);
+        } else if (tile.type === 'straight_high') {
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, -0.55, 0, pal);
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0.55, 0, pal);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 1, 1, 0, 1, pal.high, 17);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 1, 1, 0, 1, roadHigh, 11);
+        } else if (tile.type === 'corner_high') {
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0, -0.5, pal);
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0.5, 0, pal);
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0, 0, pal);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, -1, 1, 0, 0, 1, pal.high, 17);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, 0, 1, 1, 0, 1, pal.high, 17);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, -1, 1, 0, 0, 1, roadHigh, 11);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, 0, 1, 1, 0, 1, roadHigh, 11);
+        } else if (tile.type === 'stair') {
+          // 阶梯：从 S(0,1, h=0) 逐级爬升到 N(0,-1, h=1)
+          const steps = 6;
+          for (let i = 0; i < steps; i++) {
+            const t0 = i / steps;
+            const t1 = (i + 1) / steps;
+            const v0 = 1 - t0 * 2;
+            const v1 = 1 - t1 * 2;
+            const h = t1;
+            const pA = P(-0.26, v0, h);
+            const pB = P(0.26, v0, h);
+            const pC = P(0.26, v1, h);
+            const pD = P(-0.26, v1, h);
+            // 台阶立面
+            const pA0 = P(-0.26, v0, t0);
+            const pB0 = P(0.26, v0, t0);
+            this.drawIsoQuad(ctx, [pA, pB, pB0, pA0], pal.right);
+            // 台阶踏面
+            this.drawIsoQuad(ctx, [pA, pB, pC, pD], '#fffaf0', 'rgba(130,100,85,0.25)');
+          }
+        } else if (tile.type === 'stair_corner') {
+          // 转角阶梯：从 E(1,0, h=0) -> 中央(0,0, h=0.5) -> N(0,-1, h=1)
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0, -0.6, pal);
+          for (let i = 0; i < 3; i++) {
+            const t = (i + 1) / 3;
+            this.drawPathRibbon(ctx, r, c, rotAngle, lift, 1 - i * 0.33, 0, i * 0.16, 1 - t, 0, t * 0.5, '#fff6e8', 11);
+          }
+          for (let i = 0; i < 3; i++) {
+            const t = (i + 1) / 3;
+            this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, -i * 0.33, 0.5 + i * 0.16, 0, -t, 0.5 + t * 0.5, '#fffcf6', 11);
+          }
+        } else if (tile.type === 'overpass') {
+          // 立体立交桥：先画下层拱洞通道 N0-S0，再画上层高架桥 W1-E1
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, 0, -1, 0, 0, 1, 0, roadLow, 12);
+          // 桥墩
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, -0.68, 0, pal);
+          this.drawHighPillar(ctx, r, c, rotAngle, lift, 0.68, 0, pal);
+          // 桥下阴影
+          const sh = [P(-0.6,-0.22,0), P(0.6,-0.22,0), P(0.6,0.22,0), P(-0.6,0.22,0)];
+          this.drawIsoQuad(ctx, sh, 'rgba(60, 42, 38, 0.24)');
+          // 上层石桥
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 1, 1, 0, 1, pal.high, 18);
+          this.drawPathRibbon(ctx, r, c, rotAngle, lift, -1, 0, 1, 1, 0, 1, roadHigh, 11);
+        }
+      }
+
+      drawTraveler(ctx, x, y, time) {
+        const bob = Math.sin(time * 0.008) * 1.8;
+        ctx.save();
+        ctx.fillStyle = 'rgba(52, 38, 42, 0.26)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 2, 7, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 斗篷身体
+        ctx.fillStyle = '#cf6349';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 20 + bob);
+        ctx.lineTo(x - 7, y + 1 + bob);
+        ctx.lineTo(x + 7, y + 1 + bob);
+        ctx.closePath();
+        ctx.fill();
+
+        // 圆头 + 小尖帽（纪念碑谷风）
+        ctx.fillStyle = '#fff9f2';
+        ctx.beginPath();
+        ctx.arc(x, y - 22 + bob, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#cf6349';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 34 + bob);
+        ctx.lineTo(x - 4.5, y - 24 + bob);
+        ctx.lineTo(x + 4.5, y - 24 + bob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      render(state, time) {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.layout.w, this.layout.h);
+
+        // 按等距深度 (r + c) 从远到近绘制
+        const size = state.grid.length;
+        for (let sum = 0; sum <= (size - 1) * 2; sum++) {
+          for (let r = 0; r < size; r++) {
+            const c = sum - r;
+            if (c < 0 || c >= size) continue;
+            const isHovered = state.hover && state.hover.r === r && state.hover.c === c;
+            this.drawTile(ctx, r, c, state.grid[r][c], isHovered, time);
+          }
+        }
+
+        // 若已连通，绘制流动金色路径
+        if (state.solvedPath && state.solvedPath.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 214, 102, 0.92)';
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([6, 6]);
+          ctx.lineDashOffset = -(time * 0.03);
+          ctx.beginPath();
+          state.solvedPath.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // 绘制小人
+        if (state.travelerPos) {
+          this.drawTraveler(ctx, state.travelerPos.x, state.travelerPos.y, time);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. 游戏主控
+    // =========================================================================
+    class IsoGameApp {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.stageWrap = document.getElementById('stageWrap');
+        this.renderer = new IsoRenderer(this.canvas);
+        this.sound = new SoundEngine();
+
+        this.levelIdx = 0;
+        this.grid = [];
+        this.moves = 0;
+        this.hover = null;
+        this.solvedPath = null;
+        this.travelerPos = null;
+        this.walkAnim = null;
+        this.demoTimer = null;
+        this.demoRunning = false;
+        this.toastTimer = null;
+
+        this.initUI();
+        this.loadLevel(0);
+        this.bindEvents();
+        this.handleResize();
+        requestAnimationFrame(t => this.loop(t));
+      }
+
+      initUI() {
+        const pills = document.getElementById('levelPills');
+        LEVELS.forEach((lvl, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'pill';
+          btn.textContent = `第${lvl.id}关`;
+          btn.onclick = () => this.loadLevel(idx);
+          pills.appendChild(btn);
+        });
+        document.getElementById('btnReset').onclick = () => this.loadLevel(this.levelIdx);
+        document.getElementById('btnDemo').onclick = () => {
+          if (this.demoRunning) this.stopDemo();
+          else this.startDemo();
+        };
+        document.getElementById('btnSound').onclick = e => {
+          this.sound.enabled = !this.sound.enabled;
+          e.target.textContent = this.sound.enabled ? '🔊 音效' : '🔇 静音';
+        };
+        document.getElementById('btnReplay').onclick = () => {
+          document.getElementById('winModal').classList.remove('show');
+          this.loadLevel(this.levelIdx);
+        };
+        document.getElementById('btnNext').onclick = () => {
+          document.getElementById('winModal').classList.remove('show');
+          this.loadLevel((this.levelIdx + 1) % LEVELS.length);
+        };
+      }
+
+      loadLevel(idx) {
+        this.stopDemo();
+        this.levelIdx = idx;
+        const lvl = LEVELS[idx];
+        this.grid = lvl.tiles.map(row =>
+          row.map(t => ({ ...t, visualRot: t.rot, lift: 0 }))
+        );
+        this.moves = 0;
+        this.solvedPath = null;
+        this.walkAnim = null;
+        document.getElementById('winModal').classList.remove('show');
+        document.getElementById('levelTitle').textContent = `第 ${lvl.id} 关 · ${lvl.name}`;
+        document.getElementById('levelSub').textContent = lvl.tip;
+        document.getElementById('moveStat').innerHTML = `旋转次数：<strong>0</strong>`;
+        document.querySelectorAll('.pill').forEach((el, i) => el.classList.toggle('active', i === idx));
+        this.handleResize();
+        this.resetTravelerToStart();
+      }
+
+      resetTravelerToStart() {
+        for (let r = 0; r < this.grid.length; r++) {
+          for (let c = 0; c < this.grid.length; c++) {
+            if (this.grid[r][c].type.startsWith('start_')) {
+              this.travelerPos = this.renderer.projectLocal(r, c, 0, 0, 0, 0, 0);
+              return;
+            }
+          }
+        }
+      }
+
+      showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      rotateTile(r, c) {
+        const tile = this.grid[r][c];
+        if (tile.locked) {
+          this.sound.playLocked();
+          this.showToast('起点、终点与装饰块不可旋转');
+          return;
+        }
+        tile.rot = (tile.rot + 1) % 4;
+        tile.targetVisualRot = (tile.targetVisualRot !== undefined ? tile.targetVisualRot : tile.visualRot) + 1;
+        this.moves += 1;
+        document.getElementById('moveStat').innerHTML = `旋转次数：<strong>${this.moves}</strong>`;
+        this.sound.playRotate();
+      }
+
+      checkVictory() {
+        if (this.walkAnim) return;
+        const anyRotating = this.grid.some(row =>
+          row.some(t => t.targetVisualRot !== undefined && Math.abs(t.targetVisualRot - t.visualRot) > 0.02)
+        );
+        if (anyRotating) return;
+
+        const pathNodes = findSolutionPath(this.grid);
+        if (!pathNodes) return;
+
+        // 将逻辑路径节点转为屏幕坐标点
+        const pts = pathNodes.map(n => {
+          const uv = this.renderer.dirToUV(n.dir);
+          return this.renderer.projectLocal(n.r, n.c, uv.u, uv.v, n.h, 0, 0);
+        });
+        this.solvedPath = pts;
+        this.walkAnim = { pts, idx: 0, t: 0, wasDemo: this.demoRunning };
+        this.stopDemo();
+        this.showToast('通路已接通！旅人出发…');
+      }
+
+      startDemo() {
+        this.loadLevel(this.levelIdx);
+        this.demoRunning = true;
+        const btn = document.getElementById('btnDemo');
+        btn.classList.add('active');
+        btn.textContent = '⏹ 停止演示';
+        this.showToast('自动演示旋转拼路…');
+
+        const stepDemo = () => {
+          if (!this.demoRunning) return;
+          for (let r = 0; r < this.grid.length; r++) {
+            for (let c = 0; c < this.grid.length; c++) {
+              const t = this.grid[r][c];
+              if (!t.locked && t.solvedRot !== undefined && t.rot !== t.solvedRot) {
+                this.rotateTile(r, c);
+                this.demoTimer = setTimeout(stepDemo, 460);
+                return;
+              }
+            }
+          }
+        };
+        this.demoTimer = setTimeout(stepDemo, 450);
+      }
+
+      stopDemo() {
+        this.demoRunning = false;
+        clearTimeout(this.demoTimer);
+        const btn = document.getElementById('btnDemo');
+        if (btn) {
+          btn.classList.remove('active');
+          btn.textContent = '▶ 演示正解';
+        }
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => {
+          this.handleResize();
+          if (!this.walkAnim) this.resetTravelerToStart();
+        });
+        this.canvas.addEventListener('pointermove', e => {
+          if (this.walkAnim) { this.hover = null; return; }
+          const rect = this.canvas.getBoundingClientRect();
+          this.hover = this.renderer.hitTest(e.clientX - rect.left, e.clientY - rect.top, this.grid.length);
+        });
+        this.canvas.addEventListener('pointerleave', () => { this.hover = null; });
+        this.canvas.addEventListener('pointerdown', e => {
+          if (this.walkAnim) return;
+          if (this.demoRunning) this.stopDemo();
+          const rect = this.canvas.getBoundingClientRect();
+          const hit = this.renderer.hitTest(e.clientX - rect.left, e.clientY - rect.top, this.grid.length);
+          if (hit) this.rotateTile(hit.r, hit.c);
+        });
+      }
+
+      handleResize() {
+        const rect = this.stageWrap.getBoundingClientRect();
+        this.renderer.resize(rect.width, rect.height);
+      }
+
+      update(dt) {
+        let finishedAnyRot = false;
+        for (const row of this.grid) {
+          for (const t of row) {
+            if (t.targetVisualRot !== undefined) {
+              const diff = t.targetVisualRot - t.visualRot;
+              if (Math.abs(diff) > 0.005) {
+                t.visualRot += diff * Math.min(1, dt * 14);
+                t.lift = Math.sin(Math.min(1, Math.abs(diff)) * Math.PI) * 14;
+              } else {
+                t.visualRot = t.targetVisualRot;
+                t.lift = 0;
+                delete t.targetVisualRot;
+                finishedAnyRot = true;
+              }
+            }
+          }
+        }
+        if (finishedAnyRot) this.checkVictory();
+
+        if (this.walkAnim) {
+          const { pts } = this.walkAnim;
+          this.walkAnim.t += dt * 4.4;
+          if (this.walkAnim.t >= 1) {
+            this.walkAnim.idx += 1;
+            this.walkAnim.t = 0;
+            if (this.walkAnim.idx >= pts.length - 1) {
+              this.travelerPos = pts[pts.length - 1];
+              const wasDemo = this.walkAnim.wasDemo;
+              this.walkAnim = null;
+              this.sound.playWin();
+              const lvl = LEVELS[this.levelIdx];
+              document.getElementById('winBadge').textContent = wasDemo ? '演示完成' : '通关成功';
+              document.getElementById('winTitle').textContent = `第 ${lvl.id} 关 · ${lvl.name}`;
+              document.getElementById('winDesc').textContent = `共旋转 ${this.moves} 次接通立体石阶，旅人抵达金色拱门！`;
+              document.getElementById('btnNext').textContent = this.levelIdx < LEVELS.length - 1 ? '下一关 →' : '回到第 1 关';
+              setTimeout(() => document.getElementById('winModal').classList.add('show'), 260);
+              return;
+            }
+          }
+          const a = pts[this.walkAnim.idx];
+          const b = pts[this.walkAnim.idx + 1];
+          const t = this.walkAnim.t;
+          this.travelerPos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        }
+      }
+
+      loop(now) {
+        if (!this.lastTime) this.lastTime = now;
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.renderer.render({
+          grid: this.grid,
+          hover: this.hover,
+          solvedPath: this.solvedPath,
+          travelerPos: this.travelerPos
+        }, now);
+        requestAnimationFrame(t => this.loop(t));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => new IsoGameApp());
+  </script>
+</body>
+</html>

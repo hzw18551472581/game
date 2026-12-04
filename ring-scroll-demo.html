@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>方案 2 · 同心圆画盘旋转（机关画卷风）</title>
+  <style>
+    :root {
+      --bg: #f6efe2;
+      --panel: #fcf8f0;
+      --ink: #352d26;
+      --muted: #7c6f63;
+      --accent: #c96644;
+      --border: #e3d7c5;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #fbf6ec 0%, var(--bg) 78%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      overflow: hidden;
+    }
+    .app {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      height: 100%; max-width: 540px; margin: 0 auto; padding: 14px 16px 18px; gap: 10px;
+    }
+    .topbar {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px;
+    }
+    .title-group { display: flex; flex-direction: column; gap: 2px; }
+    .level-title { font-size: 16px; font-weight: 700; }
+    .level-sub { font-size: 12px; color: var(--muted); }
+    .level-pills { display: flex; gap: 6px; }
+    .pill {
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .pill.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .stage-wrap {
+      position: relative; width: 100%; flex: 1; min-height: 320px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    canvas { display: block; touch-action: none; cursor: grab; }
+    canvas.dragging { cursor: grabbing; }
+    .toast {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%) translateY(-6px);
+      background: rgba(53, 45, 38, 0.88); color: #fff; font-size: 12px;
+      padding: 6px 14px; border-radius: 999px; pointer-events: none;
+      opacity: 0; transition: all 0.2s ease; white-space: nowrap; z-index: 10;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .bottom-bar { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .stats {
+      display: flex; justify-content: space-between; font-size: 12px; color: var(--muted);
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 14px;
+    }
+    .stats strong { color: var(--ink); }
+    .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--panel); color: var(--ink);
+      border-radius: 12px; padding: 11px 8px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: transform 0.1s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .modal {
+      position: fixed; inset: 0; background: rgba(45, 38, 30, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s; z-index: 30; padding: 20px;
+    }
+    .modal.show { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      width: 100%; max-width: 330px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px 20px 20px; text-align: center;
+      box-shadow: 0 16px 36px rgba(45, 34, 24, 0.18);
+    }
+    .modal-badge {
+      display: inline-block; background: #f2ddd3; color: var(--accent);
+      font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .modal-title { font-size: 20px; margin: 0 0 6px; }
+    .modal-desc { font-size: 13px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions .btn { flex: 1; }
+    .btn-primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-group">
+        <div class="level-title" id="levelTitle">第 1 关 · 溪桥归位</div>
+        <div class="level-sub" id="levelSub">单指拨动任意同心圆环，把错位的石路与木桥转顺通向圆心灯塔</div>
+      </div>
+      <div class="level-pills" id="levelPills"></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="toast" id="toast"></div>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="stats">
+        <span id="moveStat">转动次数：<strong>0</strong></span>
+        <span id="mechHint">单指按住圆环即可顺/逆时针拨动</span>
+      </div>
+      <div class="controls">
+        <button class="btn" id="btnReset">↻ 重置</button>
+        <button class="btn" id="btnDemo">▶ 演示正解</button>
+        <button class="btn" id="btnSound">🔊 音效</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div class="modal-card">
+      <div class="modal-badge" id="winBadge">通关成功</div>
+      <h2 class="modal-title" id="winTitle">溪桥归位</h2>
+      <p class="modal-desc" id="winDesc">画卷严丝合缝，旅人已抵达圆心灯塔。</p>
+      <div class="modal-actions">
+        <button class="btn" id="btnReplay">重玩本关</button>
+        <button class="btn btn-primary" id="btnNext">下一关 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 同心圆画盘关卡定义
+    // 8 扇区（每步 45°），角度 0 在正下方（6点钟方向，小人起点），顺时针编号 0..7
+    // 圈层索引: 0 = 内环(靠近圆心灯塔), 1 = 中环, 2 = 外环(靠近起点)
+    // 每圈定义：
+    //   outerPort: 外沿接口扇区(0..7)
+    //   innerPort: 内沿接口扇区(0..7)
+    //   arcDir: 从 outerPort 到 innerPort 沿圈内石板路走的方向 (+1 顺时针 / -1 逆时针 / 0 直穿)
+    //   initStep: 初始打乱偏移步数 (0 为归位正解)
+    //   linkedTo: 可选联动规则 { targetRing, ratio: -1 | 1 }
+    // =========================================================================
+    const SECTORS = 8;
+    const STEP_RAD = (Math.PI * 2) / SECTORS;
+    const BASE_ANGLE = Math.PI / 2; // 扇区 0 在正下方
+
+    const LEVELS = [
+      {
+        id: 1,
+        name: '溪桥归位',
+        tip: '拨动外、中、内三个圆环，让断掉的石板路与木桥严丝合缝。',
+        mech: '3 层独立圆环 · 自由拨动对齐',
+        entrySector: 0,
+        goalSector: 4,
+        rings: [
+          // 0: 内环 (紧贴圆心灯塔)
+          { outerPort: 2, innerPort: 4, arcDir: 1, initStep: 3, style: 'inner', bridgeAt: 4 },
+          // 1: 中环
+          { outerPort: 1, innerPort: 2, arcDir: 1, initStep: 5, style: 'mid', bridgeAt: 1 },
+          // 2: 外环
+          { outerPort: 0, innerPort: 1, arcDir: 1, initStep: 2, style: 'outer', bridgeAt: null }
+        ]
+      },
+      {
+        id: 2,
+        name: '曲径通幽',
+        tip: '道路在环内蜿蜒绕行，先观察每个木桥口，再逐层咬合接通。',
+        mech: '螺旋蜿蜒路径 · 找准内外桥口',
+        entrySector: 0,
+        goalSector: 6,
+        rings: [
+          { outerPort: 3, innerPort: 6, arcDir: 1, initStep: 4, style: 'inner', bridgeAt: 6 },
+          { outerPort: 6, innerPort: 3, arcDir: -1, initStep: 2, style: 'mid', bridgeAt: 3 },
+          { outerPort: 0, innerPort: 6, arcDir: -1, initStep: 5, style: 'outer', bridgeAt: 6 }
+        ]
+      },
+      {
+        id: 3,
+        name: '齿轮联动',
+        tip: '注意！转动【中环】会反向带动【内环】一起转；先定中环，再调内环！',
+        mech: '⚙ 机关联动：中环与内环反向咬合',
+        entrySector: 0,
+        goalSector: 4,
+        rings: [
+          { outerPort: 6, innerPort: 4, arcDir: -1, initStep: 2, style: 'inner', bridgeAt: 4 },
+          { outerPort: 2, innerPort: 6, arcDir: 1, initStep: 3, style: 'mid', bridgeAt: 2, linkedTo: { ringIdx: 0, ratio: -1 } },
+          { outerPort: 0, innerPort: 2, arcDir: 1, initStep: 6, style: 'outer', bridgeAt: null }
+        ]
+      }
+    ];
+
+    function mod8(n) { return ((n % SECTORS) + SECTORS) % SECTORS; }
+
+    // =========================================================================
+    // 2. 合成音效引擎
+    // =========================================================================
+    class SoundEngine {
+      constructor() { this.enabled = true; this.ctx = null; }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        return this.ctx;
+      }
+      playTick() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.05);
+      }
+      playAlign() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.17);
+      }
+      playWin() {
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + i * 0.09;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.48);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. 路径连通检测（外沿入口 -> 外环 -> 中环 -> 内环 -> 圆心灯塔）
+    // =========================================================================
+    function checkConnected(level, steps) {
+      const r2 = level.rings[2];
+      const r1 = level.rings[1];
+      const r0 = level.rings[0];
+
+      const p2Out = mod8(r2.outerPort + steps[2]);
+      const p2In  = mod8(r2.innerPort + steps[2]);
+      const p1Out = mod8(r1.outerPort + steps[1]);
+      const p1In  = mod8(r1.innerPort + steps[1]);
+      const p0Out = mod8(r0.outerPort + steps[0]);
+      const p0In  = mod8(r0.innerPort + steps[0]);
+
+      return (
+        p2Out === level.entrySector &&
+        p2In === p1Out &&
+        p1In === p0Out &&
+        p0In === level.goalSector
+      );
+    }
+
+    function buildWalkWaypoints(level, steps, layout) {
+      const { cx, cy, radii } = layout;
+      const pts = [];
+      const polar = (r, sector) => {
+        const a = BASE_ANGLE + sector * STEP_RAD;
+        return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+      };
+
+      // 起点在外圈外沿
+      pts.push(polar(radii[3] + 10, level.entrySector));
+
+      // 从外环(2) -> 中环(1) -> 内环(0) 依次生成平滑弧线点
+      for (let idx = 2; idx >= 0; idx--) {
+        const ring = level.rings[idx];
+        const rMid = (radii[idx] + radii[idx + 1]) / 2;
+        const sStart = mod8(ring.outerPort + steps[idx]);
+        const sEnd = mod8(ring.innerPort + steps[idx]);
+        pts.push(polar(rMid, sStart));
+
+        let cur = sStart;
+        let guard = 0;
+        while (cur !== sEnd && guard < 8) {
+          const next = mod8(cur + ring.arcDir);
+          // 插入半步中间点让弧线更顺滑
+          const a0 = BASE_ANGLE + cur * STEP_RAD;
+          const aHalf = a0 + ring.arcDir * (STEP_RAD * 0.5);
+          pts.push({ x: cx + Math.cos(aHalf) * rMid, y: cy + Math.sin(aHalf) * rMid });
+          pts.push(polar(rMid, next));
+          cur = next;
+          guard++;
+        }
+      }
+
+      // 走进圆心灯塔
+      pts.push({ x: cx, y: cy });
+      return pts;
+    }
+
+    // =========================================================================
+    // 4. 剪纸绘本风同心圆画盘渲染器
+    // =========================================================================
+    class RingRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.layout = { size: 420, cx: 210, cy: 210, radii: [46, 94, 142, 190] };
+      }
+
+      resize(w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const side = Math.floor(Math.min(w, h, 460));
+        this.canvas.style.width = `${side}px`;
+        this.canvas.style.height = `${side}px`;
+        this.canvas.width = Math.floor(side * dpr);
+        this.canvas.height = Math.floor(side * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const maxR = side * 0.44;
+        this.layout = {
+          size: side,
+          cx: side / 2,
+          cy: side / 2,
+          radii: [maxR * 0.25, maxR * 0.50, maxR * 0.75, maxR]
+        };
+      }
+
+      hitRing(x, y) {
+        const { cx, cy, radii } = this.layout;
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist >= radii[0] && dist < radii[1]) return 0;
+        if (dist >= radii[1] && dist < radii[2]) return 1;
+        if (dist >= radii[2] && dist <= radii[3] + 10) return 2;
+        return -1;
+      }
+
+      drawPine(ctx, x, y, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = '#2d5c48';
+        ctx.beginPath();
+        ctx.moveTo(0, -11 * scale);
+        ctx.lineTo(-5.5 * scale, 2 * scale);
+        ctx.lineTo(5.5 * scale, 2 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#3b735b';
+        ctx.beginPath();
+        ctx.moveTo(0, -15 * scale);
+        ctx.lineTo(-4 * scale, -4 * scale);
+        ctx.lineTo(4 * scale, -4 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawRingArt(ctx, ring, ringIdx, angleRad, isActive, isHovered, time) {
+        const { cx, cy, radii } = this.layout;
+        const rIn = radii[ringIdx];
+        const rOut = radii[ringIdx + 1];
+        const rMid = (rIn + rOut) / 2;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+
+        // 裁剪成当前圆环区域
+        ctx.beginPath();
+        ctx.arc(0, 0, rOut, 0, Math.PI * 2);
+        ctx.arc(0, 0, rIn, 0, Math.PI * 2, true);
+        ctx.closePath();
+        ctx.save();
+        ctx.shadowColor = 'rgba(58, 42, 26, 0.16)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = ringIdx === 2 ? '#ecd4aa' : ringIdx === 1 ? '#79b2b7' : '#d68867';
+        ctx.fill();
+        ctx.restore();
+
+        ctx.clip();
+
+        // 1. 风景底图（山坡、溪流、阶地色块）
+        if (ringIdx === 2) {
+          // 外环：浅沙丘 + 右侧溪流湾 + 陶土阶地
+          ctx.fillStyle = '#7bb3b8';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, rOut + 2, BASE_ANGLE + 3.2 * STEP_RAD, BASE_ANGLE + 5.6 * STEP_RAD);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#d38a65';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, rOut + 2, BASE_ANGLE + 5.7 * STEP_RAD, BASE_ANGLE + 7.2 * STEP_RAD);
+          ctx.closePath();
+          ctx.fill();
+        } else if (ringIdx === 1) {
+          // 中环：清透溪流 + 暖土岸堤
+          ctx.fillStyle = '#e8cfa4';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, rOut + 2, BASE_ANGLE - 0.5 * STEP_RAD, BASE_ANGLE + 2.8 * STEP_RAD);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#cf7f5c';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, rOut + 2, BASE_ANGLE + 4.4 * STEP_RAD, BASE_ANGLE + 6.4 * STEP_RAD);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // 内环：暖陶土岛 + 环湖水域
+          ctx.fillStyle = '#7cb3b8';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, rOut + 2, BASE_ANGLE - 0.8 * STEP_RAD, BASE_ANGLE + 3.5 * STEP_RAD);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 柔和等高线肌理
+        ctx.strokeStyle = 'rgba(255, 250, 240, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, rMid, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 2. 绘制该环内的石板路径（外接口 -> 弧线 -> 内接口）
+        const aOut = BASE_ANGLE + ring.outerPort * STEP_RAD;
+        const aIn = BASE_ANGLE + ring.innerPort * STEP_RAD;
+
+        ctx.strokeStyle = '#d8cbb5';
+        ctx.lineWidth = 17;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        // 外径向段
+        ctx.moveTo(Math.cos(aOut) * (rOut + 4), Math.sin(aOut) * (rOut + 4));
+        ctx.lineTo(Math.cos(aOut) * rMid, Math.sin(aOut) * rMid);
+        // 环内弧线段
+        if (ring.outerPort !== ring.innerPort) {
+          ctx.arc(0, 0, rMid, aOut, aIn, ring.arcDir === -1);
+        }
+        // 内径向段
+        ctx.lineTo(Math.cos(aIn) * (rIn - 4), Math.sin(aIn) * (rIn - 4));
+        ctx.stroke();
+
+        // 石板路亮面与石缝
+        ctx.strokeStyle = '#f8f2e6';
+        ctx.lineWidth = 12;
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(135, 118, 98, 0.35)';
+        ctx.lineWidth = 9;
+        ctx.setLineDash([2, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 3. 若该环有木桥，在桥口处画拱形木桥板
+        if (ring.bridgeAt !== null && ring.bridgeAt !== undefined) {
+          const ab = BASE_ANGLE + ring.bridgeAt * STEP_RAD;
+          ctx.save();
+          ctx.rotate(ab);
+          const bx = ring.bridgeAt === ring.innerPort ? rIn + 10 : rOut - 10;
+          ctx.fillStyle = '#9c6336';
+          ctx.fillRect(bx - 10, -10, 20, 20);
+          ctx.strokeStyle = '#d8a06a';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx - 10, -10, 20, 20);
+          ctx.restore();
+        }
+
+        // 4. 点缀几棵极简小松树（随环一起旋转，增强“完整风景画”体感）
+        const treeSectors = [ring.outerPort + 2.4, ring.innerPort + 4.3];
+        treeSectors.forEach((s, i) => {
+          const at = BASE_ANGLE + s * STEP_RAD;
+          const tr = rIn + (rOut - rIn) * (i === 0 ? 0.65 : 0.35);
+          ctx.save();
+          ctx.translate(Math.cos(at) * tr, Math.sin(at) * tr);
+          ctx.rotate(-angleRad); // 让树始终朝上生长
+          this.drawPine(ctx, 0, 0, 0.85);
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // 5. 圆环接缝高光圈 & 悬停/拖拽反馈
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOut, 0, Math.PI * 2);
+        ctx.strokeStyle = isActive
+          ? '#c96644'
+          : isHovered
+            ? 'rgba(201, 102, 68, 0.65)'
+            : 'rgba(255, 252, 245, 0.92)';
+        ctx.lineWidth = isActive ? 3.5 : isHovered ? 2.6 : 2;
+        ctx.stroke();
+
+        // 如果是齿轮联动环，在内缝画金色小齿轮标识
+        if (ring.linkedTo) {
+          const gx = cx + Math.cos(angleRad - Math.PI / 4) * rIn;
+          const gy = cy + Math.sin(angleRad - Math.PI / 4) * rIn;
+          ctx.fillStyle = '#d98a36';
+          ctx.beginPath();
+          ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('⚙', gx, gy + 0.5);
+        }
+        ctx.restore();
+      }
+
+      drawCenterLantern(ctx, goalSector, time) {
+        const { cx, cy, radii } = this.layout;
+        const r0 = radii[0];
+
+        ctx.save();
+        // 圆心岛屿
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r0);
+        grad.addColorStop(0, '#fff2c2');
+        grad.addColorStop(1, '#e8be72');
+        ctx.fillStyle = grad;
+        ctx.shadowColor = 'rgba(217, 138, 54, 0.35)';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 圆心入口缺口提示（标明灯塔大门朝向）
+        const ga = BASE_ANGLE + goalSector * STEP_RAD;
+        ctx.strokeStyle = '#f8f2e6';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ga) * (r0 + 2), cy + Math.sin(ga) * (r0 + 2));
+        ctx.lineTo(cx + Math.cos(ga) * (r0 * 0.45), cy + Math.sin(ga) * (r0 * 0.45));
+        ctx.stroke();
+
+        // 金色灯塔图标
+        const pulse = 1 + Math.sin(time * 0.005) * 0.07;
+        ctx.translate(cx, cy);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#b96923';
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.lineTo(-11, -7);
+        ctx.lineTo(11, -7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff6cc';
+        ctx.strokeStyle = '#b96923';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-7, -7, 14, 15);
+        ctx.strokeRect(-7, -7, 14, 15);
+        ctx.restore();
+      }
+
+      drawTraveler(ctx, x, y, time) {
+        const bob = Math.sin(time * 0.008) * 1.8;
+        ctx.save();
+        ctx.fillStyle = 'rgba(53, 45, 38, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 4, 7, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#c84b38';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 16 + bob);
+        ctx.lineTo(x - 7, y + 3 + bob);
+        ctx.lineTo(x + 7, y + 3 + bob);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#3a2d28';
+        ctx.beginPath();
+        ctx.arc(x, y - 18 + bob, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      render(state, time) {
+        const ctx = this.ctx;
+        const { size, cx, cy, radii } = this.layout;
+        ctx.clearRect(0, 0, size, size);
+
+        // 入口小石阶底座（固定在外圈正下方）
+        const ea = BASE_ANGLE + state.level.entrySector * STEP_RAD;
+        ctx.save();
+        ctx.strokeStyle = '#f8f2e6';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ea) * (radii[3] + 18), cy + Math.sin(ea) * (radii[3] + 18));
+        ctx.lineTo(cx + Math.cos(ea) * (radii[3] - 4), cy + Math.sin(ea) * (radii[3] - 4));
+        ctx.stroke();
+        ctx.restore();
+
+        // 从外环(2)到内环(0)绘制（内环叠在外环上方产生剪纸层次阴影）
+        for (let idx = 2; idx >= 0; idx--) {
+          this.drawRingArt(
+            ctx,
+            state.level.rings[idx],
+            idx,
+            state.angles[idx],
+            state.draggingRing === idx,
+            state.hoverRing === idx,
+            time
+          );
+        }
+
+        // 圆心灯塔
+        this.drawCenterLantern(ctx, state.level.goalSector, time);
+
+        // 通路连通时的金色流动引导线
+        if (state.solvedPath && state.solvedPath.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(235, 162, 52, 0.92)';
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([6, 6]);
+          ctx.lineDashOffset = -(time * 0.03);
+          ctx.beginPath();
+          state.solvedPath.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // 旅人
+        if (state.travelerPos) {
+          this.drawTraveler(ctx, state.travelerPos.x, state.travelerPos.y, time);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. 主循环与单指转盘控制器
+    // =========================================================================
+    class RingGameApp {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.stageWrap = document.getElementById('stageWrap');
+        this.renderer = new RingRenderer(this.canvas);
+        this.sound = new SoundEngine();
+
+        this.levelIdx = 0;
+        this.level = null;
+        this.steps = [0, 0, 0];
+        this.angles = [0, 0, 0];
+        this.targetAngles = [0, 0, 0];
+        this.moves = 0;
+
+        this.hoverRing = -1;
+        this.drag = null;
+        this.solvedPath = null;
+        this.walkAnim = null;
+        this.travelerPos = null;
+        this.demoRunning = false;
+        this.demoTimer = null;
+        this.toastTimer = null;
+
+        this.initUI();
+        this.loadLevel(0);
+        this.bindEvents();
+        this.handleResize();
+        requestAnimationFrame(t => this.loop(t));
+      }
+
+      initUI() {
+        const pills = document.getElementById('levelPills');
+        LEVELS.forEach((lvl, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'pill';
+          btn.textContent = `第${lvl.id}关`;
+          btn.onclick = () => this.loadLevel(idx);
+          pills.appendChild(btn);
+        });
+        document.getElementById('btnReset').onclick = () => this.loadLevel(this.levelIdx);
+        document.getElementById('btnDemo').onclick = () => {
+          if (this.demoRunning) this.stopDemo();
+          else this.startDemo();
+        };
+        document.getElementById('btnSound').onclick = e => {
+          this.sound.enabled = !this.sound.enabled;
+          e.target.textContent = this.sound.enabled ? '🔊 音效' : '🔇 静音';
+        };
+        document.getElementById('btnReplay').onclick = () => {
+          document.getElementById('winModal').classList.remove('show');
+          this.loadLevel(this.levelIdx);
+        };
+        document.getElementById('btnNext').onclick = () => {
+          document.getElementById('winModal').classList.remove('show');
+          this.loadLevel((this.levelIdx + 1) % LEVELS.length);
+        };
+      }
+
+      loadLevel(idx) {
+        this.stopDemo();
+        this.levelIdx = idx;
+        this.level = LEVELS[idx];
+        this.steps = this.level.rings.map(r => r.initStep);
+        this.angles = this.steps.map(s => s * STEP_RAD);
+        this.targetAngles = [...this.angles];
+        this.moves = 0;
+        this.drag = null;
+        this.solvedPath = null;
+        this.walkAnim = null;
+
+        document.getElementById('winModal').classList.remove('show');
+        document.getElementById('levelTitle').textContent = `第 ${this.level.id} 关 · ${this.level.name}`;
+        document.getElementById('levelSub').textContent = this.level.tip;
+        document.getElementById('mechHint').textContent = this.level.mech;
+        document.getElementById('moveStat').innerHTML = `转动次数：<strong>0</strong>`;
+        document.querySelectorAll('.pill').forEach((el, i) => el.classList.toggle('active', i === idx));
+        this.handleResize();
+        this.resetTraveler();
+      }
+
+      resetTraveler() {
+        const { cx, cy, radii } = this.renderer.layout;
+        const a = BASE_ANGLE + this.level.entrySector * STEP_RAD;
+        this.travelerPos = {
+          x: cx + Math.cos(a) * (radii[3] + 12),
+          y: cy + Math.sin(a) * (radii[3] + 12)
+        };
+      }
+
+      showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      applyStepDelta(ringIdx, deltaSteps) {
+        if (deltaSteps === 0) return;
+        this.steps[ringIdx] = mod8(this.steps[ringIdx] + deltaSteps);
+        this.targetAngles[ringIdx] += deltaSteps * STEP_RAD;
+
+        const linked = this.level.rings[ringIdx].linkedTo;
+        if (linked) {
+          const ld = deltaSteps * linked.ratio;
+          this.steps[linked.ringIdx] = mod8(this.steps[linked.ringIdx] + ld);
+          this.targetAngles[linked.ringIdx] += ld * STEP_RAD;
+        }
+        this.moves += 1;
+        document.getElementById('moveStat').innerHTML = `转动次数：<strong>${this.moves}</strong>`;
+        this.sound.playAlign();
+      }
+
+      checkVictory() {
+        if (this.walkAnim || this.drag) return;
+        const stillAnimating = this.angles.some((a, i) => Math.abs(this.targetAngles[i] - a) > 0.015);
+        if (stillAnimating) return;
+
+        if (!checkConnected(this.level, this.steps)) return;
+
+        const pts = buildWalkWaypoints(this.level, this.steps, this.renderer.layout);
+        this.solvedPath = pts;
+        this.walkAnim = { pts, idx: 0, t: 0, wasDemo: this.demoRunning };
+        this.stopDemo();
+        this.showToast('画卷归位！旅人出发前往圆心灯塔…');
+      }
+
+      startDemo() {
+        this.loadLevel(this.levelIdx);
+        this.demoRunning = true;
+        const btn = document.getElementById('btnDemo');
+        btn.classList.add('active');
+        btn.textContent = '⏹ 停止演示';
+        this.showToast('演示：先对齐外环与中环，再归位内环…');
+
+        // 按顺序从外环(2) -> 中环(1) -> 内环(0)归位（确保联动环先归位再调内环）
+        const order = [2, 1, 0];
+        let oIdx = 0;
+
+        const nextStep = () => {
+          if (!this.demoRunning || oIdx >= order.length) return;
+          const rIdx = order[oIdx];
+          const cur = this.steps[rIdx];
+          if (cur === 0) {
+            oIdx++;
+            this.demoTimer = setTimeout(nextStep, 220);
+            return;
+          }
+          // 选最短方向转回 0
+          const delta = cur <= 4 ? -cur : 8 - cur;
+          this.applyStepDelta(rIdx, delta);
+          oIdx++;
+          this.demoTimer = setTimeout(nextStep, 680);
+        };
+        this.demoTimer = setTimeout(nextStep, 450);
+      }
+
+      stopDemo() {
+        this.demoRunning = false;
+        clearTimeout(this.demoTimer);
+        const btn = document.getElementById('btnDemo');
+        if (btn) {
+          btn.classList.remove('active');
+          btn.textContent = '▶ 演示正解';
+        }
+      }
+
+      getPt(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => {
+          this.handleResize();
+          if (!this.walkAnim) this.resetTraveler();
+        });
+
+        this.canvas.addEventListener('pointerdown', e => {
+          if (this.walkAnim) return;
+          if (this.demoRunning) this.stopDemo();
+          const pt = this.getPt(e);
+          const ringIdx = this.renderer.hitRing(pt.x, pt.y);
+          if (ringIdx === -1) return;
+
+          this.canvas.setPointerCapture(e.pointerId);
+          this.canvas.classList.add('dragging');
+          const { cx, cy } = this.renderer.layout;
+          const startPointerAngle = Math.atan2(pt.y - cy, pt.x - cx);
+          this.drag = {
+            pointerId: e.pointerId,
+            ringIdx,
+            lastPointerAngle: startPointerAngle,
+            accumDelta: 0,
+            lastTickStep: 0,
+            startAngles: [...this.angles]
+          };
+        });
+
+        this.canvas.addEventListener('pointermove', e => {
+          const pt = this.getPt(e);
+          if (!this.drag) {
+            this.hoverRing = this.walkAnim ? -1 : this.renderer.hitRing(pt.x, pt.y);
+            return;
+          }
+          if (this.drag.pointerId !== e.pointerId) return;
+
+          const { cx, cy } = this.renderer.layout;
+          const curAngle = Math.atan2(pt.y - cy, pt.x - cx);
+          let diff = curAngle - this.drag.lastPointerAngle;
+          if (diff > Math.PI) diff -= Math.PI * 2;
+          if (diff < -Math.PI) diff += Math.PI * 2;
+          this.drag.lastPointerAngle = curAngle;
+          this.drag.accumDelta += diff;
+
+          const idx = this.drag.ringIdx;
+          this.angles[idx] = this.drag.startAngles[idx] + this.drag.accumDelta;
+          this.targetAngles[idx] = this.angles[idx];
+
+          const linked = this.level.rings[idx].linkedTo;
+          if (linked) {
+            this.angles[linked.ringIdx] = this.drag.startAngles[linked.ringIdx] + this.drag.accumDelta * linked.ratio;
+            this.targetAngles[linked.ringIdx] = this.angles[linked.ringIdx];
+          }
+
+          // 每划过 45° 播放一次清脆齿轮咔哒声
+          const curStep = Math.round(this.drag.accumDelta / STEP_RAD);
+          if (curStep !== this.drag.lastTickStep) {
+            this.drag.lastTickStep = curStep;
+            this.sound.playTick();
+          }
+        });
+
+        const endDrag = e => {
+          if (!this.drag || this.drag.pointerId !== e.pointerId) return;
+          const d = this.drag;
+          this.drag = null;
+          this.canvas.classList.remove('dragging');
+
+          let deltaSteps = Math.round(d.accumDelta / STEP_RAD);
+          // 如果只是轻点圆环，默认顺时针转 1 格，照顾点击习惯
+          if (Math.abs(d.accumDelta) < 0.08) deltaSteps = 1;
+
+          const idx = d.ringIdx;
+          this.steps[idx] = mod8(this.steps[idx] + deltaSteps);
+          this.targetAngles[idx] = d.startAngles[idx] + deltaSteps * STEP_RAD;
+
+          const linked = this.level.rings[idx].linkedTo;
+          if (linked) {
+            const ld = deltaSteps * linked.ratio;
+            this.steps[linked.ringIdx] = mod8(this.steps[linked.ringIdx] + ld);
+            this.targetAngles[linked.ringIdx] = d.startAngles[linked.ringIdx] + ld * STEP_RAD;
+          }
+
+          if (deltaSteps !== 0) {
+            this.moves += 1;
+            document.getElementById('moveStat').innerHTML = `转动次数：<strong>${this.moves}</strong>`;
+            this.sound.playAlign();
+          }
+        };
+
+        this.canvas.addEventListener('pointerup', endDrag);
+        this.canvas.addEventListener('pointercancel', endDrag);
+      }
+
+      handleResize() {
+        const rect = this.stageWrap.getBoundingClientRect();
+        this.renderer.resize(rect.width, rect.height);
+      }
+
+      update(dt) {
+        if (!this.drag) {
+          let snapped = false;
+          for (let i = 0; i < 3; i++) {
+            const diff = this.targetAngles[i] - this.angles[i];
+            if (Math.abs(diff) > 0.004) {
+              this.angles[i] += diff * Math.min(1, dt * 15);
+            } else if (diff !== 0) {
+              this.angles[i] = this.targetAngles[i];
+              snapped = true;
+            }
+          }
+          if (snapped) this.checkVictory();
+        }
+
+        if (this.walkAnim) {
+          const { pts } = this.walkAnim;
+          this.walkAnim.t += dt * 7.2;
+          if (this.walkAnim.t >= 1) {
+            this.walkAnim.idx += 1;
+            this.walkAnim.t = 0;
+            if (this.walkAnim.idx >= pts.length - 1) {
+              this.travelerPos = pts[pts.length - 1];
+              const wasDemo = this.walkAnim.wasDemo;
+              this.walkAnim = null;
+              this.sound.playWin();
+              document.getElementById('winBadge').textContent = wasDemo ? '演示完成' : '通关成功';
+              document.getElementById('winTitle').textContent = `第 ${this.level.id} 关 · ${this.level.name}`;
+              document.getElementById('winDesc').textContent = `共转动 ${this.moves} 次将画卷严丝合缝归位！`;
+              document.getElementById('btnNext').textContent = this.levelIdx < LEVELS.length - 1 ? '下一关 →' : '回到第 1 关';
+              setTimeout(() => document.getElementById('winModal').classList.add('show'), 260);
+              return;
+            }
+          }
+          const a = pts[this.walkAnim.idx];
+          const b = pts[this.walkAnim.idx + 1];
+          const t = this.walkAnim.t;
+          this.travelerPos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        }
+      }
+
+      loop(now) {
+        if (!this.lastTime) this.lastTime = now;
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+        this.update(dt);
+        this.renderer.render({
+          level: this.level,
+          angles: this.angles,
+          draggingRing: this.drag ? this.drag.ringIdx : -1,
+          hoverRing: this.hoverRing,
+          solvedPath: this.solvedPath,
+          travelerPos: this.travelerPos
+        }, now);
+        requestAnimationFrame(t => this.loop(t));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => new RingGameApp());
+  </script>
+</body>
+</html>

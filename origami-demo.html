@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>折纸寻路 · Origami Puzzle Demo</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fbf8f2;
+      --ink: #2f2a25;
+      --muted: #7a7065;
+      --accent: #c86446;
+      --accent-soft: #f0ddd4;
+      --border: #e1d7c8;
+      --shadow: 0 10px 28px rgba(56, 42, 28, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 25%, #faf6ee 0%, var(--bg) 75%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px 16px 18px;
+      gap: 10px;
+    }
+
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .level-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .level-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .level-pills {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .pill.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: rgba(47, 42, 37, 0.88);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hint-bar {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hint-bar strong {
+      color: var(--ink);
+    }
+
+    .controls {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 6px rgba(56, 42, 28, 0.05);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 32, 26, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .modal.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transform: translateY(10px) scale(0.96);
+      transition: transform 0.22s ease;
+    }
+
+    .modal.show .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 18px;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      padding: 11px 12px;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="title-group">
+        <div class="level-title" id="levelTitle">第 1 关 · 一折渡河</div>
+        <div class="level-sub" id="levelSub">拖拽纸边或点击边缘折痕按钮翻折，点击高亮格移动纸人</div>
+      </div>
+      <div class="level-pills" id="levelPills"></div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="toast" id="toast"></div>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div class="hint-bar">
+      <span id="statusText">折纸步数：<strong>0</strong></span>
+      <span id="foldText">当前折痕：<strong>0</strong></span>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btnUndo" title="撤销上一步">↩ 撤销</button>
+      <button class="btn" id="btnReset" title="重置本关">↻ 重置</button>
+      <button class="btn" id="btnPeek" title="透视背面地形">👁 透视</button>
+      <button class="btn" id="btnDemo" title="自动演示正确通关步骤">▶ 演示</button>
+      <button class="btn" id="btnSound" title="音效开关">🔊 音效</button>
+    </div>
+  </div>
+
+  <div class="modal" id="winModal">
+    <div class="modal-card">
+      <div class="modal-badge">通关成功</div>
+      <h2 class="modal-title" id="winTitle">一折渡河</h2>
+      <p class="modal-desc" id="winDesc">共翻折 1 次抵达终点。</p>
+      <div class="modal-actions">
+        <button class="btn" id="btnReplay">重玩本关</button>
+        <button class="btn btn-primary" id="btnNext">下一关 →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 关卡数据模块 (未来拆分为 src/data/levels.js)
+    // 地形枚举: 'land' 陆地 | 'bridge' 木桥 | 'water' 河流 | 'rock' 岩石 | 'goal' 终点
+    // 简写编码: L=land, B=bridge, W=water, R=rock, G=goal
+    // =========================================================================
+    const CODE_MAP = { L: 'land', B: 'bridge', W: 'water', R: 'rock', G: 'goal' };
+
+    function parseGrid(frontRows, backRows) {
+      const size = frontRows.length;
+      const grid = [];
+      for (let r = 0; r < size; r++) {
+        const row = [];
+        for (let c = 0; c < size; c++) {
+          row.push([
+            {
+              front: CODE_MAP[frontRows[r][c]],
+              back: CODE_MAP[backRows[r][c]],
+              flipped: false,
+              foldIds: []
+            }
+          ]);
+        }
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    const LEVELS = [
+      {
+        id: 1,
+        name: '一折渡河',
+        tip: '向下折起最上方纸边，将背面的木桥翻到河面上。',
+        size: 4,
+        start: { r: 3, c: 0 },
+        front: [
+          'LWWL',
+          'LWWL',
+          'LWWL',
+          'LWWG'
+        ],
+        back: [
+          'LBBL',
+          'WWWW',
+          'WWWW',
+          'WWWW'
+        ],
+        solution: [
+          { type: 'fold', axis: 'y', crease: 1, dir: 1, caption: '演示 1/2：向下折起顶边第 1 行，翻出背面木桥' },
+          { type: 'walk', r: 3, c: 3, caption: '演示 2/2：通路连通，纸人过桥抵达终点' }
+        ]
+      },
+      {
+        id: 2,
+        name: '叠层之序',
+        tip: '先折上边还是先折右边？交叉格的顶层结果截然不同。',
+        size: 4,
+        start: { r: 2, c: 0 },
+        front: [
+          'LLRW',
+          'LWWL',
+          'LRWL',
+          'WGLW'
+        ],
+        back: [
+          'LBRW',
+          'WWWB',
+          'WWWB',
+          'WWWL'
+        ],
+        solution: [
+          { type: 'fold', axis: 'y', crease: 1, dir: 1, caption: '演示 1/3：先向下折起顶边第 1 行，铺出左侧木桥' },
+          { type: 'fold', axis: 'x', crease: 3, dir: -1, caption: '演示 2/3：再向左折起右边第 4 列，用木桥盖住交叉格岩石' },
+          { type: 'walk', r: 3, c: 1, caption: '演示 3/3：木桥贯通，纸人沿桥抵达终点' }
+        ]
+      },
+      {
+        id: 3,
+        name: '过河拆桥',
+        tip: '先折起顶边过河到右岸安全岛，再展开纸张还原终点！',
+        size: 4,
+        start: { r: 3, c: 0 },
+        front: [
+          'LWWG',
+          'LWWL',
+          'LWLL',
+          'LWLW'
+        ],
+        back: [
+          'LBBW',
+          'WWWW',
+          'WWWW',
+          'WWWW'
+        ],
+        solution: [
+          { type: 'fold', axis: 'y', crease: 1, dir: 1, caption: '演示 1/4：先向下折起顶边，翻出过河木桥' },
+          { type: 'walk', r: 2, c: 3, caption: '演示 2/4：纸人过河走到右岸安全岛（离开折纸区）' },
+          { type: 'unfold', axis: 'y', crease: 1, dir: 1, caption: '演示 3/4：展开顶边“过河拆桥”，还原右上角终点' },
+          { type: 'walk', r: 0, c: 3, caption: '演示 4/4：沿右岸直达终点通关！' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 核心逻辑模块 (纯 JS，零 DOM 依赖，未来拆分为 src/core/origami.js)
+    // =========================================================================
+    const WALKABLE = new Set(['land', 'bridge', 'goal']);
+
+    function cloneState(state) {
+      return {
+        size: state.size,
+        nextFoldId: state.nextFoldId,
+        foldCount: state.foldCount,
+        player: { r: state.player.r, c: state.player.c },
+        activeFolds: state.activeFolds.map(f => ({ ...f })),
+        grid: state.grid.map(row =>
+          row.map(stack =>
+            stack.map(layer => ({
+              front: layer.front,
+              back: layer.back,
+              flipped: layer.flipped,
+              foldIds: [...layer.foldIds]
+            }))
+          )
+        )
+      };
+    }
+
+    function createLevelState(level) {
+      return {
+        size: level.size,
+        nextFoldId: 1,
+        foldCount: 0,
+        player: { r: level.start.r, c: level.start.c },
+        activeFolds: [],
+        grid: parseGrid(level.front, level.back)
+      };
+    }
+
+    function getTopLayer(state, r, c) {
+      const stack = state.grid[r][c];
+      return stack.length > 0 ? stack[stack.length - 1] : null;
+    }
+
+    function getVisibleTerrain(state, r, c) {
+      const top = getTopLayer(state, r, c);
+      if (!top) return null;
+      return top.flipped ? top.back : top.front;
+    }
+
+    function getBackTerrain(state, r, c) {
+      const top = getTopLayer(state, r, c);
+      if (!top) return null;
+      return top.flipped ? top.front : top.back;
+    }
+
+    function isOnMovingSide(r, c, axis, crease, dir) {
+      if (axis === 'x') {
+        return dir === 1 ? c < crease : c >= crease;
+      }
+      return dir === 1 ? r < crease : r >= crease;
+    }
+
+    function mirrorCoord(r, c, axis, crease) {
+      if (axis === 'x') {
+        return { r, c: 2 * crease - 1 - c };
+      }
+      return { r: 2 * crease - 1 - r, c };
+    }
+
+    function findActiveFold(state, axis, crease, dir) {
+      return state.activeFolds.find(
+        f => f.axis === axis && f.crease === crease && f.dir === dir
+      ) || null;
+    }
+
+    function canFold(state, axis, crease, dir) {
+      const { size, player } = state;
+      if (crease < 1 || crease >= size) return { ok: false, reason: '折痕超出范围' };
+
+      // 若该方向折痕已存在，则不再重复折叠
+      if (findActiveFold(state, axis, crease, dir)) {
+        return { ok: false, reason: '该折痕已处于折叠状态' };
+      }
+
+      let hasMovingPaper = false;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (!isOnMovingSide(r, c, axis, crease, dir)) continue;
+          const stack = state.grid[r][c];
+          if (stack.length === 0) continue;
+
+          hasMovingPaper = true;
+          if (player.r === r && player.c === c) {
+            return { ok: false, reason: '不能折起纸人所在的格子' };
+          }
+          const target = mirrorCoord(r, c, axis, crease);
+          if (target.r < 0 || target.r >= size || target.c < 0 || target.c >= size) {
+            return { ok: false, reason: '折起部分超出纸张边界' };
+          }
+          if (player.r === target.r && player.c === target.c) {
+            return { ok: false, reason: '不能把纸张压到纸人身上' };
+          }
+        }
+      }
+
+      if (!hasMovingPaper) {
+        return { ok: false, reason: '这一侧没有可折叠的纸面' };
+      }
+      return { ok: true };
+    }
+
+    function applyFold(state, axis, crease, dir) {
+      const check = canFold(state, axis, crease, dir);
+      if (!check.ok) return { ok: false, reason: check.reason };
+
+      const next = cloneState(state);
+      const foldId = next.nextFoldId++;
+      const moves = [];
+
+      for (let r = 0; r < next.size; r++) {
+        for (let c = 0; c < next.size; c++) {
+          if (!isOnMovingSide(r, c, axis, crease, dir)) continue;
+          if (next.grid[r][c].length === 0) continue;
+          const target = mirrorCoord(r, c, axis, crease);
+          moves.push({ fromR: r, fromC: c, toR: target.r, toC: target.c });
+        }
+      }
+
+      for (const m of moves) {
+        const srcStack = next.grid[m.fromR][m.fromC];
+        const flippedStack = srcStack.slice().reverse().map(layer => ({
+          front: layer.front,
+          back: layer.back,
+          flipped: !layer.flipped,
+          foldIds: [...layer.foldIds, foldId]
+        }));
+        next.grid[m.fromR][m.fromC] = [];
+        next.grid[m.toR][m.toC].push(...flippedStack);
+      }
+
+      next.activeFolds.push({ id: foldId, axis, crease, dir });
+      next.foldCount += 1;
+      return { ok: true, state: next, foldId };
+    }
+
+    function canUnfold(state, foldId) {
+      const fold = state.activeFolds.find(f => f.id === foldId);
+      if (!fold) return { ok: false, reason: '未找到对应折痕' };
+
+      const { size, player } = state;
+      let foundAny = false;
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const stack = state.grid[r][c];
+          let seenTarget = false;
+          for (let i = 0; i < stack.length; i++) {
+            const layer = stack[i];
+            const hasId = layer.foldIds.includes(foldId);
+            if (hasId) {
+              foundAny = true;
+              seenTarget = true;
+              if (layer.foldIds[layer.foldIds.length - 1] !== foldId) {
+                return { ok: false, reason: '该折层被后续折痕压住，请先展开上层折痕' };
+              }
+            } else if (seenTarget) {
+              return { ok: false, reason: '该折层上方压着其他纸层，无法直接展开' };
+            }
+          }
+
+          if (seenTarget) {
+            if (player.r === r && player.c === c) {
+              return { ok: false, reason: '纸人正站在这层折纸上，无法展开' };
+            }
+            const orig = mirrorCoord(r, c, fold.axis, fold.crease);
+            if (player.r === orig.r && player.c === orig.c) {
+              return { ok: false, reason: '展开后会压住纸人' };
+            }
+          }
+        }
+      }
+
+      if (!foundAny) return { ok: false, reason: '该折痕已无对应纸层' };
+      return { ok: true, fold };
+    }
+
+    function applyUnfold(state, foldId) {
+      const check = canUnfold(state, foldId);
+      if (!check.ok) return { ok: false, reason: check.reason };
+
+      const next = cloneState(state);
+      const fold = check.fold;
+      const moves = [];
+
+      for (let r = 0; r < next.size; r++) {
+        for (let c = 0; c < next.size; c++) {
+          const stack = next.grid[r][c];
+          const firstIdx = stack.findIndex(
+            layer => layer.foldIds[layer.foldIds.length - 1] === foldId
+          );
+          if (firstIdx !== -1) {
+            const orig = mirrorCoord(r, c, fold.axis, fold.crease);
+            moves.push({ fromR: r, fromC: c, toR: orig.r, toC: orig.c, firstIdx });
+          }
+        }
+      }
+
+      for (const m of moves) {
+        const stack = next.grid[m.fromR][m.fromC];
+        const moving = stack.splice(m.firstIdx);
+        const restored = moving.reverse().map(layer => ({
+          front: layer.front,
+          back: layer.back,
+          flipped: !layer.flipped,
+          foldIds: layer.foldIds.slice(0, -1)
+        }));
+        next.grid[m.toR][m.toC].push(...restored);
+      }
+
+      next.activeFolds = next.activeFolds.filter(f => f.id !== foldId);
+      next.foldCount += 1;
+      return { ok: true, state: next, fold };
+    }
+
+    // BFS 自动寻路与可达格计算
+    function computeReachable(state) {
+      const { size, player } = state;
+      const visited = new Map(); // key "r,c" -> prev key | null
+      const queue = [{ r: player.r, c: player.c }];
+      const startKey = `${player.r},${player.c}`;
+      visited.set(startKey, null);
+
+      const dirs = [
+        [-1, 0], [1, 0], [0, -1], [0, 1]
+      ];
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const curKey = `${cur.r},${cur.c}`;
+        for (const [dr, dc] of dirs) {
+          const nr = cur.r + dr;
+          const nc = cur.c + dc;
+          if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+          const key = `${nr},${nc}`;
+          if (visited.has(key)) continue;
+          const terrain = getVisibleTerrain(state, nr, nc);
+          if (!WALKABLE.has(terrain)) continue;
+          visited.set(key, curKey);
+          queue.push({ r: nr, c: nc });
+        }
+      }
+
+      return visited;
+    }
+
+    function getPathTo(visited, targetR, targetC) {
+      const targetKey = `${targetR},${targetC}`;
+      if (!visited.has(targetKey)) return null;
+      const path = [];
+      let cur = targetKey;
+      while (cur !== null) {
+        const [r, c] = cur.split(',').map(Number);
+        path.push({ r, c });
+        cur = visited.get(cur);
+      }
+      path.reverse();
+      return path;
+    }
+
+    // 获取某个边缘折痕按钮当前对应的操作（折叠 or 展开）
+    function getEdgeAction(state, axis, crease, dir) {
+      // 如果已有完全相同方向的折痕，则点击该侧按钮表示“展开”它
+      const sameFold = findActiveFold(state, axis, crease, dir);
+      if (sameFold) {
+        const check = canUnfold(state, sameFold.id);
+        return {
+          type: 'unfold',
+          foldId: sameFold.id,
+          axis,
+          crease,
+          dir,
+          ok: check.ok,
+          reason: check.reason
+        };
+      }
+      const check = canFold(state, axis, crease, dir);
+      return {
+        type: 'fold',
+        axis,
+        crease,
+        dir,
+        ok: check.ok,
+        reason: check.reason
+      };
+    }
+
+    // =========================================================================
+    // 3. Web Audio 合成音效模块 (零外部依赖，未来拆分为 src/audio/sound.js)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      ensureCtx() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      }
+
+      playPaperFold(isUnfold = false) {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const duration = 0.22;
+
+        // 纸张摩擦白噪声
+        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.45;
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(isUnfold ? 1400 : 900, now);
+        filter.frequency.exponentialRampToValueAtTime(isUnfold ? 800 : 1850, now + duration);
+        filter.Q.value = 1.4;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+
+        // 折痕压实轻响
+        const osc = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isUnfold ? 190 : 150, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(70, now + 0.2);
+        oscGain.gain.setValueAtTime(0.001, now + 0.12);
+        oscGain.gain.linearRampToValueAtTime(0.09, now + 0.13);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+        osc.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc.start(now + 0.12);
+        osc.stop(now + 0.22);
+      }
+
+      playStep() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playBlocked() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [0, 0.08].forEach(offset => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(145, now + offset);
+          gain.gain.setValueAtTime(0.08, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.065);
+        });
+      }
+
+      playWin() {
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.085;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.12, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. Canvas 2D 渲染模块 (2.5D 翻折视觉，未来拆分为 src/render/canvasRenderer.js)
+    // =========================================================================
+    const PALETTE = {
+      boardShadow: 'rgba(65, 50, 34, 0.14)',
+      emptySlot: '#ebe3d5',
+      emptyBorder: 'rgba(130, 114, 96, 0.25)',
+      land: '#f6f0e2',
+      landBack: '#ece3d0',
+      landStroke: '#ddd1bc',
+      water: '#8eb8c4',
+      waterWave: 'rgba(255, 255, 255, 0.42)',
+      bridge: '#c58b52',
+      bridgePlank: '#a46b38',
+      rock: '#9a928a',
+      rockDark: '#756d65',
+      goalBg: '#f6ebd2',
+      goalStar: '#d98a36',
+      creaseLine: 'rgba(92, 76, 58, 0.30)',
+      activeCrease: '#c86446',
+      playerBody: '#c86446',
+      playerHead: '#fff9f0',
+      reachableDot: 'rgba(200, 100, 70, 0.32)'
+    };
+
+    class CanvasRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.layout = { width: 420, height: 420, boardX: 50, boardY: 50, cellSize: 80, pad: 52 };
+        this.edgeButtons = [];
+      }
+
+      resize(containerWidth, containerHeight, gridSize) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const side = Math.floor(Math.min(containerWidth, containerHeight, 480));
+        this.canvas.style.width = `${side}px`;
+        this.canvas.style.height = `${side}px`;
+        this.canvas.width = Math.floor(side * dpr);
+        this.canvas.height = Math.floor(side * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = Math.max(54, Math.floor(side * 0.145));
+        const boardSize = side - pad * 2;
+        const cellSize = boardSize / gridSize;
+        this.layout = {
+          width: side,
+          height: side,
+          boardX: pad,
+          boardY: pad,
+          boardSize,
+          cellSize,
+          pad
+        };
+      }
+
+      cellToScreen(r, c) {
+        return {
+          x: this.layout.boardX + c * this.layout.cellSize,
+          y: this.layout.boardY + r * this.layout.cellSize
+        };
+      }
+
+      screenToCell(x, y, gridSize) {
+        const { boardX, boardY, cellSize } = this.layout;
+        const c = Math.floor((x - boardX) / cellSize);
+        const r = Math.floor((y - boardY) / cellSize);
+        if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return null;
+        return { r, c };
+      }
+
+      drawTerrain(ctx, terrain, x, y, size, isFlipped, layerDepth, time) {
+        const pad = 1.5;
+        const rx = x + pad;
+        const ry = y + pad;
+        const rs = size - pad * 2;
+
+        // 基础底色
+        if (terrain === 'land') {
+          ctx.fillStyle = isFlipped ? PALETTE.landBack : PALETTE.land;
+          ctx.fillRect(rx, ry, rs, rs);
+          // 细微宣纸肌理点
+          ctx.fillStyle = 'rgba(130, 110, 88, 0.08)';
+          ctx.fillRect(rx + rs * 0.18, ry + rs * 0.24, 3, 2);
+          ctx.fillRect(rx + rs * 0.72, ry + rs * 0.66, 2, 2);
+        } else if (terrain === 'water') {
+          ctx.fillStyle = PALETTE.water;
+          ctx.fillRect(rx, ry, rs, rs);
+          // 柔和波纹
+          ctx.strokeStyle = PALETTE.waterWave;
+          ctx.lineWidth = 2;
+          ctx.lineCap = 'round';
+          const drift = Math.sin(time * 0.002 + (x + y) * 0.02) * 3;
+          for (let i = 0; i < 2; i++) {
+            const wy = ry + rs * (0.36 + i * 0.3);
+            ctx.beginPath();
+            ctx.moveTo(rx + rs * 0.2 + drift, wy);
+            ctx.quadraticCurveTo(rx + rs * 0.5 + drift, wy - 4, rx + rs * 0.8 + drift, wy);
+            ctx.stroke();
+          }
+        } else if (terrain === 'bridge') {
+          // 桥底浅水 + 木桥板
+          ctx.fillStyle = '#a4c4cc';
+          ctx.fillRect(rx, ry, rs, rs);
+          ctx.fillStyle = PALETTE.bridge;
+          ctx.fillRect(rx + rs * 0.08, ry + rs * 0.12, rs * 0.84, rs * 0.76);
+          ctx.strokeStyle = PALETTE.bridgePlank;
+          ctx.lineWidth = 1.8;
+          for (let i = 1; i <= 3; i++) {
+            const px = rx + rs * (0.08 + i * 0.21);
+            ctx.beginPath();
+            ctx.moveTo(px, ry + rs * 0.12);
+            ctx.lineTo(px, ry + rs * 0.88);
+            ctx.stroke();
+          }
+          // 桥栏杆高光
+          ctx.fillStyle = '#d9a46d';
+          ctx.fillRect(rx + rs * 0.08, ry + rs * 0.12, rs * 0.84, 4);
+          ctx.fillRect(rx + rs * 0.08, ry + rs * 0.88 - 4, rs * 0.84, 4);
+        } else if (terrain === 'rock') {
+          ctx.fillStyle = isFlipped ? PALETTE.landBack : PALETTE.land;
+          ctx.fillRect(rx, ry, rs, rs);
+          // 几何岩石山体
+          ctx.fillStyle = PALETTE.rock;
+          ctx.beginPath();
+          ctx.moveTo(rx + rs * 0.16, ry + rs * 0.78);
+          ctx.lineTo(rx + rs * 0.44, ry + rs * 0.24);
+          ctx.lineTo(rx + rs * 0.84, ry + rs * 0.78);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = PALETTE.rockDark;
+          ctx.beginPath();
+          ctx.moveTo(rx + rs * 0.44, ry + rs * 0.24);
+          ctx.lineTo(rx + rs * 0.58, ry + rs * 0.78);
+          ctx.lineTo(rx + rs * 0.84, ry + rs * 0.78);
+          ctx.closePath();
+          ctx.fill();
+        } else if (terrain === 'goal') {
+          ctx.fillStyle = PALETTE.goalBg;
+          ctx.fillRect(rx, ry, rs, rs);
+          const pulse = 1 + Math.sin(time * 0.004) * 0.06;
+          this.drawOrigamiStar(ctx, rx + rs / 2, ry + rs / 2, rs * 0.28 * pulse, PALETTE.goalStar);
+        }
+
+        // 纸张边框
+        ctx.strokeStyle = PALETTE.landStroke;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx, ry, rs, rs);
+
+        // 叠层厚度指示（层数 > 1 时右下角画纸层微标）
+        if (layerDepth > 1) {
+          ctx.fillStyle = 'rgba(72, 58, 44, 0.55)';
+          ctx.font = `600 ${Math.max(10, Math.floor(size * 0.15))}px sans-serif`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`×${layerDepth}`, rx + rs - 5, ry + rs - 3);
+        }
+      }
+
+      drawOrigamiStar(ctx, cx, cy, radius, color) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? radius : radius * 0.42;
+          const a = (i * Math.PI) / 4 - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawBackBadge(ctx, terrain, x, y, size) {
+        if (!terrain) return;
+        const badgeSize = size * 0.42;
+        const bx = x + size - badgeSize - 6;
+        const by = y + 6;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 252, 245, 0.92)';
+        ctx.strokeStyle = 'rgba(47, 42, 37, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, badgeSize, badgeSize, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        const labels = { land: '陆', bridge: '桥', water: '水', rock: '岩', goal: '终' };
+        const colors = { land: '#7a6c58', bridge: '#b86f2c', water: '#4a8596', rock: '#665f58', goal: '#d98a36' };
+        ctx.fillStyle = colors[terrain] || '#333';
+        ctx.font = `700 ${Math.floor(badgeSize * 0.56)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labels[terrain] || '?', bx + badgeSize / 2, by + badgeSize / 2 + 1);
+        ctx.restore();
+      }
+
+      drawPlayer(ctx, px, py, cellSize, time) {
+        const bob = Math.sin(time * 0.006) * 2.2;
+        const cx = px + cellSize / 2;
+        const cy = py + cellSize / 2 + bob;
+
+        ctx.save();
+        // 脚底投影
+        ctx.fillStyle = 'rgba(47, 36, 26, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(cx, py + cellSize * 0.76, cellSize * 0.19, cellSize * 0.075, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 折纸小斗篷身体（三角形折纸感）
+        ctx.fillStyle = PALETTE.playerBody;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellSize * 0.14);
+        ctx.lineTo(cx - cellSize * 0.21, cy + cellSize * 0.24);
+        ctx.lineTo(cx + cellSize * 0.21, cy + cellSize * 0.24);
+        ctx.closePath();
+        ctx.fill();
+
+        // 折纸亮面
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - cellSize * 0.14);
+        ctx.lineTo(cx, cy + cellSize * 0.24);
+        ctx.lineTo(cx + cellSize * 0.21, cy + cellSize * 0.24);
+        ctx.closePath();
+        ctx.fill();
+
+        // 头部
+        ctx.fillStyle = PALETTE.playerHead;
+        ctx.strokeStyle = PALETTE.playerBody;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy - cellSize * 0.18, cellSize * 0.125, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 小眼睛
+        ctx.fillStyle = '#2f2a25';
+        ctx.beginPath();
+        ctx.arc(cx - cellSize * 0.04, cy - cellSize * 0.18, 1.7, 0, Math.PI * 2);
+        ctx.arc(cx + cellSize * 0.04, cy - cellSize * 0.18, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 绘制 2.5D 翻折动画层（支持折叠与展开预览）
+      drawFoldPreview(ctx, state, foldOp, time) {
+        const { boardX, boardY, cellSize } = this.layout;
+        const { type, axis, crease, dir, progress, foldId } = foldOp;
+        const t = Math.max(0, Math.min(1, progress));
+        const theta = t * Math.PI;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+
+        // 收集要移动的格与纸层
+        const movingCells = [];
+        for (let r = 0; r < state.size; r++) {
+          for (let c = 0; c < state.size; c++) {
+            if (type === 'fold') {
+              if (!isOnMovingSide(r, c, axis, crease, dir)) continue;
+              if (state.grid[r][c].length === 0) continue;
+              const stack = state.grid[r][c];
+              movingCells.push({
+                r, c,
+                frontTop: getVisibleTerrain(state, r, c),
+                frontFlipped: stack[stack.length - 1].flipped,
+                // 翻过 90° 后，原栈底翻到最顶层且 flipped 取反
+                backTop: stack[0].flipped ? stack[0].front : stack[0].back,
+                backFlipped: !stack[0].flipped,
+                depth: stack.length
+              });
+            } else {
+              // unfold: 找出归属该 foldId 的最顶层段
+              const stack = state.grid[r][c];
+              const idx = stack.findIndex(l => l.foldIds[l.foldIds.length - 1] === foldId);
+              if (idx === -1) continue;
+              const sub = stack.slice(idx);
+              movingCells.push({
+                r, c,
+                frontTop: sub[sub.length - 1].flipped ? sub[sub.length - 1].back : sub[sub.length - 1].front,
+                frontFlipped: sub[sub.length - 1].flipped,
+                backTop: sub[0].flipped ? sub[0].front : sub[0].back,
+                backFlipped: !sub[0].flipped,
+                depth: sub.length
+              });
+            }
+          }
+        }
+
+        if (movingCells.length === 0) return;
+
+        // 确定折痕轴线位置
+        const creasePos = axis === 'x'
+          ? boardX + crease * cellSize
+          : boardY + crease * cellSize;
+
+        // 1. 先画底层软阴影
+        ctx.save();
+        const shadowSpan = cellSize * 0.65 * sinT;
+        if (shadowSpan > 1) {
+          const shadowDir = (type === 'fold' ? dir : -dir);
+          if (axis === 'x') {
+            const x0 = creasePos;
+            const x1 = creasePos + shadowDir * shadowSpan;
+            const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+            grad.addColorStop(0, `rgba(42, 31, 20, ${0.26 * sinT})`);
+            grad.addColorStop(1, 'rgba(42, 31, 20, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(Math.min(x0, x1), boardY, Math.abs(x1 - x0), this.layout.boardSize);
+          } else {
+            const y0 = creasePos;
+            const y1 = creasePos + shadowDir * shadowSpan;
+            const grad = ctx.createLinearGradient(0, y0, 0, y1);
+            grad.addColorStop(0, `rgba(42, 31, 20, ${0.26 * sinT})`);
+            grad.addColorStop(1, 'rgba(42, 31, 20, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(boardX, Math.min(y0, y1), this.layout.boardSize, Math.abs(y1 - y0));
+          }
+        }
+        ctx.restore();
+
+        // 2. 使用 2.5D 矩阵变换绘制翻折中的纸面
+        ctx.save();
+        const showingBack = t > 0.5;
+        const scale = Math.max(0.02, Math.abs(cosT));
+        const skew = sinT * 0.14 * (showingBack ? -1 : 1) * (type === 'fold' ? dir : -dir);
+
+        if (axis === 'x') {
+          ctx.translate(creasePos, boardY + this.layout.boardSize / 2);
+          ctx.transform(showingBack ? -scale : scale, skew, 0, 1, 0, 0);
+          ctx.translate(-creasePos, -(boardY + this.layout.boardSize / 2));
+        } else {
+          ctx.translate(boardX + this.layout.boardSize / 2, creasePos);
+          ctx.transform(1, 0, skew, showingBack ? -scale : scale, 0, 0);
+          ctx.translate(-(boardX + this.layout.boardSize / 2), -creasePos);
+        }
+
+        for (const cell of movingCells) {
+          const sx = boardX + cell.c * cellSize;
+          const sy = boardY + cell.r * cellSize;
+          const terrain = showingBack ? cell.backTop : cell.frontTop;
+          const isFlipped = showingBack ? cell.backFlipped : cell.frontFlipped;
+          this.drawTerrain(ctx, terrain, sx, sy, cellSize, isFlipped, cell.depth, time);
+
+          // 迎光/背光面明暗变化
+          const shadeAlpha = sinT * (showingBack ? 0.12 : 0.18);
+          ctx.fillStyle = showingBack
+            ? `rgba(255, 250, 240, ${shadeAlpha})`
+            : `rgba(45, 34, 22, ${shadeAlpha})`;
+          ctx.fillRect(sx + 1.5, sy + 1.5, cellSize - 3, cellSize - 3);
+        }
+        ctx.restore();
+
+        // 3. 折痕高光线
+        ctx.save();
+        ctx.strokeStyle = PALETTE.activeCrease;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (axis === 'x') {
+          ctx.moveTo(creasePos, boardY - 4);
+          ctx.lineTo(creasePos, boardY + this.layout.boardSize + 4);
+        } else {
+          ctx.moveTo(boardX - 4, creasePos);
+          ctx.lineTo(boardX + this.layout.boardSize + 4, creasePos);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 背面关键地形的“折角微翘”提示（无需开透视也能直观发现隐藏木桥/终点）
+      drawCornerPeek(ctx, frontTerrain, backTerrain, x, y, size) {
+        if (!backTerrain) return;
+        const showPeek =
+          backTerrain === 'bridge' ||
+          backTerrain === 'goal' ||
+          (backTerrain === 'land' && (frontTerrain === 'water' || frontTerrain === 'rock'));
+        if (!showPeek) return;
+
+        const corner = Math.max(11, size * 0.21);
+        const cx = x + size - 2;
+        const cy = y + 2;
+        const fillMap = {
+          bridge: '#c58b52',
+          goal: '#d98a36',
+          land: '#efe5cf'
+        };
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(42, 30, 18, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(cx - corner - 2, cy);
+        ctx.lineTo(cx, cy + corner + 2);
+        ctx.lineTo(cx - corner, cy + corner);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = fillMap[backTerrain] || '#c58b52';
+        ctx.beginPath();
+        ctx.moveTo(cx - corner, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + corner);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 252, 245, 0.78)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - corner, cy);
+        ctx.lineTo(cx, cy + corner);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 构建并绘制贴合对应四边的大号折纸拉手（支持点击或直接拖拽）
+      drawEdgeButtons(ctx, state, hoverOp) {
+        const { boardX, boardY, boardSize, cellSize, pad } = this.layout;
+        const buttons = [];
+        const hPillW = Math.min(72, Math.max(54, cellSize * 0.78));
+        const hPillH = Math.min(28, Math.max(24, pad * 0.50));
+        const vPillW = Math.min(34, Math.max(28, pad * 0.62));
+        const vPillH = Math.min(54, Math.max(42, cellSize * 0.60));
+        const gap = 8;
+
+        const specs = [
+          { axis: 'y', crease: 1, dir: 1, x: boardX + boardSize * 0.30, y: boardY - gap - hPillH / 2, w: hPillW, h: hPillH, foldLabel: '↓ 折1行', unfoldLabel: '↑ 展开' },
+          { axis: 'y', crease: 2, dir: 1, x: boardX + boardSize * 0.70, y: boardY - gap - hPillH / 2, w: hPillW, h: hPillH, foldLabel: '⇊ 折2行', unfoldLabel: '↑ 展开' },
+          { axis: 'y', crease: 3, dir: -1, x: boardX + boardSize * 0.30, y: boardY + boardSize + gap + hPillH / 2, w: hPillW, h: hPillH, foldLabel: '↑ 折1行', unfoldLabel: '↓ 展开' },
+          { axis: 'y', crease: 2, dir: -1, x: boardX + boardSize * 0.70, y: boardY + boardSize + gap + hPillH / 2, w: hPillW, h: hPillH, foldLabel: '⇈ 折2行', unfoldLabel: '↓ 展开' },
+          { axis: 'x', crease: 1, dir: 1, x: boardX - gap - vPillW / 2, y: boardY + boardSize * 0.30, w: vPillW, h: vPillH, foldLabel: '→1', unfoldLabel: '←展' },
+          { axis: 'x', crease: 2, dir: 1, x: boardX - gap - vPillW / 2, y: boardY + boardSize * 0.70, w: vPillW, h: vPillH, foldLabel: '⇉2', unfoldLabel: '←展' },
+          { axis: 'x', crease: 3, dir: -1, x: boardX + boardSize + gap + vPillW / 2, y: boardY + boardSize * 0.30, w: vPillW, h: vPillH, foldLabel: '←1', unfoldLabel: '→展' },
+          { axis: 'x', crease: 2, dir: -1, x: boardX + boardSize + gap + vPillW / 2, y: boardY + boardSize * 0.70, w: vPillW, h: vPillH, foldLabel: '⇇2', unfoldLabel: '→展' }
+        ];
+
+        for (const spec of specs) {
+          const action = getEdgeAction(state, spec.axis, spec.crease, spec.dir);
+          const isUnfold = action.type === 'unfold';
+          if (!action.ok && !isUnfold) continue;
+
+          const isHover = hoverOp &&
+            hoverOp.axis === spec.axis &&
+            hoverOp.crease === spec.crease &&
+            hoverOp.dir === spec.dir;
+
+          buttons.push({ ...spec, action });
+
+          const bx = spec.x - spec.w / 2;
+          const by = spec.y - spec.h / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(bx, by, spec.w, spec.h, 10);
+
+          if (isUnfold) {
+            ctx.fillStyle = action.ok ? PALETTE.activeCrease : '#c8a89d';
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+          } else if (isHover) {
+            ctx.fillStyle = '#f3e1d7';
+            ctx.fill();
+            ctx.strokeStyle = PALETTE.activeCrease;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = PALETTE.activeCrease;
+          } else {
+            ctx.fillStyle = '#fbf8f2';
+            ctx.fill();
+            ctx.strokeStyle = '#cbbdac';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+            ctx.fillStyle = '#4e453b';
+          }
+
+          ctx.font = `700 ${spec.w < 40 ? 11 : 12}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(isUnfold ? spec.unfoldLabel : spec.foldLabel, spec.x, spec.y + 0.5);
+          ctx.restore();
+        }
+
+        this.edgeButtons = buttons;
+      }
+
+      render(state, options, time) {
+        const ctx = this.ctx;
+        const { width, height, boardX, boardY, boardSize, cellSize } = this.layout;
+        const { reachable, peekBack, playerVisualPos, foldAnim, hoverOp } = options;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.fillStyle = PALETTE.boardShadow;
+        ctx.beginPath();
+        ctx.roundRect(boardX - 4, boardY + 4, boardSize + 8, boardSize + 8, 10);
+        ctx.fill();
+
+        ctx.fillStyle = PALETTE.emptySlot;
+        ctx.beginPath();
+        ctx.roundRect(boardX - 4, boardY - 4, boardSize + 8, boardSize + 8, 10);
+        ctx.fill();
+        ctx.restore();
+
+        const hiddenForFold = new Set();
+        if (foldAnim) {
+          for (let r = 0; r < state.size; r++) {
+            for (let c = 0; c < state.size; c++) {
+              if (foldAnim.type === 'fold' && isOnMovingSide(r, c, foldAnim.axis, foldAnim.crease, foldAnim.dir)) {
+                hiddenForFold.add(`${r},${c}`);
+              }
+            }
+          }
+        }
+
+        let goalCoord = null;
+
+        for (let r = 0; r < state.size; r++) {
+          for (let c = 0; c < state.size; c++) {
+            const x = boardX + c * cellSize;
+            const y = boardY + r * cellSize;
+            const stack = state.grid[r][c];
+
+            ctx.strokeStyle = PALETTE.emptyBorder;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeRect(x + 3, y + 3, cellSize - 6, cellSize - 6);
+            ctx.setLineDash([]);
+
+            if (hiddenForFold.has(`${r},${c}`)) continue;
+
+            let drawStack = stack;
+            if (foldAnim && foldAnim.type === 'unfold') {
+              const idx = stack.findIndex(l => l.foldIds[l.foldIds.length - 1] === foldAnim.foldId);
+              if (idx !== -1) drawStack = stack.slice(0, idx);
+            }
+
+            if (drawStack.length === 0) continue;
+            const top = drawStack[drawStack.length - 1];
+            const terrain = top.flipped ? top.back : top.front;
+            if (terrain === 'goal') goalCoord = { r, c };
+            this.drawTerrain(ctx, terrain, x, y, cellSize, top.flipped, drawStack.length, time);
+
+            const backT = top.flipped ? top.front : top.back;
+            if (!foldAnim) {
+              if (peekBack) {
+                this.drawBackBadge(ctx, backT, x, y, cellSize);
+              } else {
+                this.drawCornerPeek(ctx, terrain, backT, x, y, cellSize);
+              }
+            }
+
+            if (!foldAnim && hoverOp && hoverOp.ok) {
+              const isAffected = hoverOp.type === 'fold'
+                ? isOnMovingSide(r, c, hoverOp.axis, hoverOp.crease, hoverOp.dir)
+                : stack.some(l => l.foldIds[l.foldIds.length - 1] === hoverOp.foldId);
+              if (isAffected) {
+                ctx.fillStyle = 'rgba(200, 100, 70, 0.14)';
+                ctx.fillRect(x + 1.5, y + 1.5, cellSize - 3, cellSize - 3);
+              }
+            }
+
+            if (!foldAnim && reachable && reachable.has(`${r},${c}`) && !(r === state.player.r && c === state.player.c)) {
+              const pulse = 0.24 + Math.sin(time * 0.005) * 0.09;
+              ctx.strokeStyle = `rgba(200, 100, 70, ${pulse})`;
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 4, y + 4, cellSize - 8, cellSize - 8);
+              ctx.fillStyle = `rgba(200, 100, 70, ${pulse + 0.1})`;
+              ctx.beginPath();
+              ctx.arc(x + cellSize / 2, y + cellSize / 2, cellSize * 0.075, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        if (!foldAnim && goalCoord && reachable && reachable.has(`${goalCoord.r},${goalCoord.c}`)) {
+          const goalPath = getPathTo(reachable, goalCoord.r, goalCoord.c);
+          if (goalPath && goalPath.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(217, 138, 54, 0.85)';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.setLineDash([6, 6]);
+            ctx.lineDashOffset = -(time * 0.025);
+            ctx.beginPath();
+            goalPath.forEach((p, idx) => {
+              const cx = boardX + (p.c + 0.5) * cellSize;
+              const cy = boardY + (p.r + 0.5) * cellSize;
+              if (idx === 0) ctx.moveTo(cx, cy);
+              else ctx.lineTo(cx, cy);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const gx = boardX + (goalCoord.c + 0.5) * cellSize;
+            const gy = boardY + (goalCoord.r + 0.5) * cellSize;
+            const ringR = cellSize * (0.35 + Math.sin(time * 0.007) * 0.04);
+            ctx.strokeStyle = 'rgba(217, 138, 54, 0.72)';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(gx, gy, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        ctx.save();
+        ctx.strokeStyle = PALETTE.creaseLine;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        for (let i = 1; i < state.size; i++) {
+          const vx = boardX + i * cellSize;
+          ctx.beginPath();
+          ctx.moveTo(vx, boardY);
+          ctx.lineTo(vx, boardY + boardSize);
+          ctx.stroke();
+
+          const hy = boardY + i * cellSize;
+          ctx.beginPath();
+          ctx.moveTo(boardX, hy);
+          ctx.lineTo(boardX + boardSize, hy);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = PALETTE.activeCrease;
+        ctx.lineWidth = 2.4;
+        for (const f of state.activeFolds) {
+          ctx.beginPath();
+          if (f.axis === 'x') {
+            const vx = boardX + f.crease * cellSize;
+            ctx.moveTo(vx, boardY);
+            ctx.lineTo(vx, boardY + boardSize);
+          } else {
+            const hy = boardY + f.crease * cellSize;
+            ctx.moveTo(boardX, hy);
+            ctx.lineTo(boardX + boardSize, hy);
+          }
+          ctx.stroke();
+        }
+        if (!foldAnim && hoverOp && hoverOp.ok) {
+          ctx.strokeStyle = 'rgba(200, 100, 70, 0.9)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          if (hoverOp.axis === 'x') {
+            const vx = boardX + hoverOp.crease * cellSize;
+            ctx.moveTo(vx, boardY - 4);
+            ctx.lineTo(vx, boardY + boardSize + 4);
+          } else {
+            const hy = boardY + hoverOp.crease * cellSize;
+            ctx.moveTo(boardX - 4, hy);
+            ctx.lineTo(boardX + boardSize + 4, hy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        const px = boardX + playerVisualPos.c * cellSize;
+        const py = boardY + playerVisualPos.r * cellSize;
+        this.drawPlayer(ctx, px, py, cellSize, time);
+
+        if (foldAnim) {
+          this.drawFoldPreview(ctx, state, foldAnim, time);
+        }
+
+        this.drawEdgeButtons(ctx, state, hoverOp);
+      }
+    }
+
+    // =========================================================================
+    // 5. 交互与主循环控制器
+    // =========================================================================
+    class GameApp {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.stageWrap = document.getElementById('stageWrap');
+        this.renderer = new CanvasRenderer(this.canvas);
+        this.sound = new SoundEngine();
+
+        this.levelIdx = 0;
+        this.state = null;
+        this.undoStack = [];
+        this.reachable = new Map();
+        this.peekBack = false;
+
+        this.playerVisualPos = { r: 0, c: 0 };
+        this.walkAnim = null;   // { path, segIdx, progress }
+        this.foldAnim = null;   // { type, axis, crease, dir, foldId, progress, target, commit }
+        this.dragState = null;  // { startX, startY, cell, lockedOp }
+        this.demoState = null;  // { steps, idx, timer }
+
+        this.toastTimer = null;
+
+        this.initUI();
+        this.loadLevel(0);
+        this.bindEvents();
+        this.handleResize();
+        requestAnimationFrame(t => this.loop(t));
+      }
+
+      initUI() {
+        const pills = document.getElementById('levelPills');
+        pills.innerHTML = '';
+        LEVELS.forEach((lvl, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'pill';
+          btn.textContent = `第${lvl.id}关`;
+          btn.addEventListener('click', () => this.loadLevel(idx));
+          pills.appendChild(btn);
+        });
+
+        document.getElementById('btnUndo').addEventListener('click', () => this.undo());
+        document.getElementById('btnReset').addEventListener('click', () => this.loadLevel(this.levelIdx));
+
+        const btnPeek = document.getElementById('btnPeek');
+        btnPeek.addEventListener('click', () => {
+          this.peekBack = !this.peekBack;
+          btnPeek.classList.toggle('active', this.peekBack);
+        });
+
+        document.getElementById('btnDemo').addEventListener('click', () => {
+          if (this.demoState) this.stopDemo(true);
+          else this.startDemo();
+        });
+
+        const btnSound = document.getElementById('btnSound');
+        btnSound.addEventListener('click', () => {
+          this.sound.enabled = !this.sound.enabled;
+          btnSound.textContent = this.sound.enabled ? '🔊 音效' : '🔇 静音';
+        });
+
+        document.getElementById('btnReplay').addEventListener('click', () => {
+          this.hideWinModal();
+          this.loadLevel(this.levelIdx);
+        });
+
+        document.getElementById('btnNext').addEventListener('click', () => {
+          this.hideWinModal();
+          this.loadLevel((this.levelIdx + 1) % LEVELS.length);
+        });
+      }
+
+      loadLevel(idx) {
+        this.stopDemo(false);
+        this.levelIdx = idx;
+        const lvl = LEVELS[idx];
+        this.state = createLevelState(lvl);
+        this.undoStack = [];
+        this.walkAnim = null;
+        this.foldAnim = null;
+        this.dragState = null;
+        this.playerVisualPos = { r: lvl.start.r, c: lvl.start.c };
+        this.refreshDerived();
+        this.hideWinModal();
+
+        document.getElementById('levelTitle').textContent = `第 ${lvl.id} 关 · ${lvl.name}`;
+        document.getElementById('levelSub').textContent = lvl.tip;
+        document.querySelectorAll('.pill').forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+        });
+        this.handleResize();
+      }
+
+      startDemo() {
+        const lvl = LEVELS[this.levelIdx];
+        if (!lvl.solution || lvl.solution.length === 0) {
+          this.showToast('当前关卡暂无演示步骤');
+          return;
+        }
+        this.loadLevel(this.levelIdx);
+        this.demoState = { steps: lvl.solution, idx: 0, timer: null };
+        const btnDemo = document.getElementById('btnDemo');
+        btnDemo.classList.add('active');
+        btnDemo.textContent = '⏹ 停止';
+        this.showToast(`开始演示：第 ${lvl.id} 关 · ${lvl.name}`, 2000);
+        this.demoState.timer = setTimeout(() => this.runNextDemoStep(), 550);
+      }
+
+      stopDemo(restoreTip = true) {
+        if (this.demoState) {
+          clearTimeout(this.demoState.timer);
+          this.demoState = null;
+        }
+        const btnDemo = document.getElementById('btnDemo');
+        if (btnDemo) {
+          btnDemo.classList.remove('active');
+          btnDemo.textContent = '▶ 演示';
+        }
+        if (restoreTip && LEVELS[this.levelIdx]) {
+          document.getElementById('levelSub').textContent = LEVELS[this.levelIdx].tip;
+        }
+      }
+
+      runNextDemoStep() {
+        if (!this.demoState) return;
+        const { steps, idx } = this.demoState;
+        if (idx >= steps.length) {
+          this.stopDemo(true);
+          return;
+        }
+        const step = steps[idx];
+        this.demoState.idx += 1;
+        if (step.caption) {
+          document.getElementById('levelSub').textContent = step.caption;
+          this.showToast(step.caption, 2400);
+        }
+
+        if (step.type === 'fold' || step.type === 'unfold') {
+          const action = getEdgeAction(this.state, step.axis, step.crease, step.dir);
+          if (action.ok) {
+            this.triggerEdgeAction(action);
+          } else {
+            this.stopDemo(true);
+          }
+        } else if (step.type === 'walk') {
+          this.tryWalkTo(step.r, step.c);
+        }
+      }
+
+      scheduleNextDemoStep() {
+        if (!this.demoState) return;
+        if (this.demoState.idx < this.demoState.steps.length) {
+          clearTimeout(this.demoState.timer);
+          this.demoState.timer = setTimeout(() => this.runNextDemoStep(), 680);
+        }
+      }
+
+      refreshDerived() {
+        this.reachable = computeReachable(this.state);
+        document.getElementById('statusText').innerHTML = `折纸步数：<strong>${this.state.foldCount}</strong>`;
+        document.getElementById('foldText').innerHTML = `当前折痕：<strong>${this.state.activeFolds.length}</strong>`;
+        document.getElementById('btnUndo').disabled = this.undoStack.length === 0;
+      }
+
+      showToast(msg, duration = 1800) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+      }
+
+      showWinModal(isDemo = false) {
+        const lvl = LEVELS[this.levelIdx];
+        document.querySelector('.modal-badge').textContent = isDemo ? '步骤演示完成' : '通关成功';
+        document.getElementById('winTitle').textContent = `第 ${lvl.id} 关 · ${lvl.name}`;
+        document.getElementById('winDesc').textContent = isDemo
+          ? `已演示完整正解（共翻折 ${this.state.foldCount} 次），点击下方可亲自重玩或体验下一关。`
+          : `纸人成功抵达终点！本次共翻折 ${this.state.foldCount} 次。`;
+        const nextBtn = document.getElementById('btnNext');
+        nextBtn.textContent = this.levelIdx < LEVELS.length - 1 ? '下一关 →' : '回到第 1 关';
+        document.getElementById('winModal').classList.add('show');
+      }
+
+      hideWinModal() {
+        document.getElementById('winModal').classList.remove('show');
+      }
+
+      undo() {
+        if (this.demoState) this.stopDemo(true);
+        if (this.undoStack.length === 0 || this.foldAnim || this.walkAnim) return;
+        this.state = this.undoStack.pop();
+        this.playerVisualPos = { r: this.state.player.r, c: this.state.player.c };
+        this.sound.playPaperFold(true);
+        this.refreshDerived();
+      }
+
+      triggerEdgeAction(action) {
+        if (this.foldAnim || this.walkAnim) return;
+        if (!action.ok) {
+          this.sound.playBlocked();
+          this.showToast(action.reason || '无法执行该折纸操作');
+          return;
+        }
+        this.foldAnim = {
+          type: action.type,
+          axis: action.axis,
+          crease: action.crease,
+          dir: action.dir,
+          foldId: action.foldId || null,
+          progress: 0,
+          target: 1,
+          commit: true
+        };
+        this.sound.playPaperFold(action.type === 'unfold');
+      }
+
+      // 根据拖拽起点与方向推断意图（折叠 or 展开）
+      resolveDragOperation(cell, dx, dy) {
+        const horiz = Math.abs(dx) >= Math.abs(dy);
+        const axis = horiz ? 'x' : 'y';
+        const dir = horiz ? (dx > 0 ? 1 : -1) : (dy > 0 ? 1 : -1);
+
+        // 1. 优先检查是否在拖拽已折叠的纸层进行“展开”
+        const stack = this.state.grid[cell.r][cell.c];
+        if (stack.length > 0) {
+          const topLayer = stack[stack.length - 1];
+          const lastFoldId = topLayer.foldIds[topLayer.foldIds.length - 1];
+          if (lastFoldId !== undefined) {
+            const fold = this.state.activeFolds.find(f => f.id === lastFoldId);
+            if (fold && fold.axis === axis && fold.dir === -dir) {
+              const check = canUnfold(this.state, fold.id);
+              return {
+                type: 'unfold',
+                foldId: fold.id,
+                axis: fold.axis,
+                crease: fold.crease,
+                dir: fold.dir,
+                ok: check.ok,
+                reason: check.reason
+              };
+            }
+          }
+        }
+
+        // 2. 否则推断折叠折痕位置（从起点格往拖拽方向找最近一条合法折痕）
+        const size = this.state.size;
+        const candidates = [];
+        if (axis === 'x') {
+          if (dir === 1) {
+            for (let cr = cell.c + 1; cr <= Math.floor(size / 2); cr++) candidates.push(cr);
+          } else {
+            for (let cr = cell.c; cr >= Math.ceil(size / 2); cr--) candidates.push(cr);
+          }
+        } else {
+          if (dir === 1) {
+            for (let cr = cell.r + 1; cr <= Math.floor(size / 2); cr++) candidates.push(cr);
+          } else {
+            for (let cr = cell.r; cr >= Math.ceil(size / 2); cr--) candidates.push(cr);
+          }
+        }
+
+        let firstErr = null;
+        for (const crease of candidates) {
+          const check = canFold(this.state, axis, crease, dir);
+          if (check.ok) {
+            return { type: 'fold', axis, crease, dir, ok: true };
+          }
+          if (!firstErr) firstErr = check.reason;
+        }
+
+        return { type: 'fold', axis, crease: candidates[0] || 1, dir, ok: false, reason: firstErr || '该方向无法折叠' };
+      }
+
+      getCanvasPoint(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      hitEdgeButton(pt) {
+        for (const btn of this.renderer.edgeButtons) {
+          if (
+            Math.abs(pt.x - btn.x) <= btn.w / 2 + 6 &&
+            Math.abs(pt.y - btn.y) <= btn.h / 2 + 6
+          ) {
+            return btn;
+          }
+        }
+        return null;
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => this.handleResize());
+
+        this.canvas.addEventListener('pointerleave', () => {
+          this.hoverOp = null;
+        });
+
+        this.canvas.addEventListener('pointerdown', e => {
+          if (this.demoState) this.stopDemo(true);
+          if (this.foldAnim || this.walkAnim) return;
+          const pt = this.getCanvasPoint(e);
+
+          const hitBtn = this.hitEdgeButton(pt);
+          if (hitBtn) {
+            this.hoverOp = hitBtn.action;
+            if (!hitBtn.action.ok) {
+              this.sound.playBlocked();
+              this.showToast(hitBtn.action.reason || '当前无法执行该折纸操作');
+              return;
+            }
+            this.canvas.setPointerCapture(e.pointerId);
+            this.dragState = {
+              pointerId: e.pointerId,
+              startX: pt.x,
+              startY: pt.y,
+              cell: null,
+              fromTab: hitBtn.action,
+              lockedOp: null,
+              moved: false
+            };
+            return;
+          }
+
+          const cell = this.renderer.screenToCell(pt.x, pt.y, this.state.size);
+          if (!cell) return;
+          this.canvas.setPointerCapture(e.pointerId);
+          this.dragState = {
+            pointerId: e.pointerId,
+            startX: pt.x,
+            startY: pt.y,
+            cell,
+            fromTab: null,
+            lockedOp: null,
+            moved: false
+          };
+        });
+
+        this.canvas.addEventListener('pointermove', e => {
+          const pt = this.getCanvasPoint(e);
+
+          if (!this.dragState) {
+            if (!this.foldAnim && !this.walkAnim) {
+              const hitBtn = this.hitEdgeButton(pt);
+              this.hoverOp = hitBtn ? hitBtn.action : null;
+            } else {
+              this.hoverOp = null;
+            }
+            return;
+          }
+
+          if (this.dragState.pointerId !== e.pointerId) return;
+          const dx = pt.x - this.dragState.startX;
+          const dy = pt.y - this.dragState.startY;
+          const dist = Math.hypot(dx, dy);
+
+          if (this.dragState.fromTab && !this.dragState.lockedOp && dist > 10) {
+            this.dragState.moved = true;
+            const op = this.dragState.fromTab;
+            this.dragState.lockedOp = op;
+            this.foldAnim = {
+              type: op.type,
+              axis: op.axis,
+              crease: op.crease,
+              dir: op.dir,
+              foldId: op.foldId || null,
+              progress: 0,
+              target: null,
+              commit: false
+            };
+          }
+
+          if (!this.dragState.fromTab && !this.dragState.lockedOp && dist > 18) {
+            this.dragState.moved = true;
+            const op = this.resolveDragOperation(this.dragState.cell, dx, dy);
+            if (!op.ok) {
+              this.sound.playBlocked();
+              this.showToast(op.reason);
+              this.dragState = null;
+              return;
+            }
+            this.dragState.lockedOp = op;
+            this.foldAnim = {
+              type: op.type,
+              axis: op.axis,
+              crease: op.crease,
+              dir: op.dir,
+              foldId: op.foldId || null,
+              progress: 0,
+              target: null,
+              commit: false
+            };
+          }
+
+          if (this.dragState && this.dragState.lockedOp && this.foldAnim) {
+            const op = this.dragState.lockedOp;
+            const dragDir = op.type === 'fold' ? op.dir : -op.dir;
+            const delta = op.axis === 'x' ? dx * dragDir : dy * dragDir;
+            const fullSpan = this.renderer.layout.cellSize * 1.45;
+            this.foldAnim.progress = Math.max(0, Math.min(1, delta / fullSpan));
+          }
+        });
+
+        const finishPointer = e => {
+          if (!this.dragState || this.dragState.pointerId !== e.pointerId) return;
+          const ds = this.dragState;
+          this.dragState = null;
+          this.hoverOp = null;
+
+          if (ds.lockedOp && this.foldAnim) {
+            if (this.foldAnim.progress >= 0.26) {
+              this.foldAnim.target = 1;
+              this.foldAnim.commit = true;
+              this.sound.playPaperFold(ds.lockedOp.type === 'unfold');
+            } else {
+              this.foldAnim.target = 0;
+              this.foldAnim.commit = false;
+            }
+          } else if (ds.fromTab && !ds.moved) {
+            this.triggerEdgeAction(ds.fromTab);
+          } else if (ds.cell && !ds.moved) {
+            this.tryWalkTo(ds.cell.r, ds.cell.c);
+          }
+        };
+
+        this.canvas.addEventListener('pointerup', finishPointer);
+        this.canvas.addEventListener('pointercancel', finishPointer);
+      }
+
+      tryWalkTo(r, c) {
+        if (r === this.state.player.r && c === this.state.player.c) return;
+        const path = getPathTo(this.reachable, r, c);
+        if (!path || path.length < 2) {
+          this.sound.playBlocked();
+          return;
+        }
+        this.undoStack.push(cloneState(this.state));
+        this.walkAnim = { path, segIdx: 0, progress: 0 };
+        this.sound.playStep();
+      }
+
+      handleResize() {
+        const rect = this.stageWrap.getBoundingClientRect();
+        this.renderer.resize(rect.width, rect.height, this.state ? this.state.size : 4);
+      }
+
+      update(dt) {
+        // 1. 翻折动画推进
+        if (this.foldAnim && this.foldAnim.target !== null) {
+          const speed = this.demoState ? 2.8 : 4.6;
+          const diff = this.foldAnim.target - this.foldAnim.progress;
+          const step = Math.sign(diff) * Math.min(Math.abs(diff), dt * speed);
+          this.foldAnim.progress += step;
+
+          if (Math.abs(this.foldAnim.target - this.foldAnim.progress) < 0.005) {
+            const anim = this.foldAnim;
+            this.foldAnim = null;
+            if (anim.commit) {
+              const prev = cloneState(this.state);
+              const res = anim.type === 'fold'
+                ? applyFold(this.state, anim.axis, anim.crease, anim.dir)
+                : applyUnfold(this.state, anim.foldId);
+              if (res.ok) {
+                this.undoStack.push(prev);
+                this.state = res.state;
+                this.refreshDerived();
+                this.scheduleNextDemoStep();
+              }
+            }
+          }
+        }
+
+        // 2. 纸人寻路步进动画
+        if (this.walkAnim) {
+          const speed = this.demoState ? 5.2 : 7.5;
+          this.walkAnim.progress += dt * speed;
+          const { path, segIdx } = this.walkAnim;
+          if (this.walkAnim.progress >= 1) {
+            this.walkAnim.segIdx += 1;
+            this.walkAnim.progress = 0;
+            if (this.walkAnim.segIdx >= path.length - 1) {
+              const last = path[path.length - 1];
+              this.state.player = { r: last.r, c: last.c };
+              this.playerVisualPos = { r: last.r, c: last.c };
+              this.walkAnim = null;
+              this.refreshDerived();
+
+              if (getVisibleTerrain(this.state, last.r, last.c) === 'goal') {
+                const wasDemo = Boolean(this.demoState);
+                this.stopDemo(true);
+                this.sound.playWin();
+                setTimeout(() => this.showWinModal(wasDemo), 240);
+              } else {
+                this.scheduleNextDemoStep();
+              }
+              return;
+            } else {
+              this.sound.playStep();
+            }
+          }
+          const a = path[this.walkAnim.segIdx];
+          const b = path[this.walkAnim.segIdx + 1];
+          const t = this.walkAnim.progress;
+          this.playerVisualPos = {
+            r: a.r + (b.r - a.r) * t,
+            c: a.c + (b.c - a.c) * t
+          };
+        }
+      }
+
+      loop(now) {
+        if (!this.lastTime) this.lastTime = now;
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.update(dt);
+        this.renderer.render(
+          this.state,
+          {
+            reachable: this.reachable,
+            peekBack: this.peekBack,
+            playerVisualPos: this.playerVisualPos,
+            foldAnim: this.foldAnim,
+            hoverOp: this.hoverOp
+          },
+          now
+        );
+        requestAnimationFrame(t => this.loop(t));
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      new GameApp();
+    });
+  </script>
+</body>
+</html>

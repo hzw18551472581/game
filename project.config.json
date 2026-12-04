@@ -1,0 +1,52 @@
+{
+  "description": "浮空石阶 · 2.5D 立体画块旋转空间解谜微信小游戏",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "newFeature": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "compileType": "game",
+  "libVersion": "3.4.0",
+  "appid": "wx3adead8d634a2485",
+  "projectname": "iso-rotate-minigame",
+  "simulatorPluginLibVersion": {},
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "assets" },
+      { "type": "folder", "value": "tools" },
+      { "type": "folder", "value": "src/core" },
+      { "type": "folder", "value": "src/data" },
+      { "type": "folder", "value": "src/render" },
+      { "type": "file", "value": "src/geo3d/geoLevels.js" },
+      { "type": "suffix", "value": ".html" },
+      { "type": "suffix", "value": ".md" },
+      { "type": "suffix", "value": ".mp4" },
+      { "type": "suffix", "value": ".gif" },
+      { "type": "suffix", "value": ".png" }
+    ],
+    "include": []
+  },
+  "isGameTourist": false,
+  "editorSetting": {}
+}
