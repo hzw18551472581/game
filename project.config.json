@@ -2,27 +2,28 @@
   "description": "浮空石阶 · 2.5D 立体画块旋转空间解谜微信小游戏",
   "setting": {
     "urlCheck": false,
-    "es6": true,
-    "enhance": true,
+    "es6": false,
+    "enhance": false,
     "postcss": false,
-    "minified": true,
+    "minified": false,
     "newFeature": true,
     "compileWorklet": false,
     "uglifyFileName": false,
-    "uploadWithSourceMap": true,
+    "uploadWithSourceMap": false,
     "packNpmManually": false,
     "packNpmRelationList": [],
-    "minifyWXSS": true,
-    "minifyWXML": true,
+    "minifyWXSS": false,
+    "minifyWXML": false,
     "localPlugins": false,
     "disableUseStrict": false,
     "useCompilerPlugins": false,
     "condition": false,
-    "swc": false,
-    "disableSWC": true,
+    "swc": true,
+    "disableSWC": false,
     "babelSetting": {
       "ignore": [
-        "src/vendor/three.min.js"
+        "src/vendor/three.min.js",
+        "assets/vendor/three.min.js"
       ],
       "disablePlugins": [],
       "outputPath": ""
@@ -35,17 +36,58 @@
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
-      { "type": "folder", "value": "assets" },
-      { "type": "folder", "value": "tools" },
-      { "type": "folder", "value": "src/core" },
-      { "type": "folder", "value": "src/data" },
-      { "type": "folder", "value": "src/render" },
-      { "type": "file", "value": "src/geo3d/geoLevels.js" },
-      { "type": "suffix", "value": ".html" },
-      { "type": "suffix", "value": ".md" },
-      { "type": "suffix", "value": ".mp4" },
-      { "type": "suffix", "value": ".gif" },
-      { "type": "suffix", "value": ".png" }
+      {
+        "value": "assets",
+        "type": "folder"
+      },
+      {
+        "value": "tools",
+        "type": "folder"
+      },
+      {
+        "value": "src/core",
+        "type": "folder"
+      },
+      {
+        "value": "src/data",
+        "type": "folder"
+      },
+      {
+        "value": "src/render",
+        "type": "folder"
+      },
+      {
+        "value": "src/geo3d/geoLevels.js",
+        "type": "file"
+      },
+      {
+        "value": ".html",
+        "type": "suffix"
+      },
+      {
+        "value": ".md",
+        "type": "suffix"
+      },
+      {
+        "value": ".mp4",
+        "type": "suffix"
+      },
+      {
+        "value": ".gif",
+        "type": "suffix"
+      },
+      {
+        "value": ".png",
+        "type": "suffix"
+      },
+      {
+        "value": ".key",
+        "type": "suffix"
+      },
+      {
+        "value": "release.config.json",
+        "type": "file"
+      }
     ],
     "include": []
   },

@@ -60,9 +60,12 @@
       tex.minFilter = THREE.LinearFilter;
       tex.magFilter = THREE.LinearFilter;
       tex.generateMipmaps = false;
-      tex.encoding = THREE.sRGBEncoding;
-      var mat = new THREE.MeshBasicMaterial({
-        map: tex,
+      tex.encoding = THREE.LinearEncoding;
+      // 使用直通 ShaderMaterial（不经过 outputEncoding 的 LinearTosRGB），防止微信真机 wx.createCanvas() 跳过 sRGB 解码后被二次提亮发灰
+      var mat = new THREE.ShaderMaterial({
+        uniforms: { uMap: { value: tex } },
+        vertexShader: 'varying vec2 vUv;\nvoid main() {\n  vUv = uv;\n  gl_Position = vec4(position.xy, 0.0, 1.0);\n}',
+        fragmentShader: 'uniform sampler2D uMap;\nvarying vec2 vUv;\nvoid main() {\n  gl_FragColor = texture2D(uMap, vUv);\n}',
         transparent: Boolean(isTransparent),
         depthTest: false,
         depthWrite: false,
@@ -90,12 +93,11 @@
         dt.minFilter = THREE.LinearFilter;
         dt.magFilter = THREE.LinearFilter;
         dt.generateMipmaps = false;
-        dt.encoding = THREE.sRGBEncoding;
+        dt.encoding = THREE.LinearEncoding;
         layer.dataTex = dt;
         layer.dataW = w;
         layer.dataH = h;
-        layer.mat.map = dt;
-        layer.mat.needsUpdate = true;
+        layer.mat.uniforms.uMap.value = dt;
       } else {
         layer.dataTex.image.data.set(imgData.data);
       }
@@ -103,21 +105,21 @@
       if (isTransparent !== undefined) layer.mat.transparent = Boolean(isTransparent);
     }
 
-    function renderOverlayQuad(layer, srcCanvas, srcCtx) {
+    function renderOverlayQuad(layer, srcCanvas, srcCtx, skipUpload) {
       if (!layer) return;
-      if (layer.useDataFallback) {
-        syncLayerDataTexture(layer, srcCanvas, srcCtx);
-        renderer.render(layer.scene, quadCam);
-        return;
+      if (!skipUpload) {
+        if (layer.useDataFallback) {
+          syncLayerDataTexture(layer, srcCanvas, srcCtx);
+        } else {
+          try {
+            layer.tex.needsUpdate = true;
+          } catch (eTex) {
+            layer.useDataFallback = true;
+            syncLayerDataTexture(layer, srcCanvas, srcCtx);
+          }
+        }
       }
-      try {
-        layer.tex.needsUpdate = true;
-        renderer.render(layer.scene, quadCam);
-      } catch (eTex) {
-        layer.useDataFallback = true;
-        syncLayerDataTexture(layer, srcCanvas, srcCtx);
-        renderer.render(layer.scene, quadCam);
-      }
+      renderer.render(layer.scene, quadCam);
     }
 
     var scene = new THREE.Scene();
@@ -2724,6 +2726,11 @@
       }
     }
 
+    var lastBgUploadTime = -1;
+    var lastBgYaw = null;
+    var lastBgSceneId = null;
+    var lastBgSizeKey = '';
+
     function render(world, state, width, height, dpr, time) {
       ensureVariant(world, state);
       resize(width, height, dpr);
@@ -2731,13 +2738,30 @@
       syncWorldToMeshes(world, state, time);
       renderer.clear();
       if (bgLayer) {
-        renderOverlayQuad(bgLayer, bgCanvas, bgCtx2d);
+        var curYaw = world ? (world.yaw || 0) : 0;
+        var curSceneId = state ? (state.sceneId || 'kids') : 'kids';
+        var curSizeKey = width + 'x' + height + 'x' + (dpr || 2);
+        var bgDirty = (
+          lastBgUploadTime < 0 ||
+          curSizeKey !== lastBgSizeKey ||
+          curSceneId !== lastBgSceneId ||
+          lastBgYaw === null ||
+          Math.abs(curYaw - lastBgYaw) > 0.002 ||
+          ((time || 0) - lastBgUploadTime) >= 80
+        );
+        if (bgDirty) {
+          lastBgUploadTime = time || 0;
+          lastBgYaw = curYaw;
+          lastBgSceneId = curSceneId;
+          lastBgSizeKey = curSizeKey;
+        }
+        renderOverlayQuad(bgLayer, bgCanvas, bgCtx2d, !bgDirty);
         renderer.clearDepth();
       }
       renderer.render(scene, camera);
       if (hudLayer) {
         renderer.clearDepth();
-        renderOverlayQuad(hudLayer, uiCanvas, hudCtx2d);
+        renderOverlayQuad(hudLayer, uiCanvas, hudCtx2d, false);
       }
     }
 

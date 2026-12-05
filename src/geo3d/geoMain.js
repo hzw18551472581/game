@@ -756,12 +756,40 @@
       loadWorldLevelDef(lv, false);
     }
 
+    var wakeFrames = 20;
+    function wake(frames) {
+      var f = frames || 20;
+      if (f > wakeFrames) wakeFrames = f;
+    }
+
+    function isAnimating() {
+      if (wakeFrames > 0) return true;
+      if (drag.active || pinch.active || homeToast.timer > 0) return true;
+      if (screen === 'home') return homeModal === 'guide';
+      if (stageIntro.active || demo.active || camView.introTimer > 0 || tapRipple.t > 0) return true;
+      if (world) {
+        if (world.walkSeg || world.playerJumpT > 0 || world.celebrateTimer > 0 || world.winModalDelay > 0) return true;
+        if (Math.abs(world.yaw - world.targetYaw) > 0.001) return true;
+        if (Math.abs((world.pitch || 0) - (world.targetPitch || 0)) > 0.001) return true;
+        if (Math.abs(camView.panX - camView.targetPanX) > 0.3 || Math.abs(camView.panY - camView.targetPanY) > 0.3) return true;
+        if (world.sliders) {
+          for (var si = 0; si < world.sliders.length; si++) {
+            var sl = world.sliders[si];
+            if (sl && sl.target !== undefined && Math.abs((sl.val || 0) - sl.target) > 0.002) return true;
+          }
+        }
+      }
+      return false;
+    }
+
     function onResize() {
+      wake(15);
       var s = platform.getSize();
       renderer.updateLayout(s.width, s.height, world);
     }
 
     function onPointerDown(pt) {
+      wake(24);
       if (stageIntro.active) {
         if (stageIntro.timer < stageIntro.duration - 0.45) {
           stageIntro.active = false;
@@ -989,6 +1017,7 @@
     }
 
     function onPointerMove(pt) {
+      wake(18);
       if (screen === 'play' && pt.touches && pt.touches.length >= 2) {
         if (!pinch.active) {
           startPinch(pt.touches);
@@ -1054,6 +1083,7 @@
     }
 
     function onPointerUp(pt) {
+      wake(24);
       if (pinch.active) {
         var rem = (pt && pt.touches) ? pt.touches.length : 0;
         if (rem < 2) {
@@ -1375,6 +1405,8 @@
       onPointerMove: onPointerMove,
       onPointerUp: onPointerUp,
       onWheel: onWheel,
+      isAnimating: isAnimating,
+      consumeWakeFrame: function () { if (wakeFrames > 0) wakeFrames--; },
       updateAndRender: updateAndRender
     };
   }
@@ -1393,12 +1425,19 @@
     }
 
     var last = 0;
+    var lastRenderNow = 0;
     var loggedLoopErr = false;
     function loop(now) {
       platform.requestFrame(loop);
+      var anim = ctrl.isAnimating ? ctrl.isAnimating() : true;
+      if (!anim && lastRenderNow && (now - lastRenderNow) < 66) {
+        return;
+      }
+      if (ctrl.consumeWakeFrame) ctrl.consumeWakeFrame();
       if (!last) last = now;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      lastRenderNow = now;
       try {
         ctrl.updateAndRender(platform.ctx, dt, now);
       } catch (eLoop) {
