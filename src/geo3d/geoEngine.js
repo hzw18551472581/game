@@ -730,7 +730,8 @@
       }
     }
 
-    if (!world.walkSeg && world.walkQueue.length > 0) {
+    function beginNextWalkSeg(isFirst, carryT) {
+      if (world.walkQueue.length === 0) return false;
       var next = world.walkQueue.shift();
       world.walkSeg = {
         fromId: next.fromId,
@@ -740,11 +741,17 @@
         illusionViewIdx: next.illusionViewIdx !== undefined ? next.illusionViewIdx : world.viewIdx,
         isGravity: next.isGravity,
         isPortal: next.isPortal,
-        t: 0
+        isFirst: Boolean(isFirst),
+        t: carryT || 0
       };
       if (next.isIllusion && callbacks.onIllusionStep) callbacks.onIllusionStep();
       if (next.isGravity && callbacks.onGravityStep) callbacks.onGravityStep();
       if (next.isPortal && callbacks.onPortalStep) callbacks.onPortalStep();
+      return true;
+    }
+
+    if (!world.walkSeg && world.walkQueue.length > 0) {
+      beginNextWalkSeg(true, 0);
     }
 
     if (world.walkSeg) {
@@ -753,9 +760,12 @@
       var b2 = getBlockById(world, seg.toId);
       var sa = getFaceSurfacePos(a);
       var sb = getFaceSurfacePos(b2);
-      seg.t += dt * 3.4;
+      var isStairMove = Math.abs(sb.y - sa.y) > 0.25 && !seg.isPortal && !seg.isIllusion;
+      var segSpeed = seg.isPortal ? 2.35 : (isStairMove ? 2.65 : 3.15);
+      seg.t += dt * segSpeed;
 
       if (seg.t >= 1) {
+        var overflowT = Math.min(0.35, seg.t - 1);
         world.playerBlockId = seg.toId;
         world.playerPos.x = sb.x;
         world.playerPos.y = sb.y;
@@ -765,7 +775,7 @@
 
         if (b2.role === 'switch' && triggerSwitchGroup(world, b2.switchGroup, true)) {
           world.playerJumpT = 1.0;
-          world.playerJumpPeak = 14;
+          world.playerJumpPeak = 18;
           if (callbacks.onSwitch) callbacks.onSwitch();
         }
         if (b2.role === 'goal' && !world.won) {
@@ -773,53 +783,77 @@
           world.walkQueue = [];
           world.playerJumpT = 1.0;
           world.playerJumpPeak = 36;
-          world.celebrateTimer = 1.45;
-          world.winModalDelay = 1.45;
+          world.celebrateTimer = 2.65;
+          world.winModalDelay = 2.65;
+          world.winElapsed = 0;
           if (callbacks.onWin) callbacks.onWin();
-        } else if (world.walkQueue.length === 0 && !(world.playerJumpT > 0)) {
-          // 到达目标石块时轻快小跳一下
-          world.playerJumpT = 1.0;
-          world.playerJumpPeak = 13;
+        } else if (world.walkQueue.length > 0) {
+          // 连续行走无缝衔接下一格，消除格与格之间的 1 帧卡顿
+          beginNextWalkSeg(false, overflowT);
+        } else if (!(world.playerJumpT > 0)) {
+          // 抵达终点格子时做轻柔落步回弹（不再突兀猛跳）
+          world.playerJumpT = 0.55;
+          world.playerJumpPeak = 7;
         }
-      } else {
-        world.playerFace = seg.t < 0.5 ? sa.face : sb.face;
+      }
+
+      if (world.walkSeg) {
+        seg = world.walkSeg;
+        a = getBlockById(world, seg.fromId);
+        b2 = getBlockById(world, seg.toId);
+        sa = getFaceSurfacePos(a);
+        sb = getFaceSurfacePos(b2);
+        var isLastSeg = world.walkQueue.length === 0;
+        var rt = Math.max(0, Math.min(1, seg.t));
+        var u = rt;
+        if (!seg.isPortal) {
+          if (seg.isFirst && isLastSeg) {
+            u = rt * rt * (3 - 2 * rt);
+          } else if (seg.isFirst) {
+            u = 0.55 * rt + 0.45 * rt * rt;
+          } else if (isLastSeg) {
+            var invT = 1 - rt;
+            u = 1 - (0.55 * invT + 0.45 * invT * invT);
+          }
+        }
+        world.playerFace = u < 0.5 ? sa.face : sb.face;
         if (seg.isPortal) {
-          var anchorP = seg.t < 0.5 ? sa : sb;
+          var anchorP = rt < 0.5 ? sa : sb;
           world.playerPos.x = anchorP.x;
           world.playerPos.y = anchorP.y;
           world.playerPos.z = anchorP.z;
         } else if (seg.isIllusion) {
           if (seg.illusionMode === 'topdown') {
-            world.playerPos.x = sa.x + (sb.x - sa.x) * seg.t;
-            world.playerPos.z = sa.z + (sb.z - sa.z) * seg.t;
-            world.playerPos.y = seg.t < 0.5 ? sa.y : sb.y;
+            world.playerPos.x = sa.x + (sb.x - sa.x) * u;
+            world.playerPos.z = sa.z + (sb.z - sa.z) * u;
+            world.playerPos.y = u < 0.5 ? sa.y : sb.y;
           } else if (seg.illusionMode === 'side') {
             if (sa.face === 'right' || sa.face === 'left') {
-              world.playerPos.x = seg.t < 0.5 ? sa.x : sb.x;
-              world.playerPos.y = sa.y + (sb.y - sa.y) * seg.t;
-              world.playerPos.z = sa.z + (sb.z - sa.z) * seg.t;
+              world.playerPos.x = u < 0.5 ? sa.x : sb.x;
+              world.playerPos.y = sa.y + (sb.y - sa.y) * u;
+              world.playerPos.z = sa.z + (sb.z - sa.z) * u;
             } else {
-              world.playerPos.x = sa.x + (sb.x - sa.x) * seg.t;
-              world.playerPos.y = sa.y + (sb.y - sa.y) * seg.t;
-              world.playerPos.z = seg.t < 0.5 ? sa.z : sb.z;
+              world.playerPos.x = sa.x + (sb.x - sa.x) * u;
+              world.playerPos.y = sa.y + (sb.y - sa.y) * u;
+              world.playerPos.z = u < 0.5 ? sa.z : sb.z;
             }
           } else {
             var sd = SIGHT_DIRS[((seg.illusionViewIdx % 4) + 4) % 4];
             var kShift = b2.y - a.y;
-            if (seg.t < 0.5) {
+            if (u < 0.5) {
               var bxF = sb.x - kShift * sd.x;
               var byF = sb.y - kShift * sd.y;
               var bzF = sb.z - kShift * sd.z;
-              world.playerPos.x = sa.x + (bxF - sa.x) * seg.t;
-              world.playerPos.y = sa.y + (byF - sa.y) * seg.t;
-              world.playerPos.z = sa.z + (bzF - sa.z) * seg.t;
+              world.playerPos.x = sa.x + (bxF - sa.x) * u;
+              world.playerPos.y = sa.y + (byF - sa.y) * u;
+              world.playerPos.z = sa.z + (bzF - sa.z) * u;
             } else {
               var axF = sa.x + kShift * sd.x;
               var ayF = sa.y + kShift * sd.y;
               var azF = sa.z + kShift * sd.z;
-              world.playerPos.x = axF + (sb.x - axF) * seg.t;
-              world.playerPos.y = ayF + (sb.y - ayF) * seg.t;
-              world.playerPos.z = azF + (sb.z - azF) * seg.t;
+              world.playerPos.x = axF + (sb.x - axF) * u;
+              world.playerPos.y = ayF + (sb.y - ayF) * u;
+              world.playerPos.z = azF + (sb.z - azF) * u;
             }
           }
         } else if (seg.isGravity && sa.face !== sb.face) {
@@ -832,25 +866,25 @@
           var hx = naX !== 0 ? sa.x : (nbX !== 0 ? sb.x : (sa.x + sb.x) * 0.5);
           var hy = naY !== 0 ? sa.y : (nbY !== 0 ? sb.y : (sa.y + sb.y) * 0.5);
           var hz = naZ !== 0 ? sa.z : (nbZ !== 0 ? sb.z : (sa.z + sb.z) * 0.5);
-          if (seg.t < 0.5) {
-            var u1 = seg.t * 2;
+          if (u < 0.5) {
+            var u1 = u * 2;
             world.playerPos.x = sa.x + (hx - sa.x) * u1;
             world.playerPos.y = sa.y + (hy - sa.y) * u1;
             world.playerPos.z = sa.z + (hz - sa.z) * u1;
           } else {
-            var u2 = (seg.t - 0.5) * 2;
+            var u2 = (u - 0.5) * 2;
             world.playerPos.x = hx + (sb.x - hx) * u2;
             world.playerPos.y = hy + (sb.y - hy) * u2;
             world.playerPos.z = hz + (sb.z - hz) * u2;
           }
         } else {
-          world.playerPos.x = sa.x + (sb.x - sa.x) * seg.t;
-          world.playerPos.y = sa.y + (sb.y - sa.y) * seg.t;
-          world.playerPos.z = sa.z + (sb.z - sa.z) * seg.t;
+          world.playerPos.x = sa.x + (sb.x - sa.x) * u;
+          world.playerPos.y = sa.y + (sb.y - sa.y) * u;
+          world.playerPos.z = sa.z + (sb.z - sa.z) * u;
         }
       }
       if (world.walkSeg) {
-        world.playerWalkPhase = (world.playerWalkPhase || 0) + dt * 11.5;
+        world.playerWalkPhase = (world.playerWalkPhase || 0) + dt * 13.0;
       }
       if (world.playerJumpT > 0) {
         var jSpeed = world.won ? 1.45 : 2.1;
@@ -862,6 +896,9 @@
       if (world.winModalDelay > 0) {
         world.winModalDelay = Math.max(0, world.winModalDelay - dt);
       }
+      if (world.won) {
+        world.winElapsed = (world.winElapsed || 0) + dt;
+      }
     } else {
       if (world.playerJumpT > 0) {
         var jSpeed2 = world.won ? 1.45 : 2.1;
@@ -872,6 +909,9 @@
       }
       if (world.winModalDelay > 0) {
         world.winModalDelay = Math.max(0, world.winModalDelay - dt);
+      }
+      if (world.won) {
+        world.winElapsed = (world.winElapsed || 0) + dt;
       }
       var stand = getBlockById(world, world.playerBlockId);
       if (stand) {

@@ -59,7 +59,7 @@
 
   // 10 大阶段专属背景主题（每 10 关切换一套天空渐变、远景童话插画与氛围色，零 shadowBlur）
   var STAGE_BACKGROUNDS = [
-    { sky: ['#5ba4e5', '#92ccf2', '#f9d4b4', '#fff2dc'], water: 'rgba(64, 148, 198, 0.16)', motif: 'sun',      accent: '#ff8a6b' }, // 1: 糖果初遇 (1-10)
+    { sky: ['#84c2ea', '#bfe2f5', '#f8e6d4', '#fff7ea'], water: 'rgba(255, 244, 232, 0.0)', motif: 'sun',      accent: '#ff8a6b' }, // 1: 糖果初遇 (1-10)
     { sky: ['#68a8f0', '#b4d6fa', '#ffd4e2', '#fff3e8'], water: 'rgba(136, 138, 214, 0.16)', motif: 'rainbow',  accent: '#ff7fa8' }, // 2: 彩虹阶梯 (11-20)
     { sky: ['#4ca8b8', '#8cd9c8', '#e6f5c8', '#fff8de'], water: 'rgba(62, 162, 144, 0.16)', motif: 'windmill', accent: '#52c29b' }, // 3: 风车花廊 (21-30)
     { sky: ['#3688c9', '#6ec4eb', '#c2f0f7', '#effcff'], water: 'rgba(42, 136, 188, 0.18)', motif: 'islands',  accent: '#4da8e8' }, // 4: 云海浮岛 (31-40)
@@ -130,7 +130,13 @@
     this.center3D = { x: 0, y: 1.4, z: 0 };
     this.hitZones = [];
     this.blockHits = [];
+    this.threeBridge = null;
+    this.active3DWorld = null;
   }
+
+  GeoRenderer.prototype.setThreeBridge = function (bridge) {
+    this.threeBridge = bridge || null;
+  };
 
   GeoRenderer.prototype.updateLayout = function (width, height, world) {
     var minX = Infinity, maxX = -Infinity;
@@ -265,6 +271,9 @@
   }
 
   GeoRenderer.prototype.hitTestBlock = function (x, y) {
+    if (this.active3DWorld && this.threeBridge && typeof this.threeBridge.hitTestBlock === 'function') {
+      return this.threeBridge.hitTestBlock(x, y, this.active3DWorld);
+    }
     // 第一轮：精确像素命中（前向优先，保证相邻紧密积木绝不误触）
     for (var i = this.blockHits.length - 1; i >= 0; i--) {
       var h = this.blockHits[i];
@@ -1280,6 +1289,7 @@
   GeoRenderer.prototype.render = function (ctx, state, time) {
     this.sceneId = state.sceneId || 'kids';
     if (state.screen === 'home') {
+      this.active3DWorld = null;
       this.renderHomeScreen(ctx, state, time);
       return;
     }
@@ -1406,18 +1416,48 @@
         ctx.fill();
       }
     }
-    // 底部静水地平线波纹（随 10 关阶段配色联动）
-    ctx.fillStyle = stageBg.water || theme.water;
-    ctx.fillRect(0, height * 0.80, width, height * 0.20);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1;
-    for (var wi = 0; wi < 4; wi++) {
-      var wy = height * (0.83 + wi * 0.036);
-      var wOff = Math.sin(time * 0.0012 + wi * 1.4) * 18;
-      ctx.beginPath();
-      ctx.moveTo(width * 0.18 + wOff, wy);
-      ctx.lineTo(width * 0.82 + wOff, wy);
-      ctx.stroke();
+    // 底部柔和云海 / 静水地平线（第 1 篇用蓬松奶油暖雾云海托举浮空城堡，呼应概念图柔美氛围）
+    if (chapId === 1 && stageIdx === 0) {
+      var mistG = ctx.createLinearGradient(0, height * 0.72, 0, height);
+      mistG.addColorStop(0.0, 'rgba(255, 246, 235, 0.0)');
+      mistG.addColorStop(0.45, 'rgba(255, 244, 230, 0.56)');
+      mistG.addColorStop(1.0, 'rgba(252, 238, 224, 0.92)');
+      ctx.fillStyle = mistG;
+      ctx.fillRect(0, height * 0.72, width, height * 0.28);
+
+      // 多层柔和羽毛状暖云团（带微妙视角视差）
+      var seaPuffs = [
+        [0.05, 0.87, 0.24], [0.22, 0.84, 0.22], [0.42, 0.89, 0.26],
+        [0.64, 0.86, 0.24], [0.84, 0.83, 0.25], [0.98, 0.88, 0.22],
+        [0.14, 0.94, 0.28], [0.36, 0.96, 0.26], [0.58, 0.95, 0.28], [0.80, 0.94, 0.27]
+      ];
+      for (var spi = 0; spi < seaPuffs.length; spi++) {
+        var sp = seaPuffs[spi];
+        var pxC = width * sp[0] - camParallax * (spi < 6 ? 12 : 20) + Math.sin(time * 0.0005 + spi * 1.3) * 4;
+        var pyC = height * sp[1] + Math.cos(time * 0.0006 + spi) * 2.5;
+        var prC = width * sp[2];
+        var pgC = ctx.createRadialGradient(pxC, pyC - prC * 0.14, prC * 0.08, pxC, pyC, prC);
+        pgC.addColorStop(0.0, 'rgba(255, 252, 247, 0.86)');
+        pgC.addColorStop(0.55, 'rgba(255, 242, 228, 0.46)');
+        pgC.addColorStop(1.0, 'rgba(252, 232, 214, 0.0)');
+        ctx.fillStyle = pgC;
+        ctx.beginPath();
+        ctx.arc(pxC, pyC, prC, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = stageBg.water || theme.water;
+      ctx.fillRect(0, height * 0.80, width, height * 0.20);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1;
+      for (var wi = 0; wi < 4; wi++) {
+        var wy = height * (0.83 + wi * 0.036);
+        var wOff = Math.sin(time * 0.0012 + wi * 1.4) * 18;
+        ctx.beginPath();
+        ctx.moveTo(width * 0.18 + wOff, wy);
+        ctx.lineTo(width * 0.82 + wOff, wy);
+        ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -1441,6 +1481,21 @@
     var yaw = world.yaw;
     var rawPitch = world.pitch !== undefined ? world.pitch : ISO_PITCH;
     var pitch = Math.min(Math.PI / 2, rawPitch + camPitchOff);
+
+    var useThree3D = Boolean(
+      this.threeBridge &&
+      typeof this.threeBridge.shouldRenderWorld === 'function' &&
+      this.threeBridge.shouldRenderWorld(world, state)
+    );
+    var renderedThree3D = false;
+    if (useThree3D && typeof this.threeBridge.prepareSceneFrame === 'function') {
+      renderedThree3D = Boolean(this.threeBridge.prepareSceneFrame(ctx, world, state, width, height));
+    } else if (useThree3D && typeof this.threeBridge.render === 'function') {
+      renderedThree3D = Boolean(this.threeBridge.render(ctx, world, state, width, height, state.dpr || 2, time));
+    }
+    this.active3DWorld = renderedThree3D ? world : null;
+
+    if (!renderedThree3D) {
     this.drawGhostBlocks(ctx, world, yaw, pitch);
     this.drawSliderRails(ctx, world, yaw, pitch);
 
@@ -1805,6 +1860,7 @@
         ctx.restore();
       }
     }
+    } // end if (!renderedThree3D)
 
     // 4. 顶部 HUD（两侧分离式圆形返回/重玩键 + 中央奶油磨砂大胶囊，干净精致）
     var maxW = Math.min(width - 24, 420);
@@ -1949,7 +2005,10 @@
       ctx.restore();
     }
 
-    // 5. 底部简洁视角旋转双键 + 右侧手机缩放控件（带上限/下限保护，绝不无限缩放）
+    var showWinCard = Boolean(world.won && !(world.winModalDelay > 0));
+
+    // 5. 底部简洁视角旋转双键 + 右侧手机缩放控件（通关底部结算卡弹出时自动隐藏避免遮挡重叠）
+    if (!showWinCard) {
     var btnY = height - safeBottom - 54;
     var btnH = 42;
     var sideW = 124;
@@ -2027,88 +2086,104 @@
     ctx.fillText('－', zDockX + zW / 2, zOutY + 16);
     this.hitZones.push({ id: 'geo_zoom_out', x: zDockX - 4, y: zOutY, w: zW + 8, h: 38 });
     ctx.restore();
+    }
 
-    // 6. 通关星级评价弹窗（等待主角完成高跳庆祝与礼花绽放后再弹出）
-    if (world.won && !(world.winModalDelay > 0)) {
+    // 6. 通关底部轻量悬浮结算卡（不压暗、不遮挡上方合拢复原的完整城堡，支持拖动上方 360° 自由欣赏）
+    if (showWinCard) {
       ctx.save();
-      ctx.fillStyle = 'rgba(38, 30, 46, 0.52)';
-      ctx.fillRect(0, 0, width, height);
-      this.hitZones.push({ id: 'noop', x: 0, y: 0, w: width, h: height });
+      // 仅在屏幕底部铺设轻柔暖雾托底，中上方 66% 画面完全通透明亮展示复原城堡
+      var winFade = ctx.createLinearGradient(0, height * 0.62, 0, height);
+      winFade.addColorStop(0.0, 'rgba(255, 248, 240, 0.0)');
+      winFade.addColorStop(0.55, 'rgba(250, 238, 224, 0.42)');
+      winFade.addColorStop(1.0, 'rgba(244, 228, 212, 0.72)');
+      ctx.fillStyle = winFade;
+      ctx.fillRect(0, height * 0.62, width, height * 0.38);
 
-      var cw = Math.min(width - 40, 336);
-      var ch = 278;
+      var cw = Math.min(width - 28, 348);
+      var ch = 202;
       var cx0 = (width - cw) / 2;
-      var cy0 = (height - ch) / 2;
-      drawRoundRect(ctx, cx0, cy0, cw, ch, 24);
-      ctx.fillStyle = '#fffaf4';
+      var cy0 = height - ch - Math.max(safeBottom, 16) - 6;
+      // 仅拦截卡片本体区域的点击，上方复原城堡区域保持可自由拖动旋转！
+      this.hitZones.push({ id: 'noop', x: cx0, y: cy0, w: cw, h: ch });
+
+      // 柔和投影托底 + 奶白磨砂圆角卡
+      drawRoundRect(ctx, cx0, cy0 + 4, cw, ch, 24);
+      ctx.fillStyle = 'rgba(64, 48, 58, 0.14)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 216, 128, 0.65)';
+
+      drawRoundRect(ctx, cx0, cy0, cw, ch, 24);
+      ctx.fillStyle = 'rgba(255, 251, 246, 0.96)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 214, 128, 0.78)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#e6785c';
-      ctx.font = '700 12.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(world.earnedStars > 0 ? '✦ 空间贯通 · 通关成功 ✦' : '✦ 上帝演示完毕（亲自过关赢星星）✦', width / 2, cy0 + 30);
+      ctx.fillStyle = '#e47254';
+      ctx.font = '700 11.5px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(
+        world.earnedStars > 0 ? '✦ 城堡已复原 · 拖动上方可 360° 欣赏 ✦' : '✦ 演示完毕 · 拖动上方欣赏城堡，亲自过关赢星星 ✦',
+        width / 2, cy0 + 23
+      );
 
-      // 醒目 3 星大评价
+      // 紧凑星级 + 关卡名同行展示
       var earned = world.earnedStars || 0;
       var starStr = '';
       for (var stI = 0; stI < 3; stI++) starStr += (stI < earned ? '★' : '☆');
-      ctx.fillStyle = earned > 0 ? '#ffb824' : '#c4b8c8';
-      ctx.font = '700 34px sans-serif';
-      ctx.fillText(starStr, width / 2, cy0 + 70);
-
-      ctx.fillStyle = '#3a3136';
-      ctx.font = '700 20px -apple-system, "PingFang SC", sans-serif';
       var winTitle = (world.level && world.level.isTestLevel)
         ? ('🧪 ' + world.level.name)
         : ('第 ' + world.level.id + ' 关 · ' + world.level.name);
-      ctx.fillText(winTitle, width / 2, cy0 + 112);
+      ctx.fillStyle = earned > 0 ? '#ffb824' : '#c4b8c8';
+      ctx.font = '700 24px sans-serif';
+      ctx.fillText(starStr, width / 2, cy0 + 50);
+
+      ctx.fillStyle = '#3a3136';
+      ctx.font = '700 17px -apple-system, "PingFang SC", sans-serif';
+      ctx.fillText(winTitle, width / 2, cy0 + 79);
 
       var par3 = (world.parMoves || 5) + 1;
       var maxM2 = world.maxMoves || (par3 + 3);
       ctx.fillStyle = '#786b6f';
-      ctx.font = '600 12px -apple-system, "PingFang SC", sans-serif';
+      ctx.font = '600 11.5px -apple-system, "PingFang SC", sans-serif';
       var diffLabel = state.diffObj ? ('[' + state.diffObj.name + '·' + state.diffObj.tag + '] ') : '';
-      ctx.fillText(diffLabel + '操作 ' + world.moves + '/' + maxM2 + ' 步（3★ ≤ ' + par3 + ' 步）', width / 2, cy0 + 142);
+      ctx.fillText(diffLabel + '操作 ' + world.moves + '/' + maxM2 + ' 步（3★ ≤ ' + par3 + ' 步）', width / 2, cy0 + 102);
 
-      // 当前 10 关阶段集星进度条
+      // 当前 10 关阶段集星进度条（紧凑胶囊）
       var reqS = state.stageReqStars || 20;
       var curS = state.curStageStars || 0;
       var stageNum = (state.curStageIdx || 0) + 1;
       var isNextLocked = Boolean(state.nextStageLocked);
-      drawRoundRect(ctx, cx0 + 20, cy0 + 162, cw - 40, 34, 12);
+      drawRoundRect(ctx, cx0 + 18, cy0 + 116, cw - 36, 26, 11);
       ctx.fillStyle = isNextLocked ? '#fff0ec' : '#eef9f4';
       ctx.fill();
       ctx.fillStyle = isNextLocked ? '#d45a46' : '#2e8a72';
-      ctx.font = '700 11.5px -apple-system, "PingFang SC", sans-serif';
+      ctx.font = '700 11px -apple-system, "PingFang SC", sans-serif';
       var stageMsg = isNextLocked
         ? ('🔒 第 ' + stageNum + ' 阶段：' + curS + '/' + reqS + ' ★（还差 ' + Math.max(1, reqS - curS) + ' ★ 解锁下一阶段）')
         : ('第 ' + stageNum + ' 阶段已集 ' + curS + ' / ' + reqS + ' ★' + (curS >= reqS ? ' · 已达标 ✓' : ''));
-      ctx.fillText(stageMsg, width / 2, cy0 + 179.5);
+      ctx.fillText(stageMsg, width / 2, cy0 + 129.5);
 
       var bW2 = (cw - 44) / 2;
-      var bY2 = cy0 + ch - 60;
-      drawRoundRect(ctx, cx0 + 16, bY2, bW2, 42, 14);
+      var bY2 = cy0 + ch - 50;
+      drawRoundRect(ctx, cx0 + 16, bY2, bW2, 38, 14);
       ctx.fillStyle = '#f2e6da';
       ctx.fill();
       ctx.fillStyle = '#3a3136';
       ctx.font = '700 13.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(earned < 3 ? '重刷冲 3★' : '再玩一次', cx0 + 16 + bW2 / 2, bY2 + 21);
-      this.hitZones.push({ id: 'geo_reset', x: cx0 + 16, y: bY2, w: bW2, h: 42 });
+      ctx.fillText(earned < 3 ? '重刷冲 3★' : '再玩一次', cx0 + 16 + bW2 / 2, bY2 + 19.5);
+      this.hitZones.push({ id: 'geo_reset', x: cx0 + 16, y: bY2, w: bW2, h: 38 });
 
       var nx2 = cx0 + 28 + bW2;
       var isTestLv = Boolean(world.level && world.level.isTestLevel);
-      drawRoundRect(ctx, nx2, bY2, bW2, 42, 14);
+      drawRoundRect(ctx, nx2, bY2, bW2, 38, 14);
       ctx.fillStyle = (isNextLocked && !isTestLv) ? '#e6785c' : '#3a3136';
       ctx.fill();
       ctx.fillStyle = '#fff';
       ctx.font = '700 13.5px -apple-system, "PingFang SC", sans-serif';
       var winNextTxt = isTestLv ? '回首页' : (isNextLocked ? '回首页集星' : (world.level.id < totalLevels ? '下一关 →' : '回首页'));
-      ctx.fillText(winNextTxt, nx2 + bW2 / 2, bY2 + 21);
-      this.hitZones.push({ id: (isTestLv || isNextLocked) ? 'geo_go_home' : 'geo_next', x: nx2, y: bY2, w: bW2, h: 42 });
+      ctx.fillText(winNextTxt, nx2 + bW2 / 2, bY2 + 19.5);
+      this.hitZones.push({ id: (isTestLv || isNextLocked) ? 'geo_go_home' : 'geo_next', x: nx2, y: bY2, w: bW2, h: 38 });
       ctx.restore();
     }
 
@@ -2196,18 +2271,25 @@
     var para = Math.sin(yaw || 0) * 16;
     ctx.save();
     if (motif === 'sun') {
-      // 阶段 1：暖阳与光芒圈 + 远景童话城堡剪影（三层空气透视纵深）
+      // 阶段 1：柔光羽化晨曦太阳 + 远景薄雾童话城堡剪影（呼应设计图柔和空气透视）
       var sx = width * 0.74 - para * 0.5, sy = height * 0.20;
-      ctx.fillStyle = 'rgba(255, 244, 196, 0.24)';
-      ctx.beginPath(); ctx.arc(sx, sy, 52, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 248, 214, 0.58)';
-      ctx.beginPath(); ctx.arc(sx, sy, 30, 0, Math.PI * 2); ctx.fill();
+      var sunHalo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 82);
+      sunHalo.addColorStop(0.0, 'rgba(255, 252, 236, 0.92)');
+      sunHalo.addColorStop(0.28, 'rgba(255, 246, 214, 0.58)');
+      sunHalo.addColorStop(0.62, 'rgba(255, 236, 198, 0.18)');
+      sunHalo.addColorStop(1.0, 'rgba(255, 232, 196, 0.0)');
+      ctx.fillStyle = sunHalo;
+      ctx.beginPath(); ctx.arc(sx, sy, 82, 0, Math.PI * 2); ctx.fill();
 
       var drawFarCastle = function (cx, baseY, sc, alpha) {
         ctx.save();
         ctx.translate(cx, baseY);
         ctx.scale(sc, sc);
-        ctx.fillStyle = 'rgba(136, 152, 206, ' + alpha + ')';
+        var fg = ctx.createLinearGradient(0, -82, 0, 8);
+        fg.addColorStop(0.0, 'rgba(148, 168, 204, ' + (alpha * 0.95).toFixed(3) + ')');
+        fg.addColorStop(0.7, 'rgba(176, 194, 220, ' + (alpha * 0.55).toFixed(3) + ')');
+        fg.addColorStop(1.0, 'rgba(220, 224, 232, 0.0)');
+        ctx.fillStyle = fg;
         // 中央主塔与尖顶
         ctx.fillRect(-14, -56, 28, 56);
         ctx.beginPath(); ctx.moveTo(-16, -56); ctx.lineTo(0, -82); ctx.lineTo(16, -56); ctx.closePath(); ctx.fill();
@@ -2218,8 +2300,8 @@
         ctx.beginPath(); ctx.moveTo(14, -42); ctx.lineTo(24, -62); ctx.lineTo(34, -42); ctx.closePath(); ctx.fill();
         ctx.restore();
       };
-      drawFarCastle(width * 0.14 - para * 0.35, height * 0.49, 0.92, 0.22);
-      drawFarCastle(width * 0.88 - para * 0.28, height * 0.53, 0.72, 0.18);
+      drawFarCastle(width * 0.15 - para * 0.35, height * 0.48, 0.92, 0.24);
+      drawFarCastle(width * 0.88 - para * 0.28, height * 0.53, 0.68, 0.16);
     } else if (motif === 'rainbow') {
       // 阶段 2：横跨天际的柔和七彩童话大彩虹
       var rCx = width * 0.5 - para * 0.6, rCy = height * 0.76;

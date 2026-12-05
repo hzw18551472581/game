@@ -21,7 +21,9 @@
     "swc": false,
     "disableSWC": true,
     "babelSetting": {
-      "ignore": [],
+      "ignore": [
+        "src/vendor/three.min.js"
+      ],
       "disablePlugins": [],
       "outputPath": ""
     }

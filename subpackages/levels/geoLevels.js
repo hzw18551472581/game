@@ -639,10 +639,8 @@
     if (level.isTestLevel) {
       return;
     }
-    if (level.id === 1) {
-      var lv1TargetDecoys = mode === 'easy' ? 1 : (mode === 'hard' ? 5 : 3);
-      addCompactPalaceDecoys(level, lv1TargetDecoys);
-      return;
+    if (level.id === 1 || level.id === 2) {
+      return; // 第1~2关三档难度均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
     }
     if (mode === 'easy') {
       // 简单模式（2 选 1，均值约 10 步）：全 100 关统一补 1 段高阶单阶段终局 + 1 条断桥死路
@@ -905,54 +903,229 @@
 
     switch (id) {
       case 1: {
-        // 第 1 关 · 视界初启：紧密立体的纪念碑谷空中童话城堡（起点石阶 -> 拱桥滑块 -> 柱廊栅栏 -> 转视角连金星圣殿）
-        tip = '轻点石块移动 · 旋转与点击滑块拼通空中石桥';
+        // 第 1 关 · 视界初启：三档难度共用纪念碑谷晨曦城堡构件（1:1 对齐 3D 概念渲染图）
+        // - 简单(2选1入门)：单拱桥滑块 s1 + 135°视错觉登金星塔
+        // - 普通(4机关重构)：s1 + 木栅栏 f1 + 中景转桥 pv1 + 135°视错觉
+        // - 困难(6重幻境)：双拱桥滑块(s1/s2+断桥岔路) + 木栅栏 f1 + 转桥 pv1 + 登双层拱廊踩金色压力机关 sw1 + 左上断阶迷惑 + 135°加高金星圣塔
+        var isEasy1 = (diffId === 'easy');
+        var isHard1 = (diffId === 'hard');
         initView = 2;
-        var hasFence1 = (diffId !== 'easy');
-        sliders = [{ id: 's1', axis: 'z', min: 0, max: 1, init: 0 }];
-        if (hasFence1) {
-          sliders.push({ id: 'f1', axis: 'z', min: 0, max: 1, init: 0 });
-        }
-        var pG1 = illusionTarget(4, 4, 5, 0, 1, 1, 2); // 西北等轴 135° 从上层绿廊 c4 跨接高台金星圣坛！
-        blocks = [
-          { id: 's',   x: 0, y: 1, z: -3, role: 'start', color: 'cream' },
-          { id: 'st1', x: 0, y: 2, z: -2, stairDir: 'z+', color: 'cream' },
-          { id: 'a1',  x: 0, y: 2, z: -1, color: 'cream' },
-          { id: 'sl',  x: 0, y: 2, z: 0,  role: 'slider', sliderId: 's1', color: 'terra' },
-          { id: 'm0',  x: 0, y: 2, z: 2,  color: 'cream' },
-          { id: 'st2', x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'cream' },
-          { id: 'c1',  x: 2, y: 3, z: 2,  color: 'cream' },
-          { id: 'c2',  x: 3, y: 3, z: 2,  color: 'sage' },
-          { id: 'c2b', x: 4, y: 3, z: 2,  color: 'cream' },
-          { id: 'st3', x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'cream' },
-          { id: 'c3',  x: 4, y: 4, z: 4,  color: 'sage' },
-          { id: 'c4',  x: 4, y: 4, z: 5,  color: 'sage' },
-          { id: 'g1',  x: pG1.x, y: pG1.y, z: pG1.z, color: 'cream' },
-          { id: 'st4', x: pG1.x, y: pG1.y + 1, z: pG1.z + 1, stairDir: 'z+', color: 'cream' },
-          { id: 'g',   x: pG1.x, y: pG1.y + 1, z: pG1.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
-        ];
-        if (hasFence1) {
-          blocks.splice(8, 0, { id: 'f_blk', x: 3, y: 4, z: 2, walkable: false, role: 'slider', sliderId: 'f1', color: 'terra' });
+        if (isEasy1) {
+          tip = '推合单拱桥滑块，并左转视角至 135° 跨接金星塔';
+          sliders = [{ id: 's1', axis: 'x', min: 0, max: 1, init: 0 }];
+          var pG1E = illusionTarget(3, 4, 5, 0, 1, 1, 2); // (1, 6, 8)
+          blocks = [
+            { id: 's',   x: 0, y: 1, z: -3, role: 'start', color: 'cream' },
+            { id: 'st1', x: 0, y: 2, z: -2, stairDir: 'z+', color: 'cream' },
+            { id: 'a1',  x: 0, y: 2, z: -1, color: 'cream' },
+            { id: 'a2',  x: 0, y: 2, z: 0,  color: 'cream' },
+            { id: 'sl',  x: -1, y: 2, z: 1, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'm0',  x: 0, y: 2, z: 2,  color: 'cream' },
+            { id: 'st2', x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'cream' },
+            { id: 'c1',  x: 2, y: 3, z: 2,  color: 'cream', decorStyle: 'colonnade' },
+            { id: 'c2',  x: 3, y: 3, z: 2,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'c2b', x: 4, y: 3, z: 2,  color: 'cream' },
+            { id: 'st3', x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'cream' },
+            { id: 'c2c', x: 4, y: 4, z: 4,  color: 'sage' },
+            { id: 'c3',  x: 4, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'c4',  x: 3, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'g1',  x: pG1E.x, y: pG1E.y, z: pG1E.z, color: 'cream' },
+            { id: 'st4', x: pG1E.x, y: pG1E.y + 1, z: pG1E.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',   x: pG1E.x, y: pG1E.y + 1, z: pG1E.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else if (isHard1) {
+          tip = '推双桥、降栅栏、转中景转桥，登双层长廊踩金色机关并至 135° 登顶';
+          sliders = [
+            { id: 's1', axis: 'x', min: 0, max: 1, init: 0 },
+            { id: 's2', axis: 'x', min: 0, max: 1, init: 0 },
+            { id: 'f1', axis: 'y', min: 0, max: 1, init: 0 }
+          ];
+          pivots = [
+            { id: 'pv1', cx: 5, cz: 4, axis: 'y', init: 2 }
+          ];
+          var pG1H = illusionTarget(1, 4, 5, 0, 1, 1, 3); // (-2, 7, 9) -> st4(-2,8,10) -> g(-2,8,11) 加高双层钟楼金星主塔
+          blocks = [
+            { id: 's',      x: 0, y: 1, z: -4, role: 'start', color: 'cream' },
+            { id: 'st1',    x: 0, y: 2, z: -3, stairDir: 'z+', color: 'cream' },
+            { id: 'a1',     x: 0, y: 2, z: -2, color: 'cream' },
+            { id: 'sl',     x: -1, y: 2, z: -1, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'a2',     x: 0, y: 2, z: 0,  color: 'cream' },
+            { id: 'sl2',    x: -1, y: 2, z: 1,  role: 'slider', sliderId: 's2', color: 'terra' },
+            // 困难模式前景右侧交错断桥死路岔轨（防误导，无实路可通）
+            { id: 'fk1',    x: -2, y: 2, z: 1,  color: 'cream' },
+            { id: 'fk2',    x: -3, y: 2, z: 1,  color: 'cream' },
+            { id: 'm0',     x: 0, y: 2, z: 2,  color: 'cream' },
+            { id: 'st2',    x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'cream' },
+            { id: 'c1',     x: 2, y: 3, z: 2,  color: 'cream', decorStyle: 'colonnade' },
+            { id: 'c2',     x: 3, y: 3, z: 2,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'f_blk',  x: 3, y: 4, z: 2,  walkable: false, role: 'slider', sliderId: 'f1', color: 'terra' },
+            { id: 'c2b',    x: 4, y: 3, z: 2,  color: 'cream' },
+            { id: 'st3',    x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'cream' },
+            { id: 'pv_hub', x: 5, y: 4, z: 4,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
+            { id: 'pv_arm', x: 4, y: 4, z: 4,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
+            { id: 'c3',     x: 4, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
+            // 需踩亮双层柱廊顶部金色开关 sw1 后才会显现的幻境悬桥 h1 -> h2 -> h3
+            { id: 'h1',     x: 3, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
+            { id: 'h2',     x: 2, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
+            { id: 'h3',     x: 1, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
+            // 登上左上双层薄荷玉长廊：u_a -> u_b -> st_deck -> u1 -> sw1（零重叠、零绕过）
+            { id: 'u_a',    x: 4, y: 4, z: 6,  color: 'sage' },
+            { id: 'u_b',    x: 5, y: 4, z: 6,  color: 'sage' },
+            { id: 'st_deck',x: 6, y: 5, z: 6,  stairDir: 'x+', color: 'cream' },
+            { id: 'u1',     x: 7, y: 5, z: 6,  color: 'sage' },
+            { id: 'sw1',    x: 7, y: 5, z: 7,  role: 'switch', switchGroup: 'upperSky', color: 'terra' },
+            { id: 'dc_st',  x: 7, y: 6, z: 8,  stairDir: 'z+', color: 'cream' },
+            { id: 'dc_top', x: 7, y: 6, z: 9,  color: 'cream' },
+            // 135° 加高双层钟楼金星主塔
+            { id: 'g1',     x: pG1H.x, y: pG1H.y, z: pG1H.z, color: 'cream' },
+            { id: 'st4',    x: pG1H.x, y: pG1H.y + 1, z: pG1H.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',      x: pG1H.x, y: pG1H.y + 1, z: pG1H.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else {
+          // 普通模式专属 4 机关重构版本（对齐 Three.js 概念图渲染设计！）
+          tip = '推拱桥、降栅栏、转中景转桥，并左转视角至 135° 拼通金星塔';
+          sliders = [
+            { id: 's1', axis: 'x', min: 0, max: 1, init: 0 },
+            { id: 'f1', axis: 'y', min: 0, max: 1, init: 0 }
+          ];
+          pivots = [
+            { id: 'pv1', cx: 5, cz: 4, axis: 'y', init: 3 }
+          ];
+          var pG1N = illusionTarget(3, 4, 5, 0, 1, 1, 2); // (1, 6, 8) -> st4(1,7,9) -> g(1,7,10)
+          blocks = [
+            { id: 's',      x: 0, y: 1, z: -3, role: 'start', color: 'cream' },
+            { id: 'st1',    x: 0, y: 2, z: -2, stairDir: 'z+', color: 'cream' },
+            { id: 'a1',     x: 0, y: 2, z: -1, color: 'cream' },
+            { id: 'a2',     x: 0, y: 2, z: 0,  color: 'cream' },
+            { id: 'sl',     x: -1, y: 2, z: 1, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'm0',     x: 0, y: 2, z: 2,  color: 'cream' },
+            { id: 'st2',    x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'cream' },
+            { id: 'c1',     x: 2, y: 3, z: 2,  color: 'cream', decorStyle: 'colonnade' },
+            { id: 'c2',     x: 3, y: 3, z: 2,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'f_blk',  x: 3, y: 4, z: 2,  walkable: false, role: 'slider', sliderId: 'f1', color: 'terra' },
+            { id: 'c2b',    x: 4, y: 3, z: 2,  color: 'cream' },
+            { id: 'st3',    x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'cream' },
+            { id: 'pv_hub', x: 5, y: 4, z: 4,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
+            { id: 'pv_arm', x: 4, y: 4, z: 4,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
+            { id: 'c3',     x: 4, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'c4',     x: 3, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
+            { id: 'g1',     x: pG1N.x, y: pG1N.y, z: pG1N.z, color: 'cream' },
+            { id: 'st4',    x: pG1N.x, y: pG1N.y + 1, z: pG1N.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',      x: pG1N.x, y: pG1N.y + 1, z: pG1N.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
         }
         break;
       }
 
       case 2: {
-        // 致敬《纪念碑谷》彭罗斯阶梯：实体雕刻石梯攀升 + 双重视角错位回环！
-        tip = '彭罗斯石阶 · 峰回路转';
-        initView = 0;
-        var m2 = illusionTarget(0, 1, 0, 0, 1, 1, 2);
-        var e2 = illusionTarget(m2.x, m2.y + 1, m2.z + 2, 1, 0, 2, 2);
-        blocks = [
-          { id: 's',   x: 0, y: 0, z: -2, role: 'start', color: 'cream' },
-          { id: 'st1', x: 0, y: 1, z: -1, stairDir: 'z+', color: 'cream' },
-          { id: 'a1',  x: 0, y: 1, z: 0, color: 'sage' },
-          { id: 'm1',  x: m2.x, y: m2.y, z: m2.z, color: 'sage' },
-          { id: 'st2', x: m2.x, y: m2.y + 1, z: m2.z + 1, stairDir: 'z+', color: 'cream' },
-          { id: 'm2',  x: m2.x, y: m2.y + 1, z: m2.z + 2, color: 'cream' },
-          { id: 'e1',  x: e2.x, y: e2.y, z: e2.z, color: 'sage' },
-          { id: 'g',   x: e2.x - 1, y: e2.y, z: e2.z, role: 'goal', color: 'terra' }
-        ];
+        // 第 2 关 · 方塔回环：四方水镜中庭 + 彭罗斯折返石阶 + 方塔发光空间传送拱门（跨关严格递增！）
+        // - 简单(滑块双视初环, 5步)：1滑块 + 双视角(315°+135°) 连续错位回环
+        // - 普通(双视传送回环, 7步)：1滑块 + 90°转桥 + 方塔空间传送门 + 双视角(45°+135°)
+        // - 困难(传送三重天庭, 10步)：双滑块 + 木栅栏门 + 90°转桥 + 空间传送门 + 二层金色开关显形桥 + 左上断阶 + 双视角(315°+135°)
+        var isEasy2 = (diffId === 'easy');
+        var isHard2 = (diffId === 'hard');
+        initView = 2;
+        if (isEasy2) {
+          tip = '推合中庭滑块，连续切换 315° 与 135° 双视角走完方塔回环';
+          sliders = [{ id: 's1', axis: 'x', min: 0, max: 1, init: 0 }];
+          var e2_u0 = illusionTarget(0, 2, 4, 1, 0, 3, 3); // 315° -> (4, 5, 1)
+          var e2_g1 = illusionTarget(3, 6, 5, 0, 1, 1, 2); // 135° -> (1, 8, 8)
+          blocks = [
+            { id: 's',   x: 0, y: 1, z: -2, role: 'start', color: 'cream' },
+            { id: 'st1', x: 0, y: 2, z: -1, stairDir: 'z+', color: 'cream' },
+            { id: 'a0',  x: 0, y: 2, z: 0,  color: 'cream' },
+            { id: 'a1',  x: 0, y: 2, z: 1,  color: 'cream' },
+            { id: 'sl',  x: -1, y: 2, z: 2, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'a2',  x: 0, y: 2, z: 3,  color: 'cream' },
+            { id: 'r0',  x: 0, y: 2, z: 4,  color: 'sage' },
+            { id: 'u0',  x: e2_u0.x, y: e2_u0.y, z: e2_u0.z, color: 'sage' },
+            { id: 'u1',  x: 4, y: 5, z: 2,  color: 'sage' },
+            { id: 'u2',  x: 4, y: 5, z: 3,  color: 'sage' },
+            { id: 'st3', x: 4, y: 6, z: 4,  stairDir: 'z+', color: 'cream' },
+            { id: 'u3',  x: 4, y: 6, z: 5,  color: 'sage' },
+            { id: 'u4',  x: 3, y: 6, z: 5,  color: 'sage' },
+            { id: 'g1',  x: e2_g1.x, y: e2_g1.y, z: e2_g1.z, color: 'cream' },
+            { id: 'st4', x: e2_g1.x, y: e2_g1.y + 1, z: e2_g1.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',   x: e2_g1.x, y: e2_g1.y + 1, z: e2_g1.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else if (isHard2) {
+          tip = '降栅推桥穿传送门踩亮二层金印，再调转桥并切 315°/135° 双视角登顶';
+          sliders = [
+            { id: 's1', axis: 'x', min: 0, max: 1, init: 0 },
+            { id: 's2', axis: 'x', min: -1, max: 0, init: 0 },
+            { id: 'f1', axis: 'y', min: 0, max: 1, init: 0 }
+          ];
+          pivots = [
+            { id: 'pv1', cx: 3, cz: 7, axis: 'y', init: 2 }
+          ];
+          var h2_m1 = illusionTarget(2, 5, 6, 1, 0, 3, 3); // 315° -> (6, 8, 3)
+          var h2_m2 = { x: h2_m1.x, y: h2_m1.y, z: h2_m1.z + 1 }; // (6, 8, 4)
+          var h2_g1 = illusionTarget(h2_m2.x, h2_m2.y, h2_m2.z, 0, 1, 1, 2); // 135° -> (4, 10, 7)
+          blocks = [
+            { id: 's',      x: 0, y: 1, z: -4, role: 'start', color: 'cream' },
+            { id: 'st1',    x: 0, y: 2, z: -3, stairDir: 'z+', color: 'cream' },
+            { id: 'a0',     x: 0, y: 2, z: -2, color: 'cream' },
+            { id: 'a1',     x: 0, y: 2, z: -1, color: 'cream' },
+            { id: 'f_blk',  x: 0, y: 3, z: -1, walkable: false, role: 'slider', sliderId: 'f1', color: 'terra' },
+            { id: 'sl',     x: -1, y: 2, z: 0, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'a2',     x: 0, y: 2, z: 1,  color: 'cream' },
+            { id: 'p1a',    x: -1, y: 2, z: 1, role: 'portal', portalId: 'p1', color: 'cream' },
+            // 穿方塔传送门至二层左翼拱廊 -> 二层滑块 s2 -> 金色压力开关 sw1 + 左上断阶迷惑
+            { id: 'p1b',    x: 6, y: 5, z: 2,  role: 'portal', portalId: 'p1', color: 'cream' },
+            { id: 'u0',     x: 6, y: 5, z: 3,  color: 'sage' },
+            { id: 'sl2',    x: 7, y: 5, z: 4,  role: 'slider', sliderId: 's2', color: 'terra' },
+            { id: 'u1',     x: 6, y: 5, z: 5,  color: 'sage' },
+            { id: 'sw1',    x: 6, y: 5, z: 6,  role: 'switch', switchGroup: 'sanctuarySky', color: 'terra' },
+            { id: 'dc_st',  x: 7, y: 6, z: 6,  stairDir: 'x+', color: 'cream' },
+            { id: 'dc_top', x: 8, y: 6, z: 6,  color: 'cream' },
+            // 踩亮 sw1 显形中庭天桥 h1 -> h2 -> 经 90° 转桥 pv_arm 通向 c_out
+            { id: 'h1',     x: 5, y: 5, z: 6,  hiddenGroup: 'sanctuarySky', color: 'sage' },
+            { id: 'h2',     x: 4, y: 5, z: 6,  hiddenGroup: 'sanctuarySky', color: 'sage' },
+            { id: 'pv_hub', x: 3, y: 5, z: 7,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
+            { id: 'pv_arm', x: 3, y: 5, z: 6,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
+            { id: 'c_out',  x: 2, y: 5, z: 6,  color: 'sage' },
+            // 315° 错位登三层空中天台 m1 -> m2 -> 135° 错位登顶双层金星圣塔
+            { id: 'm1',     x: h2_m1.x, y: h2_m1.y, z: h2_m1.z, color: 'sage' },
+            { id: 'm2',     x: h2_m2.x, y: h2_m2.y, z: h2_m2.z, color: 'cream' },
+            { id: 'g1',     x: h2_g1.x, y: h2_g1.y, z: h2_g1.z, color: 'cream' },
+            { id: 'st4',    x: h2_g1.x, y: h2_g1.y + 1, z: h2_g1.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',      x: h2_g1.x, y: h2_g1.y + 1, z: h2_g1.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else {
+          // 普通模式：滑块 + 中庭 90° 转桥 + 方塔发光传送拱门 + 双视角(45°+135°) 回环
+          tip = '推滑块转中庭转桥，穿方塔传送门并切 45°/135° 双视角登顶';
+          sliders = [{ id: 's1', axis: 'x', min: 0, max: 1, init: 0 }];
+          pivots = [{ id: 'pv1', cx: 2, cz: 3, axis: 'y', init: 2 }];
+          var n2_m1 = illusionTarget(4, 5, 2, 0, 1, 0, 2); // 45° -> (6, 7, 5)
+          var n2_m2 = { x: n2_m1.x - 1, y: n2_m1.y, z: n2_m1.z }; // (5, 7, 5)
+          var n2_g1 = illusionTarget(n2_m2.x, n2_m2.y, n2_m2.z, 0, 1, 1, 2); // 135° -> (3, 9, 8)
+          blocks = [
+            { id: 's',      x: 0, y: 1, z: -2, role: 'start', color: 'cream' },
+            { id: 'st1',    x: 0, y: 2, z: -1, stairDir: 'z+', color: 'cream' },
+            { id: 'a0',     x: 0, y: 2, z: 0,  color: 'cream' },
+            { id: 'a1',     x: 0, y: 2, z: 1,  color: 'cream' },
+            { id: 'sl',     x: -1, y: 2, z: 2, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'a2',     x: 0, y: 2, z: 3,  color: 'cream' },
+            { id: 'r0',     x: 0, y: 2, z: 4,  color: 'sage' },
+            { id: 'r1',     x: 1, y: 2, z: 4,  color: 'sage' },
+            { id: 'pv_hub', x: 2, y: 2, z: 3,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
+            { id: 'pv_arm', x: 2, y: 2, z: 4,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
+            { id: 'r2',     x: 3, y: 2, z: 4,  color: 'sage' },
+            { id: 'b0',     x: 4, y: 2, z: 4,  color: 'cream' },
+            { id: 'st2',    x: 4, y: 3, z: 3,  stairDir: 'z-', color: 'cream' },
+            { id: 'b1',     x: 4, y: 3, z: 2,  color: 'sage' },
+            { id: 'b2',     x: 4, y: 3, z: 1,  color: 'sage' },
+            { id: 'p1a',    x: 4, y: 3, z: 0,  role: 'portal', portalId: 'p1', color: 'cream' },
+            // 穿方塔传送门至上层左后塔 p1b(5,5,2) -> 45° 错位至高台 -> 135° 错位登金星方塔
+            { id: 'p1b',    x: 5, y: 5, z: 2,  role: 'portal', portalId: 'p1', color: 'cream' },
+            { id: 'u1',     x: 4, y: 5, z: 2,  color: 'sage' },
+            { id: 'm1',     x: n2_m1.x, y: n2_m1.y, z: n2_m1.z, color: 'sage' },
+            { id: 'm2',     x: n2_m2.x, y: n2_m2.y, z: n2_m2.z, color: 'cream' },
+            { id: 'g1',     x: n2_g1.x, y: n2_g1.y, z: n2_g1.z, color: 'cream' },
+            { id: 'st4',    x: n2_g1.x, y: n2_g1.y + 1, z: n2_g1.z + 1, stairDir: 'z+', color: 'cream' },
+            { id: 'g',      x: n2_g1.x, y: n2_g1.y + 1, z: n2_g1.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        }
         break;
       }
 

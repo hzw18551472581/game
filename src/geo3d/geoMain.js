@@ -16,14 +16,25 @@
     }
   }
   var geoRen = isCJS ? require('./geoRenderer.js') : root.Geo3D.renderer;
-  var exp = factory(adapter, soundMod, geoEng, geoLvls, geoRen);
+  var geoThree = null;
+  var geoThreeLoadErr = '';
+  if (isCJS) {
+    try { geoThree = require('./geoThreeScene.js'); } catch (eThree) {
+      geoThree = null;
+      geoThreeLoadErr = 'load_threeScene_err:' + (eThree && eThree.message ? eThree.message : eThree);
+      if (typeof console !== 'undefined' && console.warn) console.warn('[Geo3D]', geoThreeLoadErr);
+    }
+  } else {
+    geoThree = (root.Geo3D && root.Geo3D.threeScene) || null;
+  }
+  var exp = factory(adapter, soundMod, geoEng, geoLvls, geoRen, geoThree, geoThreeLoadErr);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exp;
   } else {
     root.Geo3D = root.Geo3D || {};
     root.Geo3D.main = exp;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (adapter, soundMod, geoEng, geoLvls, geoRen) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (adapter, soundMod, geoEng, geoLvls, geoRen, geoThree, geoThreeLoadErr) {
   var GEO_STORAGE_PREFIX = 'geo3d_stars_v3_';
   var LEGACY_V2_KEY = 'geo3d_stars_100_v2';
   var LEGACY_STORAGE_KEY = 'geo3d_cleared_100_v1';
@@ -90,9 +101,66 @@
   function createGeoController(platform, sound, onExitHome) {
     var renderer = new geoRen.GeoRenderer();
     var levelsMod = geoLvls || ((typeof globalThis !== 'undefined' && globalThis.Geo3D && globalThis.Geo3D.levels) || null);
+    // 浏览器快捷预览参数（微信真机无 location.search 自动跳过；?level=N&diff=easy|normal|hard&view=0..3&three=1）
+    var urlParams = { level: 0, diff: '', view: -1, three: false, test: false };
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      var qs = window.location.search;
+      var mLv = /[?&]level=(\d+)/.exec(qs);
+      if (mLv) urlParams.level = parseInt(mLv[1], 10) || 0;
+      var mDf = /[?&]diff=(easy|normal|hard)/.exec(qs);
+      if (mDf) urlParams.diff = mDf[1];
+      var mVw = /[?&]view=([0-3])/.exec(qs);
+      if (mVw) urlParams.view = parseInt(mVw[1], 10);
+      urlParams.three = /[?&](?:three|preview3d)=1(?:&|$)/.test(qs);
+      urlParams.test = /[?&]test=1(?:&|$)/.test(qs);
+    }
+    var threeSurface = (typeof platform.createWebGLSurface === 'function') ? platform.createWebGLSurface() : null;
+    var threeSession = null;
+    var threeInitFailed = false;
+    var threeErrorMsg = geoThreeLoadErr || ((typeof platform.getThreeDiag === 'function') ? platform.getThreeDiag() : '');
+    if (geoThree && typeof geoThree.isSupported === 'function' && geoThree.isSupported() && threeSurface && threeSurface.canvas) {
+      try {
+        threeSession = geoThree.createSession(
+          threeSurface.canvas,
+          platform.createOffscreenCanvas,
+          threeSurface.context,
+          threeSurface.uiCanvas,
+          threeSurface.bgCanvas
+        );
+      } catch (eSes) {
+        threeSession = null;
+        threeErrorMsg = 'createSession_err:' + (eSes && eSes.message ? eSes.message : eSes);
+      }
+      if (!threeSession) {
+        threeInitFailed = true;
+        if (!threeErrorMsg) threeErrorMsg = 'createSession_null';
+        if (typeof console !== 'undefined' && console.warn) console.warn('[Geo3D]', threeErrorMsg);
+      } else {
+        renderer.setThreeBridge({
+          shouldRenderWorld: function (w) {
+            if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
+            // 默认对已确认渲染的第 1、2 关全难度启用 Three.js；带 ?three=1 参数可按需预览后续关卡
+            return w.level.id === 1 || w.level.id === 2 || urlParams.three;
+          },
+          prepareSceneFrame: function (uiCtx, w, st, width, height) {
+            if (threeInitFailed || !threeSession) return false;
+            if (threeSurface.isPrimaryWebGL && threeSurface.bgCtx && threeSurface.uiCanvas) {
+              threeSurface.bgCtx.clearRect(0, 0, width, height);
+              threeSurface.bgCtx.drawImage(threeSurface.uiCanvas, 0, 0, width, height);
+              uiCtx.clearRect(0, 0, width, height);
+              return true;
+            }
+            return false;
+          },
+          hitTestBlock: function (px, py, w) {
+            return threeSession ? threeSession.hitTestBlock(px, py, w) : null;
+          }
+        });
+      }
+    }
     var chapters = (levelsMod && levelsMod.GEO_CHAPTERS) || LIGHT_CHAPTERS;
     var savedDiff = platform.getStorage(DIFF_STORAGE_KEY, 'normal');
-    var diffId = DIFF_MAP[savedDiff] ? savedDiff : 'normal';
+    var diffId = (urlParams.diff && DIFF_MAP[urlParams.diff]) ? urlParams.diff : (DIFF_MAP[savedDiff] ? savedDiff : 'normal');
     var levels = levelsMod
       ? (typeof levelsMod.getLevelsForDifficulty === 'function' ? levelsMod.getLevelsForDifficulty(diffId) : levelsMod.GEO_LEVELS)
       : buildLightLevelsMeta();
@@ -429,11 +497,11 @@
     function getZoomBounds() {
       var s = platform.getSize();
       var bs = renderer.baseScale || 28;
-      // 适配手机屏幕：保证单块最小不低于 15~22px、最大不超过 42~58px，绝不无限缩放
-      var minScale = Math.max(15, Math.min(22, s.width * 0.044));
-      var maxScale = Math.max(42, Math.min(58, s.width * 0.135));
-      var minZ = Math.max(0.70, Math.min(0.92, minScale / bs));
-      var maxZ = Math.max(1.30, Math.min(1.90, maxScale / bs));
+      // 适配手机屏幕：支持顺畅双指缩小看全貌与放大看细节（最高约 2.4x），绝不无限缩放
+      var minScale = Math.max(14, Math.min(20, s.width * 0.042));
+      var maxScale = Math.max(52, Math.min(68, s.width * 0.175));
+      var minZ = Math.max(0.62, Math.min(0.88, minScale / bs));
+      var maxZ = Math.max(1.75, Math.min(2.45, maxScale / bs));
       camView.minZoom = minZ;
       camView.maxZoom = maxZ;
       return { min: minZ, max: maxZ };
@@ -443,10 +511,26 @@
       var s = platform.getSize();
       var extra = Math.max(0, camView.userZoom - 1.0);
       // 任何倍率下双指拖动都可平滑平移，同时严格限制在手机视口安全范围内不拖丢
-      var maxPX = Math.min(s.width * 0.62, s.width * (0.28 + 0.36 * extra));
-      var maxPY = Math.min(s.height * 0.45, s.height * (0.22 + 0.26 * extra));
+      var maxPX = Math.min(s.width * 0.72, s.width * (0.34 + 0.38 * extra));
+      var maxPY = Math.min(s.height * 0.56, s.height * (0.26 + 0.30 * extra));
       camView.targetPanX = Math.max(-maxPX, Math.min(maxPX, camView.targetPanX));
       camView.targetPanY = Math.max(-maxPY, Math.min(maxPY, camView.targetPanY));
+    }
+
+    function startPinch(touches) {
+      var t0 = touches[0], t1 = touches[1];
+      drag.active = false;
+      world._draggingSlider = null;
+      cancelIntro();
+      camView.overview = false;
+      pinch.active = true;
+      pinch.justEnded = false;
+      pinch.startDist = Math.max(20, Math.hypot(t1.x - t0.x, t1.y - t0.y));
+      pinch.startMidX = (t0.x + t1.x) * 0.5;
+      pinch.startMidY = (t0.y + t1.y) * 0.5;
+      pinch.startZoom = camView.userZoom;
+      pinch.startPanX = camView.targetPanX;
+      pinch.startPanY = camView.targetPanY;
     }
 
     function setUserZoom(nextZoom) {
@@ -608,6 +692,9 @@
       titleTap.count = 0;
       var par = getLevelPar(lv);
       world = geoEng.createWorld(lv);
+      if (lv && lv.id === 1 && !lv.isTestLevel && diffId === 'normal' && (!threeSession || threeInitFailed) && threeErrorMsg && threeErrorMsg !== 'ok') {
+        world.level = Object.assign({}, lv, { tip: 'WebGL未启用(' + threeErrorMsg + ')，已回退2D' });
+      }
       world.parMoves = par;
       world.maxMoves = getLevelMaxMoves(par);
       world.earnedStars = 0;
@@ -627,15 +714,17 @@
         stageIntro.timer = 0;
       }
       if (!isTestLv) lastPlayedStageIdx = newStage;
+      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2));
       camView.overview = false;
-      camView.introTimer = renderer.isCorridor ? 1.85 : 1.35;
-      camView.zoom = renderer.isCorridor ? 0.72 : 0.78;
+      // 第 1/2 关使用“完整设计图城堡 -> 轻柔拆散”叙事开场，保持正等轴视角与标准取景不歪斜
+      camView.introTimer = isBespoke3D ? 0 : (renderer.isCorridor ? 1.85 : 1.35);
+      camView.zoom = isBespoke3D ? 1.0 : (renderer.isCorridor ? 0.72 : 0.78);
       camView.userZoom = 1.0;
       camView.panX = 0;
       camView.panY = 0;
       camView.targetPanX = 0;
       camView.targetPanY = 0;
-      camView.pitchOffset = 0.34;
+      camView.pitchOffset = isBespoke3D ? 0 : 0.34;
       camView.focusMix = 0;
       getZoomBounds();
     }
@@ -678,6 +767,11 @@
           stageIntro.active = false;
           stageIntro.timer = 0;
         }
+        return;
+      }
+      pinch.justEnded = false;
+      if (screen === 'play' && pt.touches && pt.touches.length >= 2) {
+        startPinch(pt.touches);
         return;
       }
       var hud = renderer.hitTestHud(pt.x, pt.y);
@@ -836,21 +930,9 @@
       }
 
       if (screen !== 'play') return;
-      // 双指捏合缩放与放大态双指平移（适配手机端双指手势，不触发误点/误旋转）
+      // 双指捏合缩放与双指平移（适配手机端双指手势，不触发误点/误旋转）
       if (pt.touches && pt.touches.length >= 2) {
-        var t0 = pt.touches[0], t1 = pt.touches[1];
-        drag.active = false;
-        world._draggingSlider = null;
-        cancelIntro();
-        camView.overview = false;
-        pinch.active = true;
-        pinch.justEnded = false;
-        pinch.startDist = Math.max(20, Math.hypot(t1.x - t0.x, t1.y - t0.y));
-        pinch.startMidX = (t0.x + t1.x) * 0.5;
-        pinch.startMidY = (t0.y + t1.y) * 0.5;
-        pinch.startZoom = camView.userZoom;
-        pinch.startPanX = camView.targetPanX;
-        pinch.startPanY = camView.targetPanY;
+        startPinch(pt.touches);
         return;
       }
       if (pinch.active) return;
@@ -863,7 +945,19 @@
       if (camView.overview) {
         camView.overview = false;
       }
-      if (world.walkSeg || world.won) return;
+      if (world.walkSeg) return;
+      // 通关后允许在结算卡上方自由拖动旋转，360° 欣赏合拢复原的完整城堡
+      if (world.won) {
+        drag.active = true;
+        drag.mode = 'view';
+        drag.sliderId = null;
+        drag.startX = pt.x;
+        drag.startY = pt.y;
+        drag.startYaw = world.yaw;
+        drag.startPitch = world.pitch;
+        drag.moved = false;
+        return;
+      }
 
       // 若按在橙色 3D 滑块上，开启实拖滑块模式
       var hitB = renderer.hitTestBlock(pt.x, pt.y);
@@ -895,27 +989,41 @@
     }
 
     function onPointerMove(pt) {
-      if (screen === 'play' && pinch.active) {
-        if (pt.touches && pt.touches.length >= 2) {
-          var t0 = pt.touches[0], t1 = pt.touches[1];
-          var dist = Math.max(20, Math.hypot(t1.x - t0.x, t1.y - t0.y));
-          var midX = (t0.x + t1.x) * 0.5;
-          var midY = (t0.y + t1.y) * 0.5;
-          var ratio = dist / pinch.startDist;
-          setUserZoom(pinch.startZoom * ratio);
-          camView.targetPanX = pinch.startPanX + (midX - pinch.startMidX);
-          camView.targetPanY = pinch.startPanY + (midY - pinch.startMidY);
-          clampPan();
-          camView.panX = camView.targetPanX;
-          camView.panY = camView.targetPanY;
+      if (screen === 'play' && pt.touches && pt.touches.length >= 2) {
+        if (!pinch.active) {
+          startPinch(pt.touches);
+          return;
         }
+        var t0 = pt.touches[0], t1 = pt.touches[1];
+        var dist = Math.max(20, Math.hypot(t1.x - t0.x, t1.y - t0.y));
+        var midX = (t0.x + t1.x) * 0.5;
+        var midY = (t0.y + t1.y) * 0.5;
+        var ratio = dist / pinch.startDist;
+        setUserZoom(pinch.startZoom * ratio);
+        camView.targetPanX = pinch.startPanX + (midX - pinch.startMidX);
+        camView.targetPanY = pinch.startPanY + (midY - pinch.startMidY);
+        clampPan();
+        camView.panX = camView.targetPanX;
+        camView.panY = camView.targetPanY;
         return;
       }
-      if (!drag.active || world.walkSeg || world.won) return;
+      if (screen === 'play' && pinch.active) {
+        pinch.active = false;
+        return;
+      }
+      if (!drag.active || world.walkSeg) return;
       var dx = pt.x - drag.startX;
       var dy = pt.y - drag.startY;
       if (Math.hypot(dx, dy) > 13) drag.moved = true;
       if (!drag.moved) return;
+
+      if (world.won) {
+        world.yaw = drag.startYaw + dx * 0.009;
+        world.targetYaw = world.yaw;
+        world.pitch = geoEng.ISO_PITCH;
+        world.targetPitch = geoEng.ISO_PITCH;
+        return;
+      }
 
       if (drag.mode === 'slider' && drag.sliderId) {
         var ax = drag.sliderAxis2D.x;
@@ -966,6 +1074,9 @@
       world._draggingSlider = null;
 
       if (wasDrag) {
+        if (world.won) {
+          return;
+        }
         if (mode === 'slider' && slId) {
           if (geoEng.snapSliderPos(world, slId)) {
             sound.playSwitch();
@@ -1038,6 +1149,7 @@
         }
       }
 
+      if (world.won) return;
       var hitB = renderer.hitTestBlock(pt.x, pt.y);
       if (!hitB) return;
 
@@ -1115,6 +1227,10 @@
           isLevelUnlocked: isLevelUnlocked,
           homeToast: homeToast
         }, now);
+        if (threeSession && threeSurface && threeSurface.isPrimaryWebGL) {
+          threeSurface.resize(s.width, s.height, s.dpr);
+          threeSession.present2DOnly(s.width, s.height, s.dpr);
+        }
         return;
       }
 
@@ -1144,6 +1260,19 @@
           } else {
             world.earnedStars = 0;
           }
+          // 通关时平滑切回设计图展示视角并复位缩放/平移，完整欣赏城堡合拢复原
+          var showcaseView = (world.level && world.level.startView !== undefined) ? world.level.startView : 2;
+          var wantYaw = showcaseView * (Math.PI / 2) + Math.PI / 4;
+          var dYawWin = wantYaw - world.yaw;
+          while (dYawWin > Math.PI) dYawWin -= Math.PI * 2;
+          while (dYawWin < -Math.PI) dYawWin += Math.PI * 2;
+          world.viewIdx = showcaseView;
+          world.targetYaw = world.yaw + dYawWin;
+          world.targetPitch = geoEng.ISO_PITCH;
+          camView.overview = false;
+          camView.userZoom = 1.0;
+          camView.targetPanX = 0;
+          camView.targetPanY = 0;
           sound.playWin();
           platform.vibrateShort('medium');
         }
@@ -1169,7 +1298,8 @@
       var hasUserOffset = camView.userZoom > 1.02 || Math.abs(camView.targetPanX) > 1 || Math.abs(camView.targetPanY) > 1;
       var targetFocus = (!inOverview && renderer.isCorridor && !hasUserOffset) ? 0.36 : 0;
       var targetPX = inOverview ? 0 : camView.targetPanX;
-      var targetPY = inOverview ? 0 : camView.targetPanY;
+      var winShowcaseLift = (world.won && !(world.winModalDelay > 0)) ? -Math.round(s.height * 0.115) : 0;
+      var targetPY = inOverview ? 0 : (camView.targetPanY + winShowcaseLift);
       var camK = Math.min(1, dt * (camView.introTimer > 0 ? 3.2 : 8.5));
       camView.zoom += (targetZoom - camView.zoom) * camK;
       camView.pitchOffset += (targetPitchOff - camView.pitchOffset) * camK;
@@ -1182,12 +1312,13 @@
       var curStageStars = getStageStars(curStageIdx);
       var nextStageLocked = isTestLvFrame ? false : (world.level.id % 10 === 0 && world.level.id < levels.length && !isStageUnlocked(curStageIdx + 1));
 
-      renderer.render(ctx, {
+      var playStateObj = {
         screen: 'play',
         sceneId: sceneId,
         diffObj: DIFF_MAP[diffId],
         width: s.width,
         height: s.height,
+        dpr: s.dpr,
         safeTop: s.safeTop,
         safeBottom: s.safeBottom,
         world: world,
@@ -1203,14 +1334,32 @@
         demo: demo,
         camView: camView,
         tapRipple: tapRipple.t > 0 ? tapRipple : null
-      }, now);
+      };
+      renderer.render(ctx, playStateObj, now);
+      if (threeSession && threeSurface && threeSurface.isPrimaryWebGL) {
+        threeSurface.resize(s.width, s.height, s.dpr);
+        if (renderer.active3DWorld) {
+          threeSession.render(world, playStateObj, s.width, s.height, s.dpr, now);
+        } else {
+          threeSession.present2DOnly(s.width, s.height, s.dpr);
+        }
+      }
     }
 
-    // 启动默认进入全新设计的童话首页；首次新玩家自动弹出 60fps 动图新手引导，同时后台自动静默预载关卡分包
+    // 启动默认进入全新设计的童话首页；支持 URL 快捷直达关卡/难度/视角以加速预览验收
     goHome(Math.floor(getContinueLevelIdx() / 10));
-    var hasTestParam = (typeof window !== 'undefined' && window.location && window.location.search && /[?&]test=1(?:&|$)/.test(window.location.search));
-    if (hasTestParam) {
+    if (urlParams.test) {
       loadTestLevel();
+    } else if (urlParams.level >= 1 && urlParams.level <= levels.length) {
+      loadIdx(urlParams.level - 1, false);
+      cancelIntro();
+      camView.zoom = 1.0;
+      camView.pitchOffset = 0;
+      if (urlParams.view >= 0 && world) {
+        geoEng.setCameraOrthoCode(world, urlParams.view);
+        world.yaw = world.targetYaw;
+        world.pitch = world.targetPitch;
+      }
     } else if (!guideSeen && getTotalStars() === 0) {
       openGuideModal();
     }
@@ -1244,12 +1393,20 @@
     }
 
     var last = 0;
+    var loggedLoopErr = false;
     function loop(now) {
+      platform.requestFrame(loop);
       if (!last) last = now;
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      ctrl.updateAndRender(platform.ctx, dt, now);
-      platform.requestFrame(loop);
+      try {
+        ctrl.updateAndRender(platform.ctx, dt, now);
+      } catch (eLoop) {
+        if (!loggedLoopErr && typeof console !== 'undefined' && console.error) {
+          loggedLoopErr = true;
+          console.error('[Geo3D LoopError]', eLoop);
+        }
+      }
     }
     platform.requestFrame(loop);
   }
