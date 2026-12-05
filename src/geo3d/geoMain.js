@@ -431,18 +431,14 @@
 
     function getLevelPar(lv) {
       if (lv._parMoves) return lv._parMoves;
-      var tmpW = geoEng.createWorld(lv);
-      var res = geoEng.solveFromWorld(tmpW);
-      var par = 4;
-      if (res && res.ok && res.steps) {
-        var cnt = 0;
-        for (var i = 0; i < res.steps.length; i++) {
-          if (res.steps[i].type !== 'cam') cnt++;
-        }
-        par = Math.max(3, cnt);
+      if (lv.parMoves) {
+        lv._parMoves = lv.parMoves;
+        return lv._parMoves;
       }
-      lv._parMoves = par;
-      return par;
+      // 切关时不再同步跑全状态机 BFS 求解器（避免第 3 关困难等大图点击「下一关」卡顿 10+ 秒）
+      var est = Math.max(4, Math.min(20, Math.round((lv.blocks ? lv.blocks.length : 30) / 5)));
+      lv._parMoves = est;
+      return est;
     }
 
     function calcStars(moves, par, maxMoves) {
@@ -592,13 +588,20 @@
       if (world.won) {
         loadIdx(levelIdx);
       }
-      var res = geoEng.solveFromWorld(world);
+      var res = (world.moves === 0 && world.level && world.level._cachedDemoSteps)
+        ? { ok: true, steps: world.level._cachedDemoSteps }
+        : geoEng.solveFromWorld(world);
       if (!res.ok || !res.steps.length) {
         // 若当前已卡死，先重置本关再从头演示
         loadIdx(levelIdx);
-        res = geoEng.solveFromWorld(world);
+        res = (world.level && world.level._cachedDemoSteps)
+          ? { ok: true, steps: world.level._cachedDemoSteps }
+          : geoEng.solveFromWorld(world);
       }
       if (res.ok && res.steps.length) {
+        if (world.moves === 0 && world.level && !world.level._cachedDemoSteps) {
+          world.level._cachedDemoSteps = res.steps;
+        }
         demo.active = true;
         demo.steps = res.steps;
         demo.stepIdx = 0;
@@ -635,6 +638,9 @@
         demo.cooldown -= dt;
         return;
       }
+      // 镜头刚切完时消除浮点残差，确保 commandWalkTo 精准判定正交对齐
+      world.yaw = world.targetYaw;
+      world.pitch = world.targetPitch;
       var act = demo.steps[demo.stepIdx++];
       demo.label = act.label || '';
       if (act.type === 'cam') {
@@ -660,6 +666,9 @@
         var wr = geoEng.commandWalkTo(world, act.targetId);
         if (wr.ok) {
           sound.playRotate(wr.usedIllusion);
+        } else {
+          stopDemo();
+          return;
         }
         demo.cooldown = 0.35;
       }
@@ -714,7 +723,7 @@
         stageIntro.timer = 0;
       }
       if (!isTestLv) lastPlayedStageIdx = newStage;
-      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2));
+      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3));
       camView.overview = false;
       // 第 1/2 关使用“完整设计图城堡 -> 轻柔拆散”叙事开场，保持正等轴视角与标准取景不歪斜
       camView.introTimer = isBespoke3D ? 0 : (renderer.isCorridor ? 1.85 : 1.35);

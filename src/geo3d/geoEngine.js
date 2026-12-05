@@ -1030,12 +1030,32 @@
       }
       if (node.steps.length >= 26) continue;
 
-      // 1. 行走（优先探索到达终点、踏板、传送门、滑块、悬臂、墙面等关键落点）
-      for (var bi = 0; bi < w.blocks.length; bi++) {
-        var nb = w.blocks[bi];
-        if (!nb.visible || !nb.walkable || nb.id === st.p) continue;
-        var path = findPath(w, nb.id);
-        if (!path || path.length <= 1) continue;
+      // 1. 单次 BFS 一次找出从 st.p 可达的全部落点与路径（替代对每个方块重复调用 findPath，提速百倍）
+      var reachQueue = [[st.p]];
+      var reachVisited = {};
+      reachVisited[st.p] = true;
+      var reachPaths = [];
+      var rHead = 0;
+      while (rHead < reachQueue.length) {
+        var rPath = reachQueue[rHead++];
+        var rCurId = rPath[rPath.length - 1];
+        var rCurB = getBlockById(w, rCurId);
+        if (!rCurB) continue;
+        for (var rbi = 0; rbi < w.blocks.length; rbi++) {
+          var rnb = w.blocks[rbi];
+          if (!rnb.visible || !rnb.walkable || reachVisited[rnb.id]) continue;
+          if (checkEdge(w, rCurB, rnb, w.viewIdx)) {
+            var nextRPath = rPath.concat([rnb.id]);
+            reachVisited[rnb.id] = true;
+            reachQueue.push(nextRPath);
+            reachPaths.push({ blk: rnb, path: nextRPath });
+          }
+        }
+      }
+
+      for (var bi = 0; bi < reachPaths.length; bi++) {
+        var nb = reachPaths[bi].blk;
+        var path = reachPaths[bi].path;
 
         var swMap = {};
         for (var si0 = 0; si0 < st.sw.length; si0++) swMap[st.sw[si0]] = true;
