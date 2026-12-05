@@ -93,7 +93,7 @@ function createAntigravityConversation(userText, meta) {
       '',
       '执行要求：',
       '1. 请在当前项目目录直接完成上述指令。',
-      '2. 任务全部完成后，务必运行以下命令把最终结果摘要发回飞书：',
+      '2. 任务全部完成后，务必运行以下命令把最终结果摘要直接发回飞书：',
       '   lark-cli im +messages-send --as bot --chat-id ' + meta.chat_id + ' --text "<执行结果摘要>"'
     ].join('\n');
 
@@ -148,7 +148,7 @@ async function handleEvent(ev, proc) {
   if (!IS_DAEMON) {
     if (handlingOnce) return;
     handlingOnce = true;
-    await sendFeishuText(ev.chat_id, '⏳ 已收到指令，正在当前会话执行：\n' + text);
+    await sendFeishuText(ev.chat_id, '⏳ 已收到指令，正在执行...');
     console.log('FEISHU_COMMAND=' + JSON.stringify({
       chat_id: ev.chat_id,
       message_id: ev.message_id,
@@ -160,7 +160,7 @@ async function handleEvent(ev, proc) {
   }
 
   console.log('[feishu-bridge] 收到指令:', text);
-  await sendFeishuText(ev.chat_id, '⏳ 已收到指令，正在转交 Antigravity 执行：\n' + text);
+  await sendFeishuText(ev.chat_id, '⏳ 已收到指令，正在执行...');
   try {
     var res = await createAntigravityConversation(text, ev);
     var convId = res && res.conversation && res.conversation.id ? res.conversation.id : '';

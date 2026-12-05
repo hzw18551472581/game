@@ -2429,6 +2429,177 @@
       };
     }
 
+    // 第 3 关《彼降此连》专属定制 3D 场景（三档：简单 / 普通 / 困难）
+    // 在完整保留 3D 玩法方块与机关拓扑的基础上，叠加双子天平镂空拱塔、黄铜滑轮金链、水镜池与紫顶角楼群
+    function buildLevel3Variant(world, mode) {
+      var v = buildGenericLevelVariant(world, 'l3_' + mode);
+      var root = v.root;
+      var blocks = (world && world.blocks) || [];
+      var goalBlk = null;
+      var elABlk = null;
+      var elBBlk = null;
+      for (var bi = 0; bi < blocks.length; bi++) {
+        if (blocks[bi].role === 'goal') goalBlk = blocks[bi];
+        else if (blocks[bi].id === 'elA') elABlk = blocks[bi];
+        else if (blocks[bi].id === 'elB') elBBlk = blocks[bi];
+      }
+
+      var decoGrp = new THREE.Group();
+      root.add(decoGrp);
+
+      // 1. 双子天平升降塔井、水镜基池与黄铜导轨
+      var ax = elABlk ? elABlk.baseX : -1, az = elABlk ? elABlk.baseZ : 0;
+      var bx = elBBlk ? elBBlk.baseX : 5,  bz = elBBlk ? elBBlk.baseZ : 1;
+
+      var poolA = createWaterPool(2.2, 2.2);
+      poolA.position.set(ax, -1.42, az);
+      decoGrp.add(poolA);
+
+      var poolB = createWaterPool(2.2, 2.2);
+      poolB.position.set(bx, -1.42, bz);
+      decoGrp.add(poolB);
+
+      function addElevatorShaft(px, pz) {
+        var shaftCol = createHollowColonnade(1, 1.12, 2.0, 0.34, 0.56, 1.12, MAT.cream);
+        shaftCol.position.set(px, -0.42, pz);
+        decoGrp.add(shaftCol);
+        // 四角垂向黄铜导轨（高至顶梁 y = 5.45）
+        var railH = 6.9;
+        [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]].forEach(function (off) {
+          var r = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, railH, 8), MAT.slider);
+          r.position.set(px + off[0], 2.0, pz + off[1]);
+          decoGrp.add(r);
+        });
+        addBox(decoGrp, 1.32, 0.14, 1.32, px, 5.46, pz, MAT.creamTop);
+      }
+      addElevatorShaft(ax, az);
+      addElevatorShaft(bx, bz);
+
+      // 2. 顶部跨塔黄铜天平横梁、双转动滑轮与动态金链
+      var beamY = 5.58;
+      var dxAB = bx - ax, dzAB = bz - az;
+      var lenAB = Math.hypot(dxAB, dzAB);
+      var beam = new THREE.Mesh(new THREE.BoxGeometry(lenAB + 0.8, 0.16, 0.22), MAT.slider);
+      beam.position.set((ax + bx) * 0.5, beamY, (az + bz) * 0.5);
+      beam.rotation.y = -Math.atan2(dzAB, dxAB);
+      beam.castShadow = true;
+      decoGrp.add(beam);
+
+      function makePulleyWheel(px, pz) {
+        var pg = new THREE.Group();
+        pg.position.set(px, beamY - 0.02, pz);
+        pg.rotation.y = -Math.atan2(dzAB, dxAB);
+        var rim = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 22), MAT.gold);
+        pg.add(rim);
+        var sp1 = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.05, 0.05), MAT.sliderTop);
+        var sp2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.68, 0.05), MAT.sliderTop);
+        pg.add(sp1);
+        pg.add(sp2);
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 12), MAT.goldDone);
+        hub.rotation.x = Math.PI / 2;
+        pg.add(hub);
+        decoGrp.add(pg);
+        return pg;
+      }
+      var pulleyA = makePulleyWheel(ax, az);
+      var pulleyB = makePulleyWheel(bx, bz);
+
+      var chainGeo = new THREE.CylinderGeometry(0.032, 0.032, 1, 8);
+      var chainA = new THREE.Mesh(chainGeo, MAT.gold);
+      chainA.position.set(ax, 4.0, az);
+      decoGrp.add(chainA);
+      var chainB = new THREE.Mesh(chainGeo, MAT.gold);
+      chainB.position.set(bx, 4.0, bz);
+      decoGrp.add(chainB);
+
+      // 3. 起点庭院圆塔与花盆灯笼 + 终点钟楼双侧紫顶角楼
+      var startTurret = createRoundTurret(0.46, 1.8, true);
+      startTurret.position.set(-6.15, -0.55, -0.95);
+      decoGrp.add(startTurret);
+      var potS = createBushPot(0.75);
+      potS.position.set(-5.55, 0.50, 0.62);
+      decoGrp.add(potS);
+      var lanS = createLantern();
+      lanS.position.set(-4.35, 0.50, 0.62);
+      decoGrp.add(lanS);
+
+      if (goalBlk) {
+        var gx = goalBlk.baseX, gy = goalBlk.baseY, gz = goalBlk.baseZ;
+        var ct1 = createSquareCornerTower(2.5, true);
+        ct1.position.set(gx - 1.38, gy - 1.15, gz - 0.85);
+        decoGrp.add(ct1);
+        var ct2 = createSquareCornerTower(2.1, false);
+        ct2.position.set(gx + 1.38, gy - 1.35, gz - 0.85);
+        decoGrp.add(ct2);
+      }
+
+      if (mode === 'normal' || mode === 'hard') {
+        var midPool = createWaterPool(2.6, 2.2);
+        midPool.position.set(3.2, -0.75, -2.8);
+        decoGrp.add(midPool);
+        var midTurret = createRoundTurret(0.48, 2.3, true);
+        midTurret.position.set(12.6, 2.6, -0.9);
+        decoGrp.add(midTurret);
+      }
+
+      // 4. 困难档 X 轴水平移门双黄铜导轨与拱形桥墩
+      if (mode === 'hard') {
+        [-0.48, 0.48].forEach(function (rz) {
+          var hRail = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 3.4, 8), MAT.slider);
+          hRail.rotation.z = Math.PI / 2;
+          hRail.position.set(9.0, 5.44, -7.0 + rz);
+          decoGrp.add(hRail);
+        });
+        var pierH = createHollowColonnade(2, 1.45, 2.1, 0.38, 0.65, 0.96, MAT.cream);
+        pierH.position.set(9.0, 3.25, -7.0);
+        decoGrp.add(pierH);
+      }
+
+      // 重新计算自动取景，然后追加底座云海（不影响相机缩放）
+      var af = computeAutoFraming(root);
+      v.center3D = af.center3D;
+      v.frustumCfg = af.frustumCfg;
+
+      if (texCloud) {
+        var cx0 = af.center3D.x, cz0 = af.center3D.z;
+        [
+          [cx0 - 6.5, -2.0, cz0 + 2.2, 4.6, 0.82],
+          [cx0 - 1.5, -2.3, cz0 + 4.4, 5.2, 0.78],
+          [cx0 + 4.8, -1.9, cz0 + 2.8, 4.8, 0.80],
+          [cx0 + 6.8, -1.6, cz0 - 2.6, 4.4, 0.72],
+          [cx0 - 5.2, -1.8, cz0 - 3.6, 4.2, 0.68]
+        ].forEach(function (cp) {
+          var csp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCloud, transparent: true, opacity: cp[4], depthWrite: false }));
+          csp.position.set(cp[0], cp[1], cp[2]);
+          csp.scale.set(cp[3], cp[3] * 0.54, 1);
+          root.add(csp);
+        });
+      }
+
+      var baseSync = v.sync;
+      v.sync = function (w, tSec, blockById) {
+        baseSync(w, tSec, blockById);
+        var bA = blockById['elA'];
+        var bB = blockById['elB'];
+        if (bA) {
+          var topA = bA.vy + 0.50;
+          var lenA = Math.max(0.2, beamY - topA);
+          chainA.position.y = topA + lenA * 0.5;
+          chainA.scale.y = lenA;
+          pulleyA.rotation.z = -(bA.vy - 1.0) * 1.4;
+        }
+        if (bB) {
+          var topB = bB.vy + 0.50;
+          var lenB = Math.max(0.2, beamY - topB);
+          chainB.position.y = topB + lenB * 0.5;
+          chainB.scale.y = lenB;
+          pulleyB.rotation.z = -(bB.vy - 3.0) * 1.4;
+        }
+      };
+
+      return v;
+    }
+
     var variants = {};
     var genericOrder = [];
     var activeVariant = null;
@@ -2449,7 +2620,7 @@
         || 'normal';
       if (mode !== 'easy' && mode !== 'hard') mode = 'normal';
       var lvId = (world && world.level && !world.level.isTestLevel && world.level.id) || 0;
-      var isBespoke = (lvId === 1 || lvId === 2);
+      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3);
       var key = isBespoke ? ('l' + lvId + '_' + mode) : ('g_' + lvId + '_' + mode);
 
       if (!variants[key]) {
@@ -2457,6 +2628,8 @@
           variants[key] = buildLevel1Variant(mode);
         } else if (lvId === 2) {
           variants[key] = buildLevel2Variant(mode);
+        } else if (lvId === 3) {
+          variants[key] = buildLevel3Variant(world, mode);
         } else {
           variants[key] = buildGenericLevelVariant(world, key);
           genericOrder.push(key);

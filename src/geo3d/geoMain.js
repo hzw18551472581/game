@@ -139,8 +139,8 @@
         renderer.setThreeBridge({
           shouldRenderWorld: function (w) {
             if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
-            // 默认对已确认渲染的第 1、2 关全难度启用 Three.js；带 ?three=1 参数可按需预览后续关卡
-            return w.level.id === 1 || w.level.id === 2 || urlParams.three;
+            // 默认对已确认渲染的第 1、2、3 关全难度启用 Three.js；带 ?three=1 参数可按需预览后续关卡
+            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || urlParams.three;
           },
           prepareSceneFrame: function (uiCtx, w, st, width, height) {
             if (threeInitFailed || !threeSession) return false;
