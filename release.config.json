@@ -3,6 +3,7 @@
   "privateKeyPath": "private.wx3adead8d634a2485.key",
   "experienceVersion": "1.0.0.13",
   "commitBeforeRelease": true,
+  "pushBeforeRelease": true,
   "rules": {
     "iterate": "第 4 位版本号 +1（如 1.0.0.12 -> 1.0.0.13）",
     "release": "第 3 位版本号 +1，第 4 位归 0 或按需重置（如 1.0.0.12 -> 1.0.1.0，或请确认）"
