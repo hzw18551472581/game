@@ -887,7 +887,7 @@
         world.playerWalkPhase = (world.playerWalkPhase || 0) + dt * 13.0;
       }
       if (world.playerJumpT > 0) {
-        var jSpeed = world.won ? 1.45 : 2.1;
+        var jSpeed = world.won ? 1.40 : ((world.playerJumpPeak || 18) > 10 ? 1.65 : 2.50);
         world.playerJumpT = Math.max(0, world.playerJumpT - dt * jSpeed);
       }
       if (world.celebrateTimer > 0) {
@@ -901,7 +901,7 @@
       }
     } else {
       if (world.playerJumpT > 0) {
-        var jSpeed2 = world.won ? 1.45 : 2.1;
+        var jSpeed2 = world.won ? 1.40 : ((world.playerJumpPeak || 18) > 10 ? 1.65 : 2.50);
         world.playerJumpT = Math.max(0, world.playerJumpT - dt * jSpeed2);
       }
       if (world.celebrateTimer > 0) {

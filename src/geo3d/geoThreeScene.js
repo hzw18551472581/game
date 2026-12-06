@@ -1053,40 +1053,40 @@
 
       // 1. 可摆动圆润小棕靴（左右独立髋关节枢轴，跑动时自然交替迈步！）
       var legPivots = [];
-      [-0.082, 0.082].forEach(function (bx) {
+      [-0.084, 0.084].forEach(function (bx) {
         var legPivot = new THREE.Group();
-        legPivot.position.set(bx, 0.16, 0);
-        var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 0.14, 12), bootMat);
-        leg.position.set(0, -0.075, 0); leg.castShadow = true; legPivot.add(leg);
-        var foot = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 10), bootMat);
-        foot.scale.set(0.95, 0.72, 1.32);
-        foot.position.set(0, -0.116, 0.032); foot.castShadow = true; legPivot.add(foot);
+        legPivot.position.set(bx, 0.18, 0);
+        var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.054, 0.138, 12), bootMat);
+        leg.position.set(0, -0.072, 0); leg.castShadow = true; legPivot.add(leg);
+        var foot = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), bootMat);
+        foot.scale.set(0.96, 0.72, 1.38);
+        foot.position.set(0, -0.122, 0.036); foot.castShadow = true; legPivot.add(foot);
         bodyGrp.add(legPivot);
         legPivots.push(legPivot);
       });
 
-      // 2. 钟形 A 字软白斗篷（LatheGeometry 平滑圆润下摆）
+      // 2. 钟形 A 字软白斗篷（略微收高下摆以清晰露出小靴迈步动作）
       var robePts = [
-        new THREE.Vector2(0.01, 0.13),
-        new THREE.Vector2(0.22, 0.12),
-        new THREE.Vector2(0.265, 0.155),
-        new THREE.Vector2(0.245, 0.23),
-        new THREE.Vector2(0.195, 0.34),
-        new THREE.Vector2(0.145, 0.45),
-        new THREE.Vector2(0.125, 0.49)
+        new THREE.Vector2(0.01, 0.16),
+        new THREE.Vector2(0.21, 0.148),
+        new THREE.Vector2(0.262, 0.18),
+        new THREE.Vector2(0.240, 0.25),
+        new THREE.Vector2(0.192, 0.35),
+        new THREE.Vector2(0.144, 0.455),
+        new THREE.Vector2(0.125, 0.495)
       ];
       var robe = new THREE.Mesh(new THREE.LatheGeometry(robePts, 24), robeMat);
       robe.castShadow = true; robe.receiveShadow = true;
       bodyGrp.add(robe);
 
-      // 3. 左右独立肩关节宽袖 + 小肉手（跑动时前后自然反向摆臂，跳跃欢呼时高举）
+      // 3. 左右独立肩关节宽袖 + 小肉手（外展微调，跑动前后摆臂不穿模，跳跃欢呼高举）
       var armPivots = [];
       [-1, 1].forEach(function (side) {
         var sleeveGrp = new THREE.Group();
-        sleeveGrp.position.set(side * 0.13, 0.40, 0.02);
-        sleeveGrp.rotation.z = side * 0.56;
+        sleeveGrp.position.set(side * 0.146, 0.405, 0.02);
+        sleeveGrp.rotation.z = side * 0.62;
         sleeveGrp.rotation.x = 0.14;
-        var slv = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.088, 0.22, 14), robeMat);
+        var slv = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.086, 0.22, 14), robeMat);
         slv.position.y = -0.10; slv.castShadow = true; sleeveGrp.add(slv);
         var hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), skinMat);
         hand.position.y = -0.21; hand.castShadow = true; sleeveGrp.add(hand);
@@ -1094,24 +1094,104 @@
         armPivots.push(sleeveGrp);
       });
 
-      // 4. 圆润 Q 版头部 + 栗色短发 + 灵动黑眼与红扑扑脸颊
-      var head = new THREE.Mesh(new THREE.SphereGeometry(0.195, 20, 18), skinMat);
-      head.position.y = 0.57; head.castShadow = true; head.receiveShadow = true; bodyGrp.add(head);
+      // 4. 独立颈部铰接头部（支持歪头张望、跑动抬头前视、眨眼/高光/笑眼与表情嘴型！）
+      var headGrp = new THREE.Group();
+      headGrp.position.set(0, 0.47, 0);
+      bodyGrp.add(headGrp);
+
+      var head = new THREE.Mesh(new THREE.SphereGeometry(0.195, 22, 18), skinMat);
+      head.position.y = 0.10; head.castShadow = true; head.receiveShadow = true; headGrp.add(head);
+      var hairMat = new THREE.MeshStandardMaterial({ color: srgbCol(0x4b2c1f), roughness: 0.85 });
       var hair = new THREE.Mesh(
         new THREE.SphereGeometry(0.205, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
-        new THREE.MeshStandardMaterial({ color: srgbCol(0x4b2c1f), roughness: 0.85 })
+        hairMat
       );
-      hair.position.set(0, 0.59, -0.02); bodyGrp.add(hair);
-      var eyeMat = new THREE.MeshBasicMaterial({ color: 0x261a18 });
-      var blushMat = new THREE.MeshBasicMaterial({ color: 0xf48c8c, transparent: true, opacity: 0.55 });
-      [-0.068, 0.068].forEach(function (ex) {
-        var eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), eyeMat);
-        eye.position.set(ex, 0.55, 0.182); bodyGrp.add(eye);
-        var blush = new THREE.Mesh(new THREE.CircleGeometry(0.028, 10), blushMat);
-        blush.position.set(ex * 1.48, 0.515, 0.172);
-        blush.rotation.y = ex > 0 ? 0.35 : -0.35;
-        bodyGrp.add(blush);
+      hair.position.set(0, 0.12, -0.02); headGrp.add(hair);
+      [-1, 1].forEach(function (side) {
+        var curl = new THREE.Mesh(new THREE.SphereGeometry(0.050, 10, 8), hairMat);
+        curl.scale.set(0.85, 1.15, 0.90);
+        curl.position.set(side * 0.155, 0.11, 0.088);
+        headGrp.add(curl);
       });
+
+      var eyeDarkMat = new THREE.MeshBasicMaterial({ color: 0x241715 });
+      var eyeShineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      var browMat = new THREE.MeshBasicMaterial({ color: 0x4b2c1f });
+      var blushMats = [];
+      var eyeRigs = [];
+      [-1, 1].forEach(function (side) {
+        var ex = side * 0.068;
+        var eSocket = new THREE.Group();
+        eSocket.position.set(ex, 0.090, 0.178);
+        headGrp.add(eSocket);
+
+        // 平时灵动圆眼 + 双高光点（缩放 y 轴实现自然眨眼）
+        var openEye = new THREE.Group();
+        var iris = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), eyeDarkMat);
+        iris.scale.set(0.95, 1.24, 0.65);
+        openEye.add(iris);
+        var shineBig = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 8, 8), eyeShineMat);
+        shineBig.position.set(-0.008, 0.012, 0.019);
+        openEye.add(shineBig);
+        var shineSmall = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), eyeShineMat);
+        shineSmall.position.set(0.009, -0.008, 0.018);
+        openEye.add(shineSmall);
+        eSocket.add(openEye);
+
+        // 开心/跳跃月牙笑眼 (^ ^)
+        var happyEye = new THREE.Mesh(
+          new THREE.TorusGeometry(0.026, 0.0082, 8, 16, Math.PI * 0.90),
+          eyeDarkMat
+        );
+        happyEye.rotation.z = Math.PI * 0.05;
+        happyEye.position.set(0, -0.005, 0.012);
+        happyEye.visible = false;
+        eSocket.add(happyEye);
+
+        // 柔和表情小眉
+        var brow = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.010, 0.014), browMat);
+        brow.position.set(ex, 0.142, 0.170);
+        headGrp.add(brow);
+
+        // 粉嫩放大腮红（随心情亮红）
+        var blushMat = new THREE.MeshBasicMaterial({ color: 0xff8592, transparent: true, opacity: 0.56 });
+        var blush = new THREE.Mesh(new THREE.CircleGeometry(0.036, 12), blushMat);
+        blush.position.set(side * 0.110, 0.054, 0.166);
+        blush.rotation.y = side > 0 ? 0.38 : -0.38;
+        headGrp.add(blush);
+        blushMats.push(blushMat);
+
+        eyeRigs.push({ side: side, socket: eSocket, open: openEye, happy: happyEye, brow: brow });
+      });
+
+      // 可爱小嘴（待机微笑弧线 / 跳跃欢呼元气张口笑脸）
+      var mouthGrp = new THREE.Group();
+      mouthGrp.position.set(0, 0.034, 0.184);
+      headGrp.add(mouthGrp);
+      var mouthSmile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.024, 0.0072, 8, 14, Math.PI * 0.80),
+        new THREE.MeshBasicMaterial({ color: 0xa4463f })
+      );
+      mouthSmile.rotation.z = Math.PI * 1.10;
+      mouthSmile.position.y = 0.008;
+      mouthGrp.add(mouthSmile);
+
+      var mouthOpen = new THREE.Group();
+      var mouthCav = new THREE.Mesh(
+        new THREE.SphereGeometry(0.025, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0x862b35 })
+      );
+      mouthCav.scale.set(1.18, 0.96, 0.55);
+      mouthOpen.add(mouthCav);
+      var tongue = new THREE.Mesh(
+        new THREE.SphereGeometry(0.015, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf78c9c })
+      );
+      tongue.position.set(0, -0.009, 0.008);
+      tongue.scale.set(1.05, 0.65, 0.6);
+      mouthOpen.add(tongue);
+      mouthOpen.visible = false;
+      mouthGrp.add(mouthOpen);
 
       // 5. 厚实红色毛绒围脖 + 四段柔性铰接飘逸红围巾（待机自然垂落微漾，跑动与转向时向身后顺风翻卷起波！）
       var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.056, 12, 24), scarfMat);
@@ -1164,11 +1244,11 @@
       }
       var tailTipPivot = scarfSegs[1];
 
-      // 6. 软萌弯曲宽檐蓝巫师帽（弧面圆润帽檐 + 饱满金黄帽带 + 弯垂尖顶 + 圆滚滚黄绒球！）
+      // 6. 软萌弯曲宽檐蓝巫师帽（挂载在 headGrp 上，略向后扬 0.17rad 让脸部与眼神在俯视角更清晰！）
       var hatGrp = new THREE.Group();
-      hatGrp.position.set(0, 0.68, -0.01);
-      hatGrp.rotation.x = -0.10;
-      bodyGrp.add(hatGrp);
+      hatGrp.position.set(0, 0.212, -0.01);
+      hatGrp.rotation.x = -0.17;
+      headGrp.add(hatGrp);
 
       var brimPts = [
         new THREE.Vector2(0.12, 0.02),
@@ -1209,6 +1289,12 @@
       hatGrp.add(pom);
 
       root.userData.bodyGrp = bodyGrp;
+      root.userData.headGrp = headGrp;
+      root.userData.robeMesh = robe;
+      root.userData.eyeRigs = eyeRigs;
+      root.userData.blushMats = blushMats;
+      root.userData.mouthSmile = mouthSmile;
+      root.userData.mouthOpen = mouthOpen;
       root.userData.tail = tailPivot;
       root.userData.tailTip = tailTipPivot;
       root.userData.scarfSegs = scarfSegs;
@@ -3160,7 +3246,7 @@
       camera.updateProjectionMatrix();
     }
 
-    // 小巫师连续跑动与惯性动画状态（消除格间顿挫、生硬瞬转与僵直滑动）
+    // 小巫师连续跑动、三段式弹跳物理与灵动表情动画状态
     var wizAnim = {
       lastT: null,
       runBlend: 0,
@@ -3169,7 +3255,19 @@
       hasYaw: false,
       turnLag: 0,
       windPhase: 0,
-      lastVariant: null
+      lastVariant: null,
+      blinkTimer: 2.2,
+      blinkVal: 0,
+      doubleBlinkPend: false,
+      idleLookTimer: 1.8,
+      idleLookYaw: 0,
+      idleTargetYaw: 0,
+      idleLookTilt: 0,
+      idleTargetTilt: 0,
+      prevJumpT: 0,
+      landBounce: 0,
+      joyTimer: 0,
+      spinY: 0
     };
 
     function syncWorldToMeshes(world, state, time) {
@@ -3180,6 +3278,7 @@
         wizAnim.runBlend = 0;
         wizAnim.hasYaw = false;
         wizAnim.yaw = 0;
+        wizAnim.spinY = 0;
       }
       var dt = wizAnim.lastT !== null ? Math.max(0.001, Math.min(0.05, tSec - wizAnim.lastT)) : 0.016;
       wizAnim.lastT = tSec;
@@ -3190,7 +3289,7 @@
       }
       v.sync(world, tSec, blockById);
 
-      // 小巫师丝滑连续跑动、平滑转向、四肢摆动与弹性二次运动同步
+      // 小巫师丝滑连续跑动、平滑转向、弹性跳跃与微表情同步
       var p = world.playerPos || { x: 0, y: 1.5, z: -3 };
       var seg = world.walkSeg || null;
       var isPortal = Boolean(seg && seg.isPortal);
@@ -3229,30 +3328,74 @@
       }
       wizAnim.turnLag *= Math.max(0, 1 - dt * 6.0);
 
-      // 跑动权重平滑过渡（启停柔和渐入渐出，绝不生硬跳变）
+      // 跑动权重平滑过渡
       var targetBlend = isRunning ? 1 : 0;
-      wizAnim.runBlend += (targetBlend - wizAnim.runBlend) * Math.min(1, dt * (isRunning ? 14.0 : 10.5));
+      wizAnim.runBlend += (targetBlend - wizAnim.runBlend) * Math.min(1, dt * (isRunning ? 15.0 : 11.0));
       var rb = wizAnim.runBlend;
 
       if (isRunning) {
-        wizAnim.phase += dt * (isClimbing ? 16.0 : 14.2);
+        wizAnim.phase += dt * (isClimbing ? 16.5 : 14.6);
       } else if (rb > 0.01) {
         wizAnim.phase += dt * 7.5 * rb;
       }
 
       var stride = Math.sin(wizAnim.phase);
-      var strideBounce = Math.abs(Math.sin(wizAnim.phase));
-      var runHop = strideBounce * (isClimbing ? 0.105 : 0.082) * rb;
+      var stepPulse = 0.5 - 0.5 * Math.cos(wizAnim.phase * 2); // 双拍落地最低、推蹬最高
+      var stairHop = (isClimbing && seg) ? Math.sin(Math.max(0, Math.min(1, seg.t || 0)) * Math.PI) * 0.065 : 0;
+      var runHop = (stepPulse * (isClimbing ? 0.125 : 0.095) + stairHop) * rb;
 
-      // 落步轻弹 / 踩开关 / 胜利欢呼跳（按峰值等比缩放，普通停步轻柔自然）
+      // 三段式跳跃曲线：起跳微蹲蓄力 -> 抛物线伸展踢腿欢呼 -> 落地缓冲弹性回弹
+      var curJumpT = world.playerJumpT || 0;
+      var jumpPeak = world.playerJumpPeak || 14;
+      if (wizAnim.prevJumpT > 0 && curJumpT <= 0.001) {
+        wizAnim.landBounce = Math.min(1.0, jumpPeak / 22);
+        if (jumpPeak > 10) wizAnim.joyTimer = 0.42;
+      }
+      wizAnim.prevJumpT = curJumpT;
+      if (wizAnim.landBounce > 0) wizAnim.landBounce = Math.max(0, wizAnim.landBounce - dt * 4.4);
+      if (wizAnim.joyTimer > 0) wizAnim.joyTimer = Math.max(0, wizAnim.joyTimer - dt);
+
       var manualJump = 0;
       var jumpAir = 0;
-      if (world.playerJumpT > 0) {
-        var jSin = Math.sin(world.playerJumpT * Math.PI);
-        var peakRatio = Math.max(0.18, Math.min(1.0, (world.playerJumpPeak || 14) / 36));
-        manualJump = jSin * 0.44 * peakRatio;
-        jumpAir = jSin * peakRatio;
+      var jumpSquash = 0;
+      var jumpTuck = 0;
+      var jumpAntic = 0;
+      if (curJumpT > 0) {
+        var pJ = Math.max(0, Math.min(1, 1 - curJumpT));
+        var peakRatio = Math.max(0.18, Math.min(1.0, jumpPeak / 36));
+        if (peakRatio > 0.30) {
+          if (pJ < 0.14) {
+            var antU = Math.sin((pJ / 0.14) * Math.PI);
+            jumpAntic = antU;
+            jumpSquash = -0.18 * antU;
+          } else if (pJ <= 0.86) {
+            var airU = (pJ - 0.14) / 0.72;
+            var parabola = 4 * airU * (1 - airU);
+            manualJump = parabola * 0.56 * peakRatio;
+            jumpAir = parabola * peakRatio;
+            jumpSquash = (1 - airU) * 0.15 * peakRatio * (airU < 0.65 ? 1 : -0.35);
+            jumpTuck = Math.sin(airU * Math.PI);
+          } else {
+            var landU = (pJ - 0.86) / 0.14;
+            jumpSquash = -0.17 * Math.sin(landU * Math.PI * 0.85) * Math.min(1, peakRatio * 1.3);
+          }
+        } else {
+          var settleSin = Math.sin(pJ * Math.PI);
+          manualJump = settleSin * 0.14 * peakRatio;
+          jumpAir = settleSin * peakRatio * 0.5;
+          jumpSquash = -Math.sin(Math.min(1, pJ * 1.4) * Math.PI) * 0.06;
+        }
       }
+
+      if (world.won) {
+        wizAnim.spinY += dt * 4.2;
+      } else if (Math.abs(wizAnim.spinY) > 0.01) {
+        wizAnim.spinY *= Math.max(0, 1 - dt * 10);
+      }
+
+      var landSquashWave = wizAnim.landBounce > 0
+        ? -Math.sin(wizAnim.landBounce * Math.PI * 1.35) * 0.13 * wizAnim.landBounce
+        : 0;
 
       // 传送门旋涡缩放与旋转跃迁特效
       var portalScale = 1.0;
@@ -3272,61 +3415,158 @@
 
       var wOff = (v && v.wizardOffset) || { x: 0, y: 0, z: 0 };
       wizard.position.set(p.x + wOff.x, p.y + wOff.y + Math.max(runHop, manualJump) + portalLift, p.z + wOff.z);
-      wizard.rotation.y = wizAnim.yaw;
+      wizard.rotation.y = wizAnim.yaw + (world.won ? wizAnim.spinY : 0);
 
       var bodyGrp = wizard.userData.bodyGrp;
+      var headGrp = wizard.userData.headGrp;
+      var robeMesh = wizard.userData.robeMesh;
       var baseScale = 1.16 * portalScale;
       var idleBreath = Math.sin(tSec * 2.5) * (1 - rb);
 
-      // 柔韧卡通挤压拉伸（跑动步频 + 起跳伸展 + 待机呼吸）
-      var syMul = 1 + (strideBounce - 0.42) * 0.11 * rb + jumpAir * 0.14 + idleBreath * 0.018;
-      var sxzMul = 1 / Math.sqrt(Math.max(0.80, syMul));
+      // 卡通体积守恒挤压拉伸（跑动步频 + 起跳蓄力/伸展 + 落地弹性回弹 + 待机呼吸）
+      var syMul = Math.max(0.76, Math.min(1.24,
+        1 + (stepPulse - 0.45) * 0.11 * rb + jumpSquash + landSquashWave + idleBreath * 0.020
+      ));
+      var sxzMul = 1 / Math.sqrt(Math.max(0.75, syMul));
       bodyGrp.scale.set(baseScale * sxzMul, baseScale * syMul, baseScale * sxzMul);
-      bodyGrp.position.y = idleBreath * 0.022;
+      bodyGrp.position.y = idleBreath * 0.022 + Math.min(0, jumpSquash) * 0.06;
 
-      // 跑动前倾 + 俏皮左右摇摆（爬楼梯时略微加大前倾）
-      var leanPitch = (0.16 + (climbDir > 0 ? 0.10 : (climbDir < 0 ? -0.06 : 0))) * rb;
-      bodyGrp.rotation.x = leanPitch + Math.sin(wizAnim.phase * 2) * 0.035 * rb - jumpAir * 0.12;
-      bodyGrp.rotation.z = stride * 0.105 * rb;
+      // 跑动自然前倾、扭腰对抗、俏皮左右重心晃动
+      var leanPitch = (0.15 + (climbDir > 0 ? 0.11 : (climbDir < 0 ? -0.05 : 0))) * rb;
+      bodyGrp.rotation.x = leanPitch + Math.sin(wizAnim.phase * 2) * 0.032 * rb - jumpAir * 0.11 + jumpAntic * 0.14;
+      bodyGrp.rotation.y = stride * 0.14 * rb;
+      bodyGrp.rotation.z = stride * 0.095 * rb;
 
-      // 左右小棕靴交替轻快迈步
+      // 斗篷随迈步与跳跃轻微迎风伞状微张
+      if (robeMesh) {
+        robeMesh.rotation.z = -stride * 0.075 * rb;
+        robeMesh.rotation.x = -0.045 * rb - jumpAir * 0.06;
+        var flareXZ = 1 + rb * 0.035 + jumpAir * 0.07;
+        robeMesh.scale.set(flareXZ, 1, flareXZ);
+      }
+
+      // 左右小棕靴交替轻快迈步（前脚高抬迈步、后脚蹬地，跳跃时空中欢快收腿踢踏）
       if (wizard.userData.leftLeg && wizard.userData.rightLeg) {
-        var legAmp = (isClimbing ? 0.88 : 0.76) * rb;
-        wizard.userData.leftLeg.rotation.x = stride * legAmp;
-        wizard.userData.rightLeg.rotation.x = -stride * legAmp;
-        wizard.userData.leftLeg.position.y = 0.16 + Math.max(0, stride) * 0.035 * rb;
-        wizard.userData.rightLeg.position.y = 0.16 + Math.max(0, -stride) * 0.035 * rb;
+        var legAmp = (isClimbing ? 0.96 : 0.84) * rb;
+        var airKickL = jumpAir * 0.46 - jumpAntic * 0.35 + Math.sin(tSec * 14) * 0.22 * jumpTuck;
+        var airKickR = -jumpAir * 0.34 - jumpAntic * 0.35 - Math.sin(tSec * 14) * 0.22 * jumpTuck;
+        wizard.userData.leftLeg.rotation.x = stride * legAmp + airKickL;
+        wizard.userData.rightLeg.rotation.x = -stride * legAmp + airKickR;
+        wizard.userData.leftLeg.position.y = 0.18 + Math.max(0, stride) * 0.058 * rb + Math.max(0, -stride) * 0.015 * rb + jumpTuck * 0.028;
+        wizard.userData.rightLeg.position.y = 0.18 + Math.max(0, -stride) * 0.058 * rb + Math.max(0, stride) * 0.015 * rb + jumpTuck * 0.028;
       }
 
-      // 左右宽袖小手反向自然摆臂（跳跃/胜利时欢快扬起！）
+      // 左右宽袖小手反向元气摆臂（蓄力后摆 -> 腾空欢呼高举 -> 跑动前摆略外展）
       if (wizard.userData.leftArm && wizard.userData.rightArm) {
-        var armAmp = 0.60 * rb;
-        var cheerRaise = (world.won ? 0.85 : 0) + jumpAir * 0.72;
-        wizard.userData.leftArm.rotation.x = 0.14 - stride * armAmp;
-        wizard.userData.rightArm.rotation.x = 0.14 + stride * armAmp;
-        wizard.userData.leftArm.rotation.z = -0.56 - 0.12 * rb - cheerRaise * 1.15;
-        wizard.userData.rightArm.rotation.z = 0.56 + 0.12 * rb + cheerRaise * 1.15;
+        var armAmp = 0.88 * rb;
+        var cheerRaise = (world.won ? 0.90 : 0) + jumpAir * 0.92 + wizAnim.landBounce * 0.28;
+        wizard.userData.leftArm.rotation.x = 0.14 - stride * armAmp - jumpAntic * 0.55 - cheerRaise * 0.18;
+        wizard.userData.rightArm.rotation.x = 0.14 + stride * armAmp - jumpAntic * 0.55 - cheerRaise * 0.18;
+        wizard.userData.leftArm.rotation.z = -0.62 - 0.14 * rb - cheerRaise * 1.18 - Math.abs(stride) * 0.10 * rb;
+        wizard.userData.rightArm.rotation.z = 0.62 + 0.14 * rb + cheerRaise * 1.18 + Math.abs(stride) * 0.10 * rb;
       }
 
-      // 巫师弯帽延迟弹跳（二次惯性）
+      // 独立头部：待机俏皮张望歪头 + 跑动微微抬头保持面向前路，让面部表情时刻清晰可爱
+      if (!isRunning && curJumpT <= 0 && !world.won) {
+        wizAnim.idleLookTimer -= dt;
+        if (wizAnim.idleLookTimer <= 0) {
+          wizAnim.idleLookTimer = 2.4 + Math.random() * 2.2;
+          var rDir = Math.random();
+          if (rDir < 0.34) {
+            wizAnim.idleTargetYaw = 0.26; wizAnim.idleTargetTilt = 0.085;
+          } else if (rDir < 0.68) {
+            wizAnim.idleTargetYaw = -0.26; wizAnim.idleTargetTilt = -0.085;
+          } else {
+            wizAnim.idleTargetYaw = 0; wizAnim.idleTargetTilt = 0;
+          }
+        }
+      } else {
+        wizAnim.idleTargetYaw = 0;
+        wizAnim.idleTargetTilt = 0;
+      }
+      wizAnim.idleLookYaw += (wizAnim.idleTargetYaw - wizAnim.idleLookYaw) * Math.min(1, dt * 4.2);
+      wizAnim.idleLookTilt += (wizAnim.idleTargetTilt - wizAnim.idleLookTilt) * Math.min(1, dt * 4.2);
+
+      if (headGrp) {
+        headGrp.rotation.y = wizAnim.idleLookYaw * (1 - rb) - stride * 0.11 * rb;
+        headGrp.rotation.x = -0.10 * rb - jumpAir * 0.09 + jumpAntic * 0.08 + wizAnim.landBounce * 0.10;
+        headGrp.rotation.z = wizAnim.idleLookTilt * (1 - rb) - stride * 0.045 * rb;
+      }
+
+      // 巫师弯帽延迟弹跳（随落地回弹与迈步惯性晃动）
       if (wizard.userData.hatGrp) {
         var lagBounce = Math.abs(Math.sin(wizAnim.phase - 0.55));
-        wizard.userData.hatGrp.position.y = 0.68 + lagBounce * 0.026 * rb + jumpAir * 0.03;
-        wizard.userData.hatGrp.rotation.x = -0.10 - 0.09 * rb + Math.sin(wizAnim.phase * 2 - 0.7) * 0.055 * rb;
-        wizard.userData.hatGrp.rotation.z = -Math.sin(wizAnim.phase - 0.45) * 0.085 * rb;
+        wizard.userData.hatGrp.position.y = 0.212 + lagBounce * 0.026 * rb + jumpAir * 0.036 - wizAnim.landBounce * 0.026;
+        wizard.userData.hatGrp.rotation.x = -0.17 - 0.08 * rb + Math.sin(wizAnim.phase * 2 - 0.7) * 0.055 * rb + wizAnim.landBounce * 0.12;
+        wizard.userData.hatGrp.rotation.z = -Math.sin(wizAnim.phase - 0.45) * 0.085 * rb + wizAnim.idleLookTilt * 0.35;
+      }
+
+      // 灵动微表情系统：自然眨眼 / 开心笑眼(^ ^) / 专注跑动小眉 / 元气微笑与欢呼张口
+      wizAnim.blinkTimer -= dt;
+      if (wizAnim.blinkTimer <= 0) {
+        if (wizAnim.doubleBlinkPend) {
+          wizAnim.doubleBlinkPend = false;
+          wizAnim.blinkTimer = 0.22;
+        } else {
+          wizAnim.doubleBlinkPend = Math.random() < 0.25;
+          wizAnim.blinkTimer = wizAnim.doubleBlinkPend ? 0.20 : (2.6 + Math.random() * 2.0);
+        }
+        wizAnim.blinkVal = 1.0;
+      }
+      if (wizAnim.blinkVal > 0) {
+        wizAnim.blinkVal = Math.max(0, wizAnim.blinkVal - dt * 8.5);
+      }
+      var eyeSquashY = wizAnim.blinkVal > 0 ? Math.max(0.08, 1 - Math.sin(wizAnim.blinkVal * Math.PI) * 0.92) : 1.0;
+      var isHappyFace = jumpAir > 0.18 || wizAnim.joyTimer > 0 || world.won || (world.celebrateTimer || 0) > 0 || isPortal;
+      var isFocusedRun = !isHappyFace && rb > 0.30;
+
+      var eyeRigs = wizard.userData.eyeRigs;
+      if (eyeRigs) {
+        for (var ei = 0; ei < eyeRigs.length; ei++) {
+          var er = eyeRigs[ei];
+          er.open.visible = !isHappyFace;
+          er.happy.visible = isHappyFace;
+          er.open.scale.set(1.0, eyeSquashY, 1.0);
+          if (isHappyFace) {
+            er.brow.position.y = 0.154;
+            er.brow.rotation.z = er.side * 0.18;
+          } else if (isFocusedRun) {
+            er.brow.position.y = 0.136;
+            er.brow.rotation.z = -er.side * 0.18;
+          } else {
+            er.brow.position.y = 0.142 + (eyeSquashY < 0.5 ? -0.008 : 0);
+            er.brow.rotation.z = er.side * 0.06;
+          }
+        }
+      }
+      var blushMats = wizard.userData.blushMats;
+      if (blushMats) {
+        var bOp = isHappyFace ? 0.78 : (isFocusedRun ? 0.64 : 0.54);
+        for (var bi = 0; bi < blushMats.length; bi++) blushMats[bi].opacity = bOp;
+      }
+      if (wizard.userData.mouthSmile && wizard.userData.mouthOpen) {
+        wizard.userData.mouthSmile.visible = !isHappyFace;
+        wizard.userData.mouthOpen.visible = isHappyFace;
+        if (isHappyFace) {
+          var mPop = 0.85 + Math.min(0.45, jumpAir * 0.55 + (world.won ? 0.30 : 0));
+          wizard.userData.mouthOpen.scale.set(mPop, mPop, 1.0);
+        } else {
+          var runMouthW = isFocusedRun ? 1.15 : 1.0;
+          wizard.userData.mouthSmile.scale.set(runMouthW, 1.0, 1.0);
+        }
       }
 
       // 四段红围巾行波飘动：待机自然垂落微拂，跑动时迎风向身后抬起并产生连续 S 形行波与转向甩尾
-      wizAnim.windPhase += dt * (2.6 + rb * 8.4 + jumpAir * 4.0);
+      wizAnim.windPhase += dt * (2.6 + rb * 8.6 + jumpAir * 4.4);
       var sSegs = wizard.userData.scarfSegs;
       if (sSegs && sSegs.length === 4) {
-        var liftPitch = -0.68 * (1 - rb) + 0.08 * rb + jumpAir * 0.24; // 待机下垂贴背，跑动抬平向后飘
-        var breezeY = Math.sin(tSec * 1.45) * 0.14 * (1 - rb); // 待机微风轻摆方向
+        var liftPitch = -0.68 * (1 - rb) + 0.08 * rb + jumpAir * 0.28;
+        var breezeY = Math.sin(tSec * 1.45) * 0.14 * (1 - rb);
         for (var si = 0; si < sSegs.length; si++) {
           var segNode = sSegs[si];
           var ph = wizAnim.windPhase - si * 0.92;
-          var ampH = (0.06 + 0.20 * rb + jumpAir * 0.10) * (0.65 + si * 0.22);
-          var ampV = (0.04 + 0.16 * rb + jumpAir * 0.09) * (0.60 + si * 0.24);
+          var ampH = (0.06 + 0.21 * rb + jumpAir * 0.12) * (0.65 + si * 0.22);
+          var ampV = (0.04 + 0.17 * rb + jumpAir * 0.10) * (0.60 + si * 0.24);
           var basePitch = (si === 0) ? liftPitch : (0.14 * (1 - rb) + 0.04 * rb);
           segNode.rotation.x = basePitch + Math.sin(ph) * ampV;
           segNode.rotation.y = (si === 0 ? breezeY : 0) + Math.cos(ph * 0.95) * ampH + wizAnim.turnLag * (0.28 + si * 0.14);
