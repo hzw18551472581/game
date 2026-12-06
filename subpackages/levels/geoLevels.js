@@ -639,8 +639,8 @@
     if (level.isTestLevel) {
       return;
     }
-    if (level.id === 1 || level.id === 2 || level.id === 3 || level.id === 4) {
-      return; // 第1~4关均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
+    if (level.id === 1 || level.id === 2 || level.id === 3 || level.id === 4 || level.id === 5) {
+      return; // 第1~5关均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
     }
     if (mode === 'easy') {
       // 简单模式（2 选 1，均值约 10 步）：全 100 关统一补 1 段高阶单阶段终局 + 1 条断桥死路
@@ -1253,24 +1253,34 @@
       }
 
       case 5: {
-        // 虫洞星穹长廊：跨深渊双长廊 + 虫洞时空跃迁，视野拉远尽览全局！
-        tip = '同色虫洞漩涡为空间传送门：沿长廊步入一侧，即刻跃迁至彼岸';
-        initView = 0;
-        var p5 = illusionTarget(0, 0, 0, -1, 0, 2, 2);
-        var g5 = illusionTarget(-2, 1, 6, 0, 1, 1, 2);
+        // 第 5 关 · 穿门望崖（1:1 对齐概念渲染图 + 全 4 项机关消融 100% 必选）：西崖起点->虫洞A(p1a) -> 东崖(p1b)->L型悬臂转桥(piv5) -> 315°跨渊至中崖->滑动门桥(sh5)->太阳金印(sw1)->翠玉天阶登顶观测亭(g)
+        tip = '穿虫洞抵东崖，旋正 L 型悬臂并推合薄荷门桥，踩金印登观测亭';
+        initView = 2;
+        sliders = [{ id: 'sh5', axis: 'z', min: 0, max: 2, init: 0 }];
+        pivots  = [{ id: 'piv5', cx: 1, cz: 5, init: 0 }];
         blocks = [
-          { id: 's',   x: 4, y: 0, z: 0, role: 'start', color: 'cream' },
-          { id: 'a0',  x: 3, y: 0, z: 0, color: 'sage' },
-          { id: 'a1',  x: 2, y: 0, z: 0, color: 'cream' },
-          { id: 'a2',  x: 1, y: 0, z: 0, color: 'sage' },
-          { id: 'a3',  x: 0, y: 0, z: 0, color: 'cream' },
-          { id: 'p1a', x: p5.x, y: p5.y, z: p5.z, role: 'portal', portalId: 'p1', color: 'sage' },
-          { id: 'p1b', x: -4, y: 1, z: 6, role: 'portal', portalId: 'p1', color: 'sage' },
-          { id: 'n1',  x: -3, y: 1, z: 6, color: 'cream' },
-          { id: 'n2',  x: -2, y: 1, z: 6, color: 'sage' },
-          { id: 'b1',  x: g5.x, y: g5.y, z: g5.z, color: 'sage' },
-          { id: 'b2',  x: g5.x - 1, y: g5.y, z: g5.z, color: 'cream' },
-          { id: 'g',   x: g5.x - 2, y: g5.y, z: g5.z, role: 'goal', color: 'terra' }
+          // 西崖（前左低崖）：外挑露台 s -> a0 -> st1 -> 虫洞门 A(p1a)
+          { id: 's',     x: 5, y: 1, z: 0, role: 'start', color: 'cream' },
+          { id: 'a0',    x: 6, y: 1, z: 0, color: 'cream' },
+          { id: 'st1',   x: 6, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
+          { id: 'p1a',   x: 6, y: 2, z: 2, role: 'portal', portalId: 'p1', color: 'sage' },
+          // 东崖（中右高崖）：虫洞门 B(p1b) -> 崖边平台 -> L 型悬臂转桥 piv5(cx=1,cz=5)
+          { id: 'p1b',   x: -1, y: 4, z: 7, role: 'portal', portalId: 'p1', color: 'sage' },
+          { id: 'e0',    x: -1, y: 4, z: 6, color: 'cream' },
+          { id: 'e1',    x: -1, y: 4, z: 5, color: 'sage' },
+          { id: 'pC',    x: 1, y: 4, z: 5, role: 'pivot', pivotId: 'piv5', color: 'terra' },
+          { id: 'pA',    x: 1, y: 4, z: 6, role: 'pivot', pivotId: 'piv5', color: 'terra' },
+          { id: 'pB',    x: 2, y: 4, z: 5, role: 'pivot', pivotId: 'piv5', color: 'terra' },
+          // 中崖（瀑布崖与滑动山门）：m0(4,6,2) -> 滑块桥 blk(5,6,0->2) -> m1(6,6,2) -> 金印 sw1(6,6,3)
+          { id: 'm0',    x: 4, y: 6, z: 2, color: 'sage' },
+          { id: 'blk',   x: 5, y: 6, z: 0, role: 'slider', sliderId: 'sh5', color: 'sage' },
+          { id: 'm1',    x: 6, y: 6, z: 2, color: 'sage' },
+          { id: 'sw1',   x: 6, y: 6, z: 3, role: 'switch', switchGroup: 'jadeAscent', color: 'terra' },
+          // 云端圣坛（中后高崖）：金印激活翠玉天阶 -> 四柱金顶观测亭 g(6,8,7)
+          { id: 'h1',    x: 6, y: 6, z: 4, hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'st2',   x: 6, y: 7, z: 5, stairDir: 'z+', hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'st2b',  x: 6, y: 8, z: 6, stairDir: 'z+', hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'g',     x: 6, y: 8, z: 7, role: 'goal', color: 'cream', decorCap: 'battlement' }
         ];
         break;
       }

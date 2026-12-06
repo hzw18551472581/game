@@ -5,19 +5,23 @@
 (function (root, factory) {
   var isCJS = typeof require === 'function';
   var threeMod = null;
+  var glbLoaderMod = null;
   if (isCJS) {
     try { threeMod = require('../vendor/three.min.js'); } catch (e0) { threeMod = null; }
+    try { glbLoaderMod = require('../vendor/miniGlbLoader.js'); } catch (e1) { glbLoaderMod = null; }
   }
   if (!threeMod && root.THREE) threeMod = root.THREE;
-  var exp = factory(threeMod);
+  if (!glbLoaderMod && root.Geo3D && root.Geo3D.miniGlbLoader) glbLoaderMod = root.Geo3D.miniGlbLoader;
+  var exp = factory(threeMod, glbLoaderMod);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exp;
   } else {
     root.Geo3D = root.Geo3D || {};
     root.Geo3D.threeScene = exp;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (THREE_REF) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (THREE_REF, GLB_LOADER_REF) {
   var THREE = THREE_REF || (typeof globalThis !== 'undefined' && globalThis.THREE) || null;
+  var GLB_LOADER = GLB_LOADER_REF || (typeof globalThis !== 'undefined' && globalThis.Geo3D && globalThis.Geo3D.miniGlbLoader) || null;
 
   function isSupported() {
     return Boolean(THREE && typeof THREE.WebGLRenderer === 'function');
@@ -306,6 +310,80 @@
       ctx.fillRect(0, 0, s, s);
       paintSoftPlaster(ctx, s, 220, 'rgba(182,182,182,0.055)', 'rgba(84,84,84,0.055)');
     }, true);
+
+    var texCloudMistShared = makeTexture(128, function (ctx, s) {
+      ctx.clearRect(0, 0, s, s);
+      var grad = ctx.createRadialGradient(s / 2, s / 2, 4, s / 2, s / 2, s * 0.48);
+      grad.addColorStop(0.0, 'rgba(255, 252, 248, 0.85)');
+      grad.addColorStop(0.42, 'rgba(246, 250, 255, 0.48)');
+      grad.addColorStop(0.76, 'rgba(235, 244, 252, 0.14)');
+      grad.addColorStop(1.0, 'rgba(235, 244, 252, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, s, s);
+    });
+    var matCloudMistShared = new THREE.MeshBasicMaterial({
+      map: texCloudMistShared,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    function addMistClusterShared(parentRoot, mistArr, cx, cy, cz, scale, count) {
+      for (var mi = 0; mi < (count || 4); mi++) {
+        var ang = (mi / (count || 4)) * Math.PI * 2;
+        var rOff = mi === 0 ? 0 : scale * 0.36;
+        var mp = new THREE.Mesh(
+          new THREE.PlaneGeometry(scale * (1.15 - mi * 0.10), scale * (0.72 - mi * 0.05)),
+          matCloudMistShared
+        );
+        mp.position.set(cx + Math.cos(ang) * rOff, cy + (mi % 2) * 0.16, cz + Math.sin(ang) * rOff);
+        parentRoot.add(mp);
+        if (mistArr) mistArr.push(mp);
+      }
+    }
+    function mountGlbBaseShared(parentRoot, glbName, cx, topY, cz, fallbackFn) {
+      var cg = new THREE.Group();
+      parentRoot.add(cg);
+      if (typeof fallbackFn === 'function') fallbackFn(cg);
+      if (glbName && GLB_LOADER && typeof GLB_LOADER.loadGlb === 'function') {
+        GLB_LOADER.loadGlb('subpackages/models/' + glbName, THREE, {
+          flatShading: true,
+          materialOverride: { bumpMap: texBump, bumpScale: 0.022 }
+        }).then(function (glbGrp) {
+          if (!glbGrp) return;
+          while (cg.children.length > 0) cg.remove(cg.children[0]);
+          glbGrp.position.set(cx, topY, cz);
+          cg.add(glbGrp);
+        }).catch(function () {});
+      }
+      return cg;
+    }
+    var texSageShared = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, s * 0.3, s);
+      g.addColorStop(0, '#9ac9b8');
+      g.addColorStop(1, '#79ac9a');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      paintSoftPlaster(ctx, s, 180, 'rgba(236,255,248,0.055)', 'rgba(66,110,96,0.055)');
+      paintSoftEdgeAO(ctx, s, 0.15, 0.22);
+    });
+    var texSageTopShared = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, s, s);
+      g.addColorStop(0, '#add8c8');
+      g.addColorStop(1, '#8ec0ae');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      paintSoftPlaster(ctx, s, 140, 'rgba(244,255,250,0.05)', 'rgba(72,118,104,0.04)');
+      paintSoftEdgeAO(ctx, s, 0.10, 0.14);
+    });
+    var texTerraShared = makeTexture(256, function (ctx, s) {
+      var g = ctx.createLinearGradient(0, 0, s * 0.2, s);
+      g.addColorStop(0, '#d87b5b');
+      g.addColorStop(1, '#b85c40');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      paintSoftPlaster(ctx, s, 180, 'rgba(255,222,202,0.055)', 'rgba(116,46,28,0.06)');
+      paintSoftEdgeAO(ctx, s, 0.16, 0.22);
+    });
 
     var texCream = makeTexture(512, function (ctx, s) {
       var g = ctx.createLinearGradient(0, 0, s * 0.35, s);
@@ -1442,7 +1520,10 @@
       var isEasy = mode === 'easy';
       var isHard = mode === 'hard';
 
-      // 1. 前景起点祭坛 & 登桥石阶 & 拱桥底座
+      // 1. 前景起点祭坛 & 登桥石阶 & 拱桥底座 + Cycles 雕刻悬崖基座与柔雾云海
+      var mistL1 = [];
+      mountGlbBaseShared(root, 'lv1_plinth_cliff.glb', 0, 0.52, -1.0);
+      addMistClusterShared(root, mistL1, 0, -2.0, -1.0, 4.4, 4);
       var runePlane = h.addStartAltar(0, 1, isHard ? -4 : -3);
 
       var st1Mesh = createStairFlight(0.98, 1.0, 1.0, 5, MAT.creamTop, MAT.cream);
@@ -1689,8 +1770,8 @@
         ? new THREE.Vector3(0.65, 4.75, 3.85)
         : (isHard ? new THREE.Vector3(0.45, 5.15, 4.55) : new THREE.Vector3(0.75, 4.80, 4.05));
       var fCfg = isEasy
-        ? { slim: 22.8, mid: 18.2, wide: 15.6 }
-        : (isHard ? { slim: 30.8, mid: 24.0, wide: 20.5 } : { slim: 23.2, mid: 18.6, wide: 16.0 });
+        ? { slim: 21.0, mid: 16.8, wide: 14.5 }
+        : (isHard ? { slim: 29.6, mid: 23.4, wide: 19.8 } : { slim: 21.2, mid: 17.0, wide: 14.6 });
 
       // 通关复原位移：将主塔视错觉偏移归零，无缝贴合主廊成为完整概念图城堡
       var winHeroDelta = isHard ? { x: 3, y: -3, z: -3 } : { x: 2, y: -2, z: -2 };
@@ -1765,6 +1846,7 @@
           } else {
             wizOff.x = 0; wizOff.y = 0; wizOff.z = 0;
           }
+          for (var m1i = 0; m1i < mistL1.length; m1i++) mistL1[m1i].lookAt(camera.position);
           hero.starRig.position.y = hero.starBaseY + Math.sin(tSec * 2.2) * 0.08;
           hero.starMesh.lookAt(camera.position);
           hero.starMesh.rotateZ(Math.sin(tSec * 1.4) * 0.14);
@@ -1807,7 +1889,10 @@
         return g;
       }
 
-      // 1. 中央浅碧色水镜池（贯穿三档的核心四方中庭地标）
+      // 1. 中央浅碧色水镜池（贯穿三档的核心四方中庭地标）+ Cycles 雕刻悬崖基座与柔雾云海
+      var mistL2 = [];
+      mountGlbBaseShared(root, 'lv2_courtyard_cliff.glb', isHard ? 2.5 : 1.8, 0.45, isHard ? 1.8 : 1.5);
+      addMistClusterShared(root, mistL2, isHard ? 2.5 : 1.8, -2.3, isHard ? 1.8 : 1.5, 5.2, 5);
       var pool = createWaterPool(isHard ? 3.4 : 2.9, isHard ? 3.4 : 2.9);
       pool.position.set(isHard ? 3.0 : 2.0, 1.48, isHard ? 2.6 : 2.0);
       root.add(pool);
@@ -2148,6 +2233,7 @@
           if (pool && pool.userData.water) {
             pool.userData.water.position.y = 0.06 + Math.sin(tSec * 2.0) * 0.014;
           }
+          for (var m2i = 0; m2i < mistL2.length; m2i++) mistL2[m2i].lookAt(camera.position);
           for (var pi = 0; pi < portalArches.length; pi++) {
             var pa = portalArches[pi];
             if (pa.userData.ring) {
@@ -2486,7 +2572,11 @@
         root: root,
         hitMeshes: hits,
         center3D: autoFraming.center3D,
-        frustumCfg: autoFraming.frustumCfg,
+        frustumCfg: {
+          slim: autoFraming.frustumCfg.slim * 0.88,
+          mid:  autoFraming.frustumCfg.mid  * 0.88,
+          wide: autoFraming.frustumCfg.wide * 0.88
+        },
         resetSmooth: function () {
           for (var pi = 0; pi < pivotEntries.length; pi++) pivotEntries[pi].smoothRot = null;
         },
@@ -2683,18 +2773,16 @@
       var baseD = isEasy ? 7.2 : 8.4;
       addBox(root, baseW, 0.65, baseD, baseCx, 0.15, baseCz, MAT.cream);
       addBox(root, baseW + 0.22, 0.14, baseD + 0.22, baseCx, 0.50, baseCz, MAT.creamTop);
-      var rockR = Math.max(baseW, baseD) * 0.50;
-      var rockCone = new THREE.Mesh(new THREE.CylinderGeometry(rockR, rockR * 0.22, 3.6, 7, 2), matRock);
-      rockCone.position.set(baseCx, -1.95, baseCz);
-      rockCone.rotation.y = 0.42;
-      rockCone.receiveShadow = true;
-      root.add(rockCone);
-      [[-2.2, -1.5, 1.5, 1.8, 2.2], [2.4, -1.4, -1.3, 1.6, 2.0], [0.4, -1.7, 2.3, 1.5, 1.9]].forEach(function (rk) {
-        var sr = new THREE.Mesh(new THREE.ConeGeometry(rk[3], rk[4], 6), matRock);
-        sr.rotation.x = Math.PI;
-        sr.position.set(baseCx + rk[0], rk[1], baseCz + rk[2]);
-        root.add(sr);
+      var mistL3 = [];
+      mountGlbBaseShared(root, 'lv3_island_cliff.glb', baseCx, -0.05, baseCz, function (cg) {
+        var rockR = Math.max(baseW, baseD) * 0.50;
+        var rockCone = new THREE.Mesh(new THREE.CylinderGeometry(rockR, rockR * 0.22, 3.6, 7, 2), matRock);
+        rockCone.position.set(baseCx, -1.95, baseCz);
+        rockCone.rotation.y = 0.42;
+        rockCone.receiveShadow = true;
+        cg.add(rockCone);
       });
+      addMistClusterShared(root, mistL3, baseCx, -3.2, baseCz, 5.6, 5);
 
       // 2. 起点前景庭院 s(2,1,0) -> a0(1,1,0) -> a1(0,1,0) -> st1(0,2,1)
       var runePlane = h.addStartAltar(2, 1, 0);
@@ -3048,7 +3136,11 @@
         root: root,
         hitMeshes: hits,
         center3D: autoFraming.center3D,
-        frustumCfg: autoFraming.frustumCfg,
+        frustumCfg: {
+          slim: autoFraming.frustumCfg.slim * 0.88,
+          mid:  autoFraming.frustumCfg.mid  * 0.88,
+          wide: autoFraming.frustumCfg.wide * 0.88
+        },
         wizardOffset: { x: 0, y: 0, z: 0 },
         resetSmooth: function () {
           smoothHiddenMix = 0;
@@ -3096,6 +3188,7 @@
           if (texWaterfall) {
             texWaterfall.offset.y = tSec * 1.45;
           }
+          for (var m3i = 0; m3i < mistL3.length; m3i++) mistL3[m3i].lookAt(camera.position);
           if (waterfallMesh) {
             matWaterfall.opacity = 0.80 + Math.sin(tSec * 3.8) * 0.06;
             matFoam.opacity = 0.44 + Math.cos(tSec * 4.5) * 0.14;
@@ -3160,22 +3253,30 @@
       // 1. 浮空多面体砂岩悬崖底座 + 概念图 1:1 校准材质与程序化雕花纹理
       var matRock4 = new THREE.MeshStandardMaterial({
         color: srgbCol(0xb8855b),
+        bumpMap: texBump,
+        bumpScale: 0.024,
         roughness: 0.90,
         metalness: 0.02,
         flatShading: true
       });
       var matSageRich = new THREE.MeshStandardMaterial({
-        color: srgbCol(0x88b8a6),
-        roughness: 0.76,
+        map: texSageShared,
+        bumpMap: texBump,
+        bumpScale: 0.018,
+        roughness: 0.78,
         metalness: 0.03
       });
       var matSageTop = new THREE.MeshStandardMaterial({
-        color: srgbCol(0x9dc9b8),
-        roughness: 0.68,
+        map: texSageTopShared,
+        bumpMap: texBump,
+        bumpScale: 0.014,
+        roughness: 0.70,
         metalness: 0.02
       });
       var matTerraSoft = new THREE.MeshStandardMaterial({
-        color: srgbCol(0xc96e50),
+        map: texTerraShared,
+        bumpMap: texBump,
+        bumpScale: 0.020,
         roughness: 0.78,
         metalness: 0.03
       });
@@ -3307,21 +3408,16 @@
       skirtFrontR.rotation.y = Math.PI / 2;
       skirtFrontR.position.set(0.15, -0.10, 3.6);
       root.add(skirtFrontR);
-      var rockSpecs = [
-        [3.1, -1.75, 3.1, 4.4, 3.1, 6],
-        [0.8, -1.25, 0.8, 2.2, 2.1, 5],
-        [5.4, -1.35, 5.4, 2.4, 2.3, 5],
-        [0.8, -1.20, 5.4, 2.1, 2.0, 5],
-        [5.4, -1.20, 0.8, 2.0, 1.9, 5]
-      ];
-      rockSpecs.forEach(function (rs) {
-        var cone = new THREE.Mesh(new THREE.ConeGeometry(rs[3], rs[4], rs[5]), matRock4);
+      var mistL4 = [];
+      mountGlbBaseShared(root, 'lv4_island_cliff.glb', 3.3, -0.08, 3.6, function (cg) {
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(4.4, 3.1, 6), matRock4);
         cone.rotation.x = Math.PI;
-        cone.position.set(rs[0], rs[1], rs[2]);
+        cone.position.set(3.1, -1.75, 3.1);
         cone.castShadow = true;
         cone.receiveShadow = true;
-        root.add(cone);
+        cg.add(cone);
       });
+      addMistClusterShared(root, mistL4, 3.3, -3.1, 3.6, 5.4, 5);
       // 中庭正中开阔薄荷翡翠水池（扩至 3.5 x 3.5 并微调至 3.6,3.6 避开前景方块遮挡，在 225° 一眼可见！）
       addBox(root, 3.7, 0.14, 3.7, 3.6, 0.56, 3.6, MAT.creamTop);
       addBox(root, 3.3, 0.08, 3.3, 3.6, 0.59, 3.6, MAT.mint);
@@ -3496,12 +3592,7 @@
       addBox(sunGateGrp, 2.1, 0.20, 0.10, 1.5, 7.65, 5.54, MAT.creamTop);
       addBox(sunGateGrp, 2.1, 0.20, 0.10, 1.5, 7.65, 6.46, MAT.creamTop);
 
-      // 右上角神殿：外置低矮砂岩山脚（绝不穿模墙面与拱窗！）+ 前置双层奶油圆拱门廊 + 宽厚退台圣殿 g(0,8,6)
-      var templeCliffBase = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 6), matRock4);
-      templeCliffBase.rotation.x = Math.PI;
-      templeCliffBase.position.set(-0.55, -0.60, 6.2);
-      templeCliffBase.castShadow = true; templeCliffBase.receiveShadow = true;
-      root.add(templeCliffBase);
+      // 右上角神殿：前置双层奶油圆拱门廊 + 宽厚退台圣殿 g(0,8,6)（底部由 lv4_island_cliff.glb 与云海承托）
       var frontPorchArcade = createHollowColonnade(2, 0.94, 3.60, 0.30, 2.75, 0.85, MAT.cream);
       frontPorchArcade.rotation.y = Math.PI / 2;
       frontPorchArcade.position.set(0.95, 0.54, 5.5);
@@ -3555,7 +3646,11 @@
         root: root,
         hitMeshes: hits,
         center3D: autoFraming4.center3D,
-        frustumCfg: autoFraming4.frustumCfg,
+        frustumCfg: {
+          slim: autoFraming4.frustumCfg.slim * 0.88,
+          mid:  autoFraming4.frustumCfg.mid  * 0.88,
+          wide: autoFraming4.frustumCfg.wide * 0.88
+        },
         wizardOffset: { x: 0, y: 0, z: 0 },
         resetSmooth: function () {
           smoothSunGate = 0;
@@ -3597,6 +3692,518 @@
             hero4.haloRing2.lookAt(camera.position);
             hero4.haloRing2.rotateZ(-tSec * 0.5);
           }
+          for (var m4i = 0; m4i < mistL4.length; m4i++) mistL4[m4i].lookAt(camera.position);
+        }
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // 构建第 5 关 · 穿门望崖 1:1 概念雕塑双崖圣殿（西崖虫洞门A + 东崖L型悬臂转桥 + 瀑布中崖滑动门桥 + 翠玉天阶与金顶观测亭）
+    // -------------------------------------------------------------------------
+    function buildLevel5Variant(mode) {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addTile(id, x, y, z, sideMat, topMat, pillarH, extraMeta) {
+        var g = new THREE.Group();
+        root.add(g);
+        var ph = pillarH || 0.48;
+        addBox(g, 1.0, ph, 1.0, x, y + 0.48 - ph * 0.5, z, sideMat || MAT.cream);
+        addBox(g, 1.02, 0.08, 1.02, x, y + 0.48, z, topMat || MAT.creamTop);
+        var m = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) m[ek] = extraMeta[ek]; }
+        tagMeta(g, m);
+        return g;
+      }
+
+      function addStair(id, x, y, z, dir, matTop, matSide, parentGrp) {
+        var st = createStairFlight(0.98, 1.0, 1.0, 5, matTop || MAT.terraTop, matSide || MAT.terra);
+        st.rotation.y = stairDirToRotY(dir || 'z+');
+        st.position.set(x, y - 0.5, z);
+        (parentGrp || root).add(st);
+        tagMeta(st, { id: id });
+        return st;
+      }
+
+      // 1. 校准材质与程序化纹理（风化砂岩颗粒+凹凸、鼠尾草石膏、陶红黏土、古铜、翡翠瀑布、柔雾云海）
+      var texSand5 = makeTexture(256, function (ctx, s) {
+        var g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, '#e6b27f');
+        g.addColorStop(0.55, '#d49865');
+        g.addColorStop(1, '#ba7e4e');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        paintSoftPlaster(ctx, s, 260, 'rgba(255,234,205,0.065)', 'rgba(122,74,38,0.075)');
+        // 水平沉积岩层理纹理
+        for (var sy = 22; sy < s; sy += 34) {
+          ctx.strokeStyle = 'rgba(116, 68, 34, 0.11)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(s, sy); ctx.stroke();
+        }
+      });
+      var texSandBump5 = makeTexture(256, function (ctx, s) {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, s, s);
+        paintSoftPlaster(ctx, s, 320, 'rgba(210,210,210,0.09)', 'rgba(55,55,55,0.09)');
+      }, true);
+      var matRock5 = new THREE.MeshStandardMaterial({
+        map: texSand5,
+        bumpMap: texSandBump5,
+        bumpScale: 0.032,
+        roughness: 0.90,
+        metalness: 0.02,
+        flatShading: true
+      });
+      var texSage5 = makeTexture(256, function (ctx, s) {
+        var g = ctx.createLinearGradient(0, 0, s * 0.3, s);
+        g.addColorStop(0, '#9ac9b8');
+        g.addColorStop(1, '#79ac9a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        paintSoftPlaster(ctx, s, 180, 'rgba(236,255,248,0.055)', 'rgba(66,110,96,0.055)');
+        paintSoftEdgeAO(ctx, s, 0.15, 0.22);
+      });
+      var matSage5 = new THREE.MeshStandardMaterial({
+        map: texSage5,
+        bumpMap: texBump,
+        bumpScale: 0.018,
+        roughness: 0.78,
+        metalness: 0.03
+      });
+      var texSageTop5 = makeTexture(256, function (ctx, s) {
+        var g = ctx.createLinearGradient(0, 0, s, s);
+        g.addColorStop(0, '#add8c8');
+        g.addColorStop(1, '#8ec0ae');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        paintSoftPlaster(ctx, s, 140, 'rgba(244,255,250,0.05)', 'rgba(72,118,104,0.04)');
+        paintSoftEdgeAO(ctx, s, 0.10, 0.14);
+      });
+      var matSageTop5 = new THREE.MeshStandardMaterial({
+        map: texSageTop5,
+        bumpMap: texBump,
+        bumpScale: 0.014,
+        roughness: 0.70,
+        metalness: 0.02
+      });
+      var texTerra5 = makeTexture(256, function (ctx, s) {
+        var g = ctx.createLinearGradient(0, 0, s * 0.2, s);
+        g.addColorStop(0, '#d87b5b');
+        g.addColorStop(1, '#b85c40');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        paintSoftPlaster(ctx, s, 180, 'rgba(255,222,202,0.055)', 'rgba(116,46,28,0.06)');
+        paintSoftEdgeAO(ctx, s, 0.16, 0.22);
+      });
+      var matTerra5 = new THREE.MeshStandardMaterial({
+        map: texTerra5,
+        bumpMap: texBump,
+        bumpScale: 0.020,
+        roughness: 0.76,
+        metalness: 0.04
+      });
+      var matBrass5 = new THREE.MeshStandardMaterial({
+        color: srgbCol(0xb58232),
+        roughness: 0.30,
+        metalness: 0.72
+      });
+
+      var texJade5 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#4e9688';
+        ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        for (var k = 0; k < 5; k++) ctx.fillRect(0, k * (s / 5), s, 4);
+      });
+      var matJadeStair5 = new THREE.MeshStandardMaterial({ map: texJade5, roughness: 0.62 });
+
+      var texSun5 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#f2c968'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#fff5c8'; ctx.beginPath(); ctx.arc(s / 2, s / 2, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d48d24'; ctx.lineWidth = 4;
+        for (var r = 0; r < 8; r++) {
+          var ang = (r / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(s / 2 + Math.cos(ang) * 32, s / 2 + Math.sin(ang) * 32);
+          ctx.lineTo(s / 2 + Math.cos(ang) * 48, s / 2 + Math.sin(ang) * 48);
+          ctx.stroke();
+        }
+      });
+      var matSunSwitch5 = new THREE.MeshStandardMaterial({
+        map: texSun5, emissive: srgbCol(0xffba38), emissiveIntensity: 0.24, roughness: 0.35
+      });
+
+      var texWaterfall5 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#56cfc2';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(235, 255, 252, 0.55)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        for (var i = 0; i < 8; i++) {
+          var x = (i / 8) * s + 8;
+          ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, s - 4); ctx.stroke();
+        }
+      });
+      texWaterfall5.wrapS = THREE.RepeatWrapping;
+      texWaterfall5.wrapT = THREE.RepeatWrapping;
+      texWaterfall5.repeat.set(1.2, 2.2);
+      var matWaterfall5 = new THREE.MeshStandardMaterial({
+        map: texWaterfall5, emissive: srgbCol(0x1f8c80), emissiveIntensity: 0.20, roughness: 0.18, transparent: true, opacity: 0.90
+      });
+
+      var texVortex5 = makeTexture(128, function (ctx, s) {
+        ctx.clearRect(0, 0, s, s);
+        var grad = ctx.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s * 0.48);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.32, '#62f5e6');
+        grad.addColorStop(0.75, '#19a89d');
+        grad.addColorStop(1, 'rgba(20, 120, 115, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (var a = 0; a < Math.PI * 5; a += 0.2) {
+          var r = a * 3.1;
+          var px = s / 2 + Math.cos(a) * r;
+          var py = s / 2 + Math.sin(a) * r;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+      var matVortex5 = new THREE.MeshBasicMaterial({ map: texVortex5, transparent: true, side: THREE.DoubleSide });
+
+      function buildPortalArch(id, x, y, z) {
+        var pg = new THREE.Group();
+        pg.position.set(x, y, z);
+        root.add(pg);
+        addTile(id, x, y, z, MAT.cream, MAT.creamTop, 0.56, { role: 'portal' });
+        var arch = createHollowColonnade(1, 1.04, 1.62, 0.36, 1.04, 0.28, MAT.cream);
+        arch.position.set(0, 0.52, 0.24);
+        pg.add(arch);
+        addBox(pg, 1.14, 0.12, 0.34, 0, 2.16, 0.24, MAT.creamTop);
+        var vortex = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.14), matVortex5);
+        vortex.position.set(0, 1.18, 0.24);
+        pg.add(vortex);
+        tagMeta(pg, { id: id, role: 'portal' });
+        return vortex;
+      }
+
+      var matRockDark5 = new THREE.MeshStandardMaterial({
+        map: texSand5,
+        bumpMap: texSandBump5,
+        bumpScale: 0.032,
+        color: srgbCol(0xcfa078),
+        roughness: 0.92,
+        metalness: 0.02,
+        flatShading: true
+      });
+      var matFoam5 = new THREE.MeshStandardMaterial({
+        color: srgbCol(0xe6fffc),
+        emissive: srgbCol(0x7be8dc),
+        emissiveIntensity: 0.18,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.88
+      });
+      var texCloudMist5 = makeTexture(128, function (ctx, s) {
+        ctx.clearRect(0, 0, s, s);
+        var grad = ctx.createRadialGradient(s / 2, s / 2, 4, s / 2, s / 2, s * 0.48);
+        grad.addColorStop(0.0, 'rgba(255, 252, 248, 0.85)');
+        grad.addColorStop(0.42, 'rgba(246, 250, 255, 0.48)');
+        grad.addColorStop(0.76, 'rgba(235, 244, 252, 0.14)');
+        grad.addColorStop(1.0, 'rgba(235, 244, 252, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+      });
+      var matCloudMist5 = new THREE.MeshBasicMaterial({
+        map: texCloudMist5,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      var mistBillboards5 = [];
+      function addMistCluster(cx, cy, cz, scale, count) {
+        for (var mi = 0; mi < (count || 3); mi++) {
+          var ang = (mi / (count || 3)) * Math.PI * 2;
+          var rOff = mi === 0 ? 0 : scale * 0.36;
+          var mp = new THREE.Mesh(
+            new THREE.PlaneGeometry(scale * (1.15 - mi * 0.12), scale * (0.72 - mi * 0.06)),
+            matCloudMist5
+          );
+          mp.position.set(cx + Math.cos(ang) * rOff, cy + (mi % 2) * 0.16, cz + Math.sin(ang) * rOff);
+          root.add(mp);
+          mistBillboards5.push(mp);
+        }
+      }
+
+      function addCliffMass(cx, topY, cz, rTop, rBot, hCliff, segs, glbName) {
+        var cg = new THREE.Group();
+        root.add(cg);
+        var mainCol = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, hCliff, segs || 7), matRock5);
+        mainCol.position.set(cx, topY - hCliff * 0.5, cz);
+        mainCol.rotation.y = 0.38;
+        mainCol.castShadow = true; mainCol.receiveShadow = true;
+        cg.add(mainCol);
+        var buttress = new THREE.Mesh(
+          new THREE.CylinderGeometry(rTop * 0.62, rBot * 0.52, hCliff * 0.88, 6),
+          matRockDark5
+        );
+        buttress.position.set(cx - rTop * 0.32, topY - hCliff * 0.48, cz - rTop * 0.22);
+        buttress.rotation.y = 0.85;
+        buttress.castShadow = true; buttress.receiveShadow = true;
+        cg.add(buttress);
+        if (glbName && GLB_LOADER && typeof GLB_LOADER.loadGlb === 'function') {
+          GLB_LOADER.loadGlb('subpackages/models/' + glbName, THREE, {
+            flatShading: true,
+            materialOverride: { bumpMap: texSandBump5, bumpScale: 0.024 }
+          }).then(function (glbGrp) {
+            if (!glbGrp) return;
+            while (cg.children.length > 0) cg.remove(cg.children[0]);
+            glbGrp.position.set(cx, topY, cz);
+            cg.add(glbGrp);
+          }).catch(function () {});
+        }
+        return cg;
+      }
+
+      // 2. 西崖（前左孤岛）：深厚焦糖砂岩悬崖 + 奶油雕花外挑露台 s -> a0 -> 陶红阶梯 st1 -> 虫洞门 A(p1a)
+      addCliffMass(5.65, 1.0, 1.15, 1.48, 0.92, 5.2, 7, 'lv5_west_cliff.glb');
+      addMistCluster(5.65, -3.5, 1.15, 3.8, 5);
+      addTile('s', 5, 1, 0, MAT.cream, MAT.creamTop, 0.88);
+      addTile('a0', 6, 1, 0, MAT.cream, MAT.creamTop, 0.88);
+      // 露台下方拱门支撑 + 陶红腰线 + 奶油雕花栏杆
+      var westArchUnder = createHollowColonnade(1, 1.56, 1.25, 0.48, 0.72, 0.88, MAT.cream);
+      westArchUnder.position.set(5.5, -0.35, 0);
+      root.add(westArchUnder);
+      addBox(root, 2.12, 0.14, 1.12, 5.5, 0.90, 0, matTerra5);
+      addBox(root, 2.08, 0.08, 0.08, 5.5, 1.72, -0.46, MAT.creamTop);
+      [4.62, 4.92, 5.22, 5.52, 5.82, 6.12, 6.38].forEach(function (bx) {
+        addBox(root, 0.06, 0.24, 0.06, bx, 1.56, -0.46, MAT.cream);
+      });
+      addBox(root, 0.08, 0.08, 1.00, 4.54, 1.72, 0, MAT.creamTop);
+      [-0.30, 0.0, 0.30].forEach(function (bz) {
+        addBox(root, 0.06, 0.24, 0.06, 4.54, 1.56, bz, MAT.cream);
+      });
+      addStair('st1', 6, 2, 1, 'z+', matTerra5, matTerra5);
+      addBox(root, 0.10, 0.65, 1.0, 5.54, 2.02, 1, matTerra5);
+      addBox(root, 0.10, 0.65, 1.0, 6.46, 2.02, 1, matTerra5);
+      addBox(root, 0.98, 1.0, 0.98, 6, 0.98, 1, MAT.cream);
+      var vortexA = buildPortalArch('p1a', 6, 2, 2);
+      var runePlane = h.addStartAltar(5, 1, 0);
+
+      // 3. 东崖（中右高崖）：深渊对岸独立砂岩峰柱 + 鼠尾草崖檐 + 虫洞门 B(p1b) -> L 型陶红金边悬臂转桥 piv5
+      addCliffMass(-1.0, 3.88, 6.0, 1.52, 0.98, 7.4, 7, 'lv5_east_cliff.glb');
+      addMistCluster(-1.0, -2.9, 6.0, 3.8, 5);
+      addBox(root, 1.18, 0.42, 3.16, -1.0, 3.92, 6.0, matSage5);
+      var vortexB = buildPortalArch('p1b', -1, 4, 7);
+      addTile('e0', -1, 4, 6, MAT.cream, MAT.creamTop, 0.62);
+      addTile('e1', -1, 4, 5, matSage5, matSageTop5, 0.62);
+
+      // 机关二(东崖悬臂)：L 型陶红金边悬臂转桥 piv5 (cx=1, y=4, cz=5) + 下方古铜双轮（无悬空长杆）
+      var pivGrp = new THREE.Group();
+      pivGrp.position.set(1, 4, 5);
+      root.add(pivGrp);
+      var pTiles5 = [
+        { id: 'pC', x: 0, z: 0 },
+        { id: 'pA', x: 0, z: 1 },
+        { id: 'pB', x: 1, z: 0 }
+      ];
+      pTiles5.forEach(function (pt) {
+        var tg = new THREE.Group();
+        addBox(tg, 0.98, 0.40, 0.98, pt.x, 0.27, pt.z, matTerra5);
+        addBox(tg, 1.06, 0.09, 1.06, pt.x, 0.50, pt.z, matBrass5);
+        addBox(tg, 0.92, 0.04, 0.92, pt.x, 0.53, pt.z, matTerra5);
+        tagMeta(tg, { id: pt.id, pivotId: 'piv5' });
+        pivGrp.add(tg);
+      });
+      var crankGrp5 = new THREE.Group();
+      crankGrp5.position.set(0, -0.20, 0);
+      var hub5 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.96, 12), matBrass5);
+      hub5.rotation.z = Math.PI / 2;
+      crankGrp5.add(hub5);
+      [-0.34, 0.34].forEach(function (wx) {
+        var wheel = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 8, 22), matBrass5);
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(wx, -0.20, 0);
+        crankGrp5.add(wheel);
+        for (var ci = 0; ci < 4; ci++) {
+          var spk = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.86, 8), matBrass5);
+          spk.rotation.x = ci * (Math.PI / 4);
+          spk.position.set(wx, -0.20, 0);
+          crankGrp5.add(spk);
+        }
+      });
+      tagMeta(crankGrp5, { id: 'pC', pivotId: 'piv5' });
+      pivGrp.add(crankGrp5);
+
+      // 4. 中崖（瀑布悬崖 + 滑动拱门桥 blk + 太阳金印 sw1 + 前向可见翡翠瀑布）
+      addCliffMass(5.45, 6.02, 4.25, 1.95, 1.32, 8.8, 8, 'lv5_mid_cliff.glb');
+      addMistCluster(5.45, -2.2, 4.25, 4.6, 5);
+      addBox(root, 3.25, 0.36, 2.85, 5.2, 6.08, 3.0, matSage5);
+      // 崖顶水槽 + 沿 -x/-z 绝壁倾泻而下的翡翠瀑布（225° 与 315° 均清晰可见）
+      var wfPool5 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.85), matWaterfall5);
+      wfPool5.position.set(3.95, 6.32, 2.95);
+      root.add(wfPool5);
+      var wfLip5 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.96, 12), matFoam5);
+      wfLip5.rotation.x = Math.PI / 2;
+      wfLip5.position.set(3.42, 6.18, 2.95);
+      root.add(wfLip5);
+      var wfMesh5 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 6.2, 0.96), matWaterfall5);
+      wfMesh5.position.set(3.26, 3.12, 2.95);
+      wfMesh5.rotation.z = 0.04;
+      root.add(wfMesh5);
+      addMistCluster(3.20, 0.22, 2.95, 1.9, 4);
+
+      addTile('m0', 4, 6, 2, matSage5, matSageTop5, 0.72);
+      // 嵌入式双古铜滑轨 (x=5, y=6.08, z=-0.4..2.4)
+      addBox(root, 0.96, 0.28, 3.1, 5, 5.96, 1.0, MAT.cream);
+      addBox(root, 0.12, 0.08, 2.95, 4.78, 6.12, 1.0, matBrass5);
+      addBox(root, 0.12, 0.08, 2.95, 5.22, 6.12, 1.0, matBrass5);
+
+      var blkGrp = new THREE.Group();
+      blkGrp.position.set(5, 6, 0);
+      root.add(blkGrp);
+      addBox(blkGrp, 0.96, 0.48, 0.96, 0, 0.26, 0, matSage5);
+      addBox(blkGrp, 1.02, 0.08, 1.02, 0, 0.50, 0, matSageTop5);
+      // 鼠尾草拱门门楼（骑跨滑轨桥面，陶红双柱 + 青铜太阳徽记，空心拱门可通行）
+      var gateArch5 = createHollowColonnade(1, 0.96, 1.42, 0.33, 0.88, 0.24, matSage5);
+      gateArch5.position.set(0, 0.52, 0);
+      blkGrp.add(gateArch5);
+      addBox(blkGrp, 0.14, 1.05, 0.30, -0.44, 1.04, 0, matTerra5);
+      addBox(blkGrp, 0.14, 1.05, 0.30, 0.44, 1.04, 0, matTerra5);
+      var gateBadge5 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.32, 14), matBrass5);
+      gateBadge5.rotation.x = Math.PI / 2;
+      gateBadge5.position.set(0, 1.66, 0);
+      blkGrp.add(gateBadge5);
+      [-0.28, 0.28].forEach(function (dz) {
+        var dot5 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), MAT.sliderDot);
+        dot5.position.set(0, 0.55, dz);
+        blkGrp.add(dot5);
+      });
+      tagMeta(blkGrp, { id: 'blk', sliderId: 'sh5' });
+
+      addTile('m1', 6, 6, 2, matSage5, matSageTop5, 0.72);
+      addTile('sw1', 6, 6, 3, MAT.cream, MAT.creamTop, 0.72);
+      var swPlate5 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch5);
+      swPlate5.position.set(6, 6.55, 3);
+      root.add(swPlate5);
+
+      // 5. 云端圣坛：翠玉天阶 (h1 -> st2 -> st2b) -> 四柱薄荷金顶观测亭 g(6,8,7)
+      var jadeGrp = new THREE.Group();
+      root.add(jadeGrp);
+      var smoothJade = 0;
+      function addJadeTile(id, x, y, z) {
+        var g = new THREE.Group();
+        addBox(g, 0.98, 0.46, 0.98, x, y + 0.25, z, matSage5);
+        addBox(g, 1.02, 0.08, 1.02, x, y + 0.48, z, matSageTop5);
+        tagMeta(g, { id: id });
+        jadeGrp.add(g);
+      }
+      addJadeTile('h1', 6, 6, 4);
+      addStair('st2', 6, 7, 5, 'z+', matJadeStair5, MAT.cream, jadeGrp);
+      addStair('st2b', 6, 8, 6, 'z+', matJadeStair5, MAT.cream, jadeGrp);
+
+      // 终点观测亭底座悬崖与四柱薄荷拱檐金顶穹庐 g(6,8,7)
+      addCliffMass(6, 8.05, 7, 1.25, 0.85, 5.6, 7, 'lv5_summit_cliff.glb');
+      addBox(root, 1.56, 0.42, 1.56, 6, 8.02, 7, matSage5);
+      addTile('g', 6, 8, 7, MAT.cream, MAT.creamTop, 0.56, { role: 'goal' });
+      var gazebo5 = new THREE.Group();
+      gazebo5.position.set(6, 8.52, 7);
+      root.add(gazebo5);
+      [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]].forEach(function (cp) {
+        var col = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 1.56, 10), MAT.cream);
+        col.position.set(cp[0], 0.78, cp[1]);
+        col.castShadow = true;
+        gazebo5.add(col);
+      });
+      // 四面鼠尾草拱券檐口（呼应概念图拱形圣亭）
+      [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(function (ang) {
+        var spandrel = createHollowColonnade(1, 0.96, 0.52, 0.34, 0.06, 0.14, matSage5);
+        spandrel.rotation.y = ang;
+        spandrel.position.set(Math.sin(ang) * 0.46, 1.18, Math.cos(ang) * 0.46);
+        gazebo5.add(spandrel);
+      });
+      var roofFrame5 = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 1.18), matSage5);
+      roofFrame5.position.y = 1.66;
+      gazebo5.add(roofFrame5);
+      var cornice5 = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.10, 1.30), MAT.creamTop);
+      cornice5.position.y = 1.78;
+      gazebo5.add(cornice5);
+      var dome5 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.52, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        MAT.gold
+      );
+      dome5.position.y = 1.82;
+      dome5.castShadow = true;
+      gazebo5.add(dome5);
+      var spire5 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 10), MAT.gold);
+      spire5.position.y = 2.44;
+      gazebo5.add(spire5);
+      tagMeta(gazebo5, { id: 'g', role: 'goal' });
+
+      // 圣星悬浮在观测亭四柱拱顶内部（与概念图一致）
+      var starRig5 = new THREE.Group();
+      starRig5.position.set(6, 9.48, 7);
+      root.add(starRig5);
+      var starMesh5 = createGoldenStar();
+      starMesh5.scale.setScalar(0.86);
+      starRig5.add(starMesh5);
+      var haloRing5 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 10, 28), MAT.goldRing);
+      starRig5.add(haloRing5);
+
+      var center3D5 = new THREE.Vector3(2.85, 4.75, 3.65);
+      var frustumCfg5 = { slim: 22.8, mid: 18.0, wide: 15.2 };
+      var pivSmooth5 = null;
+
+      return {
+        mode: 'l5_' + mode,
+        root: root,
+        hitMeshes: hits,
+        center3D: center3D5,
+        frustumCfg: frustumCfg5,
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () {
+          smoothJade = 0;
+          pivSmooth5 = null;
+        },
+        sync: function (world, tSec, blockById) {
+          var blk = blockById['blk'];
+          if (blk && blkGrp) blkGrp.position.set(blk.vx, blk.vy, blk.vz);
+
+          var pvObj = null;
+          for (var pk = 0; pk < (world.pivots || []).length; pk++) {
+            if (world.pivots[pk].id === 'piv5') { pvObj = world.pivots[pk]; break; }
+          }
+          var tRot = pvObj ? pvObj.rot : 0;
+          if (pivSmooth5 === null) pivSmooth5 = tRot;
+          var rDiff = tRot - pivSmooth5;
+          while (rDiff < -2) rDiff += 4;
+          while (rDiff > 2) rDiff -= 4;
+          if (rDiff < 0 && tRot === 0) rDiff += 4;
+          pivSmooth5 += rDiff * 0.22;
+          pivGrp.rotation.y = -pivSmooth5 * (Math.PI * 0.5);
+
+          var gateOn = Boolean(world.triggeredGroups && world.triggeredGroups['jadeAscent']);
+          smoothJade += ((gateOn ? 1 : 0) - smoothJade) * 0.16;
+          jadeGrp.visible = gateOn || smoothJade > 0.03;
+          jadeGrp.position.y = (1 - smoothJade) * -0.9;
+          swPlate5.position.y = gateOn ? 6.515 : 6.55;
+          swPlate5.material = gateOn ? MAT.goldDone : matSunSwitch5;
+
+          texWaterfall5.offset.y = tSec * 1.45;
+          vortexA.rotation.z = tSec * 1.8;
+          vortexB.rotation.z = -tSec * 1.8;
+          runePlane.rotation.z = tSec * 0.25;
+          starRig5.position.y = 9.48 + Math.sin(tSec * 2.2) * 0.06;
+          starMesh5.lookAt(camera.position);
+          starMesh5.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing5.lookAt(camera.position);
+          for (var mbi = 0; mbi < mistBillboards5.length; mbi++) {
+            mistBillboards5[mbi].lookAt(camera.position);
+          }
         }
       };
     }
@@ -3621,7 +4228,7 @@
         || 'normal';
       if (mode !== 'easy' && mode !== 'hard') mode = 'normal';
       var lvId = (world && world.level && !world.level.isTestLevel && world.level.id) || 0;
-      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4);
+      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4 || lvId === 5);
       var key = isBespoke ? ('l' + lvId + '_' + mode) : ('g_' + lvId + '_' + mode);
 
       if (!variants[key]) {
@@ -3633,6 +4240,8 @@
           variants[key] = buildLevel3Variant(mode);
         } else if (lvId === 4) {
           variants[key] = buildLevel4Variant(mode);
+        } else if (lvId === 5) {
+          variants[key] = buildLevel5Variant(mode);
         } else {
           variants[key] = buildGenericLevelVariant(world, key);
           genericOrder.push(key);

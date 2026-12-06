@@ -11,6 +11,10 @@
     {
       "name": "pkgLevels",
       "root": "subpackages/levels/"
+    },
+    {
+      "name": "pkgModels",
+      "root": "subpackages/models/"
     }
   ]
 }
