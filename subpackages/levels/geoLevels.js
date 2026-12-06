@@ -639,8 +639,8 @@
     if (level.isTestLevel) {
       return;
     }
-    if (level.id === 1 || level.id === 2 || level.id === 3) {
-      return; // 第1~3关三档难度均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
+    if (level.id === 1 || level.id === 2 || level.id === 3 || level.id === 4) {
+      return; // 第1~4关均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
     }
     if (mode === 'easy') {
       // 简单模式（2 选 1，均值约 10 步）：全 100 关统一补 1 段高阶单阶段终局 + 1 条断桥死路
@@ -1222,19 +1222,32 @@
       }
 
       case 4: {
-        tip = '前景石柱会遮挡等轴视线，挪开阻挡物再转视角即可拼通隐桥';
-        initView = 1;
+        // 第 4 关 · 移山见桥（1:1 对齐概念渲染图）：左前突出露台 + 前右玄石方尖碑滑块(sh4) + 左后薄荷拱廊与日晷转桥(piv4) + 右后金印与翠玉长阶 + 右上金顶圣坛
+        tip = '移开玄石让出视线，旋正日晷转桥并踩亮金印，沿翠玉天阶登顶';
+        initView = 2;
         sliders = [{ id: 'sh4', axis: 'z', min: 0, max: 2, init: 0 }];
-        var t4 = illusionTarget(0, 0, 0, 1, 0, 3, 2);
-        var g4 = illusionTarget(t4.x + 1, t4.y, t4.z, 1, 0, 0, 2);
+        pivots  = [{ id: 'piv4', cx: 6, cz: 4, init: 0 }];
         blocks = [
-          { id: 's',   x: -1, y: 0, z: 0, role: 'start', color: 'cream' },
-          { id: 'a1',  x: 0,  y: 0, z: 0, color: 'sage' },
-          { id: 'blk', x: 1,  y: 1, z: -1, walkable: false, role: 'slider', sliderId: 'sh4', color: 'terra' },
-          { id: 'sw',  x: t4.x, y: t4.y, z: t4.z, role: 'switch', color: 'cream' },
-          { id: 'h1',  x: t4.x + 1, y: t4.y, z: t4.z, hiddenUntilSwitch: true, color: 'sage' },
-          { id: 'b1',  x: g4.x, y: g4.y, z: g4.z, color: 'sage' },
-          { id: 'g',   x: g4.x + 1, y: g4.y, z: g4.z, role: 'goal', color: 'terra' }
+          { id: 's',     x: 2, y: 1, z: 0, role: 'start', color: 'cream' },
+          { id: 'a0',    x: 1, y: 1, z: 0, color: 'cream' },
+          { id: 'st1',   x: 1, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
+          { id: 'a1',    x: 1, y: 2, z: 2, color: 'cream' },
+          { id: 'blk',   x: 2, y: 3, z: 1, walkable: false, role: 'slider', sliderId: 'sh4', color: 'terra' },
+          { id: 'b0',    x: 4, y: 4, z: 0, color: 'sage' },
+          { id: 'b1',    x: 5, y: 4, z: 0, color: 'cream' },
+          { id: 'b2',    x: 6, y: 4, z: 0, color: 'sage' },
+          { id: 'st2',   x: 6, y: 5, z: 1, stairDir: 'z+', color: 'terra' },
+          { id: 'b3',    x: 6, y: 5, z: 2, color: 'cream' },
+          { id: 'pA',    x: 5, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'terra' },
+          { id: 'pC',    x: 6, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'cream' },
+          { id: 'pB',    x: 7, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'terra' },
+          { id: 'c0',    x: 6, y: 5, z: 6, color: 'sage' },
+          { id: 'st2b',  x: 5, y: 6, z: 6, stairDir: 'x-', color: 'terra' },
+          { id: 'sw1',   x: 4, y: 6, z: 6, role: 'switch', switchGroup: 'sunGate', color: 'terra' },
+          { id: 'h1',    x: 3, y: 6, z: 6, hiddenGroup: 'sunGate', color: 'sage' },
+          { id: 'st3',   x: 2, y: 7, z: 6, stairDir: 'x-', hiddenGroup: 'sunGate', color: 'sage' },
+          { id: 'st3b',  x: 1, y: 8, z: 6, stairDir: 'x-', hiddenGroup: 'sunGate', color: 'sage' },
+          { id: 'g',     x: 0, y: 8, z: 6, role: 'goal', color: 'cream', decorCap: 'battlement' }
         ];
         break;
       }

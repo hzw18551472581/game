@@ -139,8 +139,8 @@
         renderer.setThreeBridge({
           shouldRenderWorld: function (w) {
             if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
-            // 默认对已确认渲染的第 1、2、3 关全难度启用 Three.js；带 ?three=1 参数可按需预览后续关卡
-            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || urlParams.three;
+            // 默认对已确认渲染的第 1~4 关启用 Three.js；带 ?three=1 参数可按需预览后续关卡
+            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || w.level.id === 4 || urlParams.three;
           },
           prepareSceneFrame: function (uiCtx, w, st, width, height) {
             if (threeInitFailed || !threeSession) return false;
@@ -159,8 +159,7 @@
       }
     }
     var chapters = (levelsMod && levelsMod.GEO_CHAPTERS) || LIGHT_CHAPTERS;
-    var savedDiff = platform.getStorage(DIFF_STORAGE_KEY, 'normal');
-    var diffId = (urlParams.diff && DIFF_MAP[urlParams.diff]) ? urlParams.diff : (DIFF_MAP[savedDiff] ? savedDiff : 'normal');
+    var diffId = 'hard';
     var levels = levelsMod
       ? (typeof levelsMod.getLevelsForDifficulty === 'function' ? levelsMod.getLevelsForDifficulty(diffId) : levelsMod.GEO_LEVELS)
       : buildLightLevelsMeta();
@@ -217,28 +216,16 @@
       });
     }
 
-    // 三档难度各自独立存档（兼容旧版存档自动迁入 normal）
+    // 仅保留困难模式独立存档
     function loadStarsForDiff(dId) {
       var m = platform.getStorage(GEO_STORAGE_PREFIX + dId, null);
       if (m && typeof m === 'object') return m;
-      m = {};
-      if (dId === 'normal') {
-        var v2 = platform.getStorage(LEGACY_V2_KEY, null);
-        if (v2 && typeof v2 === 'object') {
-          for (var k2 in v2) if (v2[k2]) m[k2] = v2[k2];
-        } else {
-          var legacy = platform.getStorage(LEGACY_STORAGE_KEY, {}) || {};
-          for (var lk in legacy) if (legacy[lk]) m[lk] = 2;
-        }
-      }
-      return m;
+      return {};
     }
     var starsByDiff = {
-      easy: loadStarsForDiff('easy'),
-      normal: loadStarsForDiff('normal'),
       hard: loadStarsForDiff('hard')
     };
-    var starsMap = starsByDiff[diffId];
+    var starsMap = starsByDiff.hard;
 
     var screen = 'home'; // 'home' | 'play'
     var homeModal = null; // null | 'diff' | 'scene' | 'guide'
@@ -359,19 +346,9 @@
       homeModal = null;
     }
 
-    function switchDifficulty(nextDiffId) {
-      if (!DIFF_MAP[nextDiffId]) return;
-      diffId = nextDiffId;
-      platform.setStorage(DIFF_STORAGE_KEY, diffId);
-      if (levelsMod) {
-        levels = typeof levelsMod.getLevelsForDifficulty === 'function'
-          ? levelsMod.getLevelsForDifficulty(diffId)
-          : levelsMod.GEO_LEVELS;
-      } else {
-        ensureLevelsSubpackage(null, false);
-      }
-      starsMap = starsByDiff[diffId];
-      homeStageIdx = Math.floor(getContinueLevelIdx() / 10);
+    function switchDifficulty() {
+      diffId = 'hard';
+      starsMap = starsByDiff.hard;
     }
 
     function getLevelMaxMoves(par) {
@@ -706,7 +683,7 @@
       titleTap.count = 0;
       var par = getLevelPar(lv);
       world = geoEng.createWorld(lv);
-      if (lv && lv.id === 1 && !lv.isTestLevel && diffId === 'normal' && (!threeSession || threeInitFailed) && threeErrorMsg && threeErrorMsg !== 'ok') {
+      if (lv && lv.id === 1 && !lv.isTestLevel && (!threeSession || threeInitFailed) && threeErrorMsg && threeErrorMsg !== 'ok') {
         world.level = Object.assign({}, lv, { tip: 'WebGL未启用(' + threeErrorMsg + ')，已回退2D' });
       }
       world.parMoves = par;
@@ -728,7 +705,7 @@
         stageIntro.timer = 0;
       }
       if (!isTestLv) lastPlayedStageIdx = newStage;
-      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3));
+      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3 || lv.id === 4));
       camView.overview = false;
       // 第 1/2 关使用“完整设计图城堡 -> 轻柔拆散”叙事开场，保持正等轴视角与标准取景不歪斜
       camView.introTimer = isBespoke3D ? 0 : (renderer.isCorridor ? 1.85 : 1.35);

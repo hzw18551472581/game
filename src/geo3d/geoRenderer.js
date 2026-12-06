@@ -1941,8 +1941,7 @@
     var liveStars = overLimit ? '★☆☆' : (world.moves <= parM + 1 ? '★★★' : '★★☆');
     var yawDeg = ((Math.round(yaw * 180 / Math.PI) % 360) + 360) % 360;
     var faceTag = pFace === 'top' ? '' : ' · 🧗';
-    var diffTag = state.diffObj ? (state.diffObj.name + ' · ') : '';
-    var subText = diffTag + '步 ' + world.moves + '/' + maxM + ' · ' + liveStars + ' · ' + yawDeg + '°' + faceTag;
+    var subText = '步 ' + world.moves + '/' + maxM + ' · ' + liveStars + ' · ' + yawDeg + '°' + faceTag;
     ctx.fillStyle = overLimit ? '#d45a46' : '#6f5f63';
     ctx.font = '600 10px -apple-system, "PingFang SC", sans-serif';
     ctx.fillText(subText, titleCx, topY + barH / 2 + 11.5);
@@ -2146,8 +2145,7 @@
       var maxM2 = world.maxMoves || (par3 + 3);
       ctx.fillStyle = '#786b6f';
       ctx.font = '600 11.5px -apple-system, "PingFang SC", sans-serif';
-      var diffLabel = state.diffObj ? ('[' + state.diffObj.name + '·' + state.diffObj.tag + '] ') : '';
-      ctx.fillText(diffLabel + '操作 ' + world.moves + '/' + maxM2 + ' 步（3★ ≤ ' + par3 + ' 步）', width / 2, cy0 + 102);
+      ctx.fillText('操作 ' + world.moves + '/' + maxM2 + ' 步（3★ ≤ ' + par3 + ' 步）', width / 2, cy0 + 102);
 
       // 当前 10 关阶段集星进度条（紧凑胶囊）
       var reqS = state.stageReqStars || 20;
@@ -2743,7 +2741,7 @@
     drawMiniStar(rowX + 20, pillY + 14, 6.2, true);
     ctx.fillStyle = '#d47c14';
     ctx.font = '800 13px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(diffObj.name + '总星 ' + totalStars + ' / 300', width / 2 + 7, pillY + 14.5);
+    ctx.fillText('总星 ' + totalStars + ' / 300', width / 2 + 7, pillY + 14.5);
 
     // 4. 3D 糖果果冻质感主 CTA 按钮（带底部厚边 + 顶部柔光反光 + 呼吸微动）
     var ctaW = Math.min(248, cardW - 22);
@@ -2808,9 +2806,8 @@
       this.hitZones.push({ id: hitId, x: dx, y: dy, w: dockW, h: dockH });
     }.bind(this);
 
-    drawDockBtn(dockX, dockY1, diffObj.icon || '🧭', diffObj.name, diffObj.color || '#ee9430', 'rgba(130, 82, 40, 0.24)', 'geo_open_diff_modal');
-    drawDockBtn(dockX, dockY2, sceneId === 'anime' ? '🌸' : '🧸', sceneId === 'anime' ? '动漫' : '童话', sceneId === 'anime' ? '#f06c9c' : '#4fa8d6', 'rgba(66, 98, 138, 0.24)', 'geo_open_scene_modal');
-    drawDockBtn(dockX, dockY3, '📖', '玩法', '#32b88a', 'rgba(42, 118, 92, 0.24)', 'geo_open_guide_modal');
+    drawDockBtn(dockX, dockY1, sceneId === 'anime' ? '🌸' : '🧸', sceneId === 'anime' ? '动漫' : '童话', sceneId === 'anime' ? '#f06c9c' : '#4fa8d6', 'rgba(66, 98, 138, 0.24)', 'geo_open_scene_modal');
+    drawDockBtn(dockX, dockY2, '📖', '玩法', '#32b88a', 'rgba(42, 118, 92, 0.24)', 'geo_open_guide_modal');
     var leftDockX = Math.max(10, cardX - 2);
     drawDockBtn(leftDockX, dockY1, '🧪', '测试', '#8c6ef0', 'rgba(92, 68, 168, 0.24)', 'geo_open_test_level');
 
