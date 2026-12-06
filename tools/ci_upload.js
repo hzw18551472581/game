@@ -23,11 +23,51 @@ if (typeof net.setDefaultAutoSelectFamily === 'function') {
   net.setDefaultAutoSelectFamily(false);
 }
 
+var dohIpv4Cache = Object.create(null);
+function resolveViaAliDoh(hostname) {
+  return new Promise(function (resolve) {
+    var timer = setTimeout(function () { resolve(''); }, 4000);
+    origHttpsReq.call(https, 'https://dns.alidns.com/resolve?name=' + encodeURIComponent(hostname) + '&type=1', function (res) {
+      var body = '';
+      res.on('data', function (c) { body += c; });
+      res.on('end', function () {
+        clearTimeout(timer);
+        try {
+          var data = JSON.parse(body);
+          var ans = Array.isArray(data.Answer) ? data.Answer : [];
+          var rec = ans.find(function (a) { return a && a.type === 1 && /^\d+\.\d+\.\d+\.\d+$/.test(a.data); });
+          resolve(rec ? rec.data : '');
+        } catch (e) {
+          resolve('');
+        }
+      });
+    }).on('error', function () {
+      clearTimeout(timer);
+      resolve('');
+    }).end();
+  });
+}
+
+function isClashFakeIp(ip) {
+  return typeof ip === 'string' && /^198\.1[89]\./.test(ip);
+}
+
 var origLookup = dns.lookup;
 dns.lookup = function (hostname, options, cb) {
   if (typeof options === 'function') {
     cb = options;
     options = {};
+  }
+  var wantAll = !!(options && typeof options === 'object' && options.all);
+  var cached = dohIpv4Cache[hostname];
+  if (cached) {
+    return process.nextTick(function () {
+      if (wantAll) {
+        cb(null, [{ address: cached, family: 4 }]);
+      } else {
+        cb(null, cached, 4);
+      }
+    });
   }
   var opts = Object.assign({}, typeof options === 'object' && options ? options : {}, { family: 4 });
   return origLookup.call(dns, hostname, opts, function (err, addr, fam) {
@@ -88,6 +128,19 @@ var ci = require(ciRoot);
 
 (async function () {
   var t0 = Date.now();
+  // 若本地开启了 Clash/Meta TUN Fake-IP（198.18.x.x），预解析真实 IPv4 避免走本地 IPv6 出口
+  await new Promise(function (resolve) {
+    origLookup.call(dns, 'servicewechat.com', { family: 4 }, async function (err, addr) {
+      if (!err && isClashFakeIp(addr)) {
+        var realIp = await resolveViaAliDoh('servicewechat.com');
+        if (realIp) {
+          dohIpv4Cache['servicewechat.com'] = realIp;
+          console.log('[ci_upload] Clash Fake-IP detected (' + addr + '), pinned servicewechat.com -> ' + realIp);
+        }
+      }
+      resolve();
+    });
+  });
   var project = new ci.Project({
     appid: cfg.appid,
     type: 'miniGame',
