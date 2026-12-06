@@ -2643,6 +2643,7 @@
     ctx.beginPath();
     ctx.arc(px, py - 21, 5.8, 0, Math.PI * 2);
     ctx.fill();
+    this.hitZones.push({ id: 'geo_home_secret_hero', x: cBaseX - 28, y: heroY - 56, w: 56, h: 56 });
     if (hStyle.visor) {
       ctx.fillStyle = '#38f2ff';
       ctx.fillRect(px - 4.5, py - 22.5, 9, 3);

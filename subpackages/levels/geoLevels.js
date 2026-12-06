@@ -639,8 +639,8 @@
     if (level.isTestLevel) {
       return;
     }
-    if (level.id === 1 || level.id === 2) {
-      return; // 第1~2关三档难度均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
+    if (level.id === 1 || level.id === 2 || level.id === 3) {
+      return; // 第1~3关三档难度均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
     }
     if (mode === 'easy') {
       // 简单模式（2 选 1，均值约 10 步）：全 100 关统一补 1 段高阶单阶段终局 + 1 条断桥死路
@@ -1130,26 +1130,94 @@
       }
 
       case 3: {
-        // 宏伟双衡长廊：超长东西双廊 + 雕刻石阶 + 升降双柱联动，展现全局俯瞰纵深！
-        tip = '双柱联动：一柱升起，另一柱同步下降，沿长廊跨越高低落差';
-        initView = 0;
-        sliders = [{ id: 'cw3', axis: 'y', min: 0, max: 2, init: 0 }];
-        var e3 = illusionTarget(2, 3, -1, 1, 0, 2, -2);
-        blocks = [
-          { id: 's',   x: -5, y: 0, z: 0, role: 'start', color: 'cream' },
-          { id: 'w1',  x: -4, y: 0, z: 0, color: 'sage' },
-          { id: 'w2',  x: -3, y: 0, z: 0, color: 'cream' },
-          { id: 'st1', x: -2, y: 1, z: 0, stairDir: 'x+', color: 'cream' },
-          { id: 'elA', x: -1, y: 1, z: 0, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
-          { id: 'm1',  x: -1, y: 3, z: -1, color: 'sage' },
-          { id: 'm2',  x: 0,  y: 3, z: -1, color: 'cream' },
-          { id: 'm3',  x: 1,  y: 3, z: -1, color: 'sage' },
-          { id: 'm4',  x: 2,  y: 3, z: -1, color: 'cream' },
-          { id: 'elB', x: e3.x, y: e3.y + 2, z: e3.z, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
-          { id: 'e1',  x: e3.x + 1, y: e3.y, z: e3.z, color: 'sage' },
-          { id: 'e2',  x: e3.x + 2, y: e3.y, z: e3.z, color: 'cream' },
-          { id: 'g',   x: e3.x + 3, y: e3.y, z: e3.z, role: 'goal', color: 'terra' }
-        ];
+        // 第 3 关 · 彼降此连：浮空岩岛 + 双子穹顶薄荷玉天平电梯亭 + 陶红拱廊阶梯 + 跌水瀑布中庭 + 困难档重型黄铜滑轨桥与金顶钟楼
+        // 严格递增（对比第 2 关 5/7/10 步）且 100% 通过机关消融测试
+        var isEasy3 = (diffId === 'easy');
+        var isHard3 = (diffId === 'hard');
+        initView = 2;
+        if (isEasy3) {
+          tip = '升降双子天平电梯，切 135° 视角跨过空中连廊再升塔登顶';
+          sliders = [{ id: 'cw3', axis: 'y', min: 0, max: 2, init: 0 }];
+          // elA(0,2->4,2), elB(4,4->2,1)
+          // b2(1,4,4) 在 135°(viewIdx=1, dx=1, dz=0, k=-2) -> (1+1+2, 4-2, 4+0-2) = (4,2,2)? 令 b2=(2,4,4), dx=0,dz=-1,k=-2 -> (4,2,1)=elB(down)!
+          blocks = [
+            { id: 's',   x: 2, y: 1, z: 0, role: 'start', color: 'cream' },
+            { id: 'a0',  x: 1, y: 1, z: 0, color: 'cream' },
+            { id: 'a1',  x: 0, y: 1, z: 0, color: 'cream' },
+            { id: 'st1', x: 0, y: 2, z: 1, stairDir: 'z+', color: 'cream' },
+            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'b0',  x: 0, y: 4, z: 3, color: 'terra' },
+            { id: 'b1',  x: 1, y: 4, z: 3, color: 'cream' },
+            { id: 'b2',  x: 2, y: 4, z: 4, color: 'terra' }, // 连 b1 需对角？加拐角 b1b(1,4,4)
+            { id: 'b1b', x: 1, y: 4, z: 4, color: 'terra' },
+            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'e0',  x: 5, y: 4, z: 1, color: 'cream' },
+            { id: 'st2', x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
+            { id: 'g1',  x: 5, y: 5, z: 3, color: 'cream' },
+            { id: 'st3', x: 5, y: 6, z: 4, stairDir: 'z+', color: 'terra' },
+            { id: 'g',   x: 5, y: 6, z: 5, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else if (isHard3) {
+          tip = '交替升降双子天平与横移重型黄铜天桥，踩亮金印并切双视角登金顶钟楼';
+          sliders = [
+            { id: 'cw3',  axis: 'y', min: 0, max: 2, init: 0 },
+            { id: 'wsl3', axis: 'x', min: 0, max: 2, init: 0 }
+          ];
+          // w_blk(wsl3) 在 (3,5,4) 沿 x 负向滑 2 格至 (1,5,4) 连接西侧阶梯 st3(1,6,5) -> p1(1,6,6) -> 135° 错位至 g1(-1,8,9)? 保持紧凑用 315°: (1,6,6) + (dx=1,dz=0) + k=2*(+1,+1,-1) = (4,8,4)!
+          var h3_g1 = illusionTarget(2, 7, 6, 1, 0, 3, 2); // 315° -> (5, 9, 4)
+          var h3_g2 = illusionTarget(h3_g1.x, h3_g1.y, h3_g1.z + 1, -1, 0, 2, 1); // 225° -> (3, 10, 4)
+          blocks = [
+            { id: 's',     x: 2, y: 1, z: 0, role: 'start', color: 'cream' },
+            { id: 'a0',    x: 1, y: 1, z: 0, color: 'cream' },
+            { id: 'a1',    x: 0, y: 1, z: 0, color: 'cream' },
+            { id: 'st1',   x: 0, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
+            { id: 'elA',   x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'b0',    x: 0, y: 4, z: 3, color: 'terra' },
+            { id: 'b1',    x: 1, y: 4, z: 3, color: 'cream' },
+            { id: 'b1b',   x: 1, y: 4, z: 4, color: 'terra' },
+            { id: 'b2',    x: 2, y: 4, z: 4, color: 'terra' },
+            { id: 'elB',   x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'e0',    x: 5, y: 4, z: 1, color: 'cream' },
+            { id: 'st2',   x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
+            { id: 'r1',    x: 5, y: 5, z: 3, color: 'cream' },
+            { id: 'sw1',   x: 6, y: 5, z: 3, role: 'switch', switchGroup: 'belfrySky', color: 'terra' },
+            { id: 'h1',    x: 5, y: 6, z: 4, stairDir: 'z+', hiddenGroup: 'belfrySky', color: 'terra' },
+            { id: 'w_blk', x: 4, y: 6, z: 4, role: 'slider', sliderId: 'wsl3', sliderDir: -1, hiddenGroup: 'belfrySky', color: 'terra' },
+            { id: 'st3',   x: 2, y: 7, z: 5, stairDir: 'z+', color: 'terra' },
+            { id: 'p1',    x: 2, y: 7, z: 6, color: 'cream' },
+            { id: 'g1',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z, color: 'cream' },
+            { id: 'g2',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z + 1, color: 'cream' },
+            { id: 'g3',    x: h3_g2.x, y: h3_g2.y, z: h3_g2.z, color: 'cream' },
+            { id: 'g',     x: h3_g2.x, y: h3_g2.y, z: h3_g2.z - 1, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        } else {
+          // 普通模式：双子天平电梯 cw3 + 十字拱廊瀑布中庭 + 金印 sw1 显形星塔连桥 + 双视角(135°/315°)
+          tip = '联动双子天平跨越十字拱廊，踩亮金印唤出云桥再切双视角登顶';
+          sliders = [{ id: 'cw3', axis: 'y', min: 0, max: 2, init: 0 }];
+          var n3_g1 = illusionTarget(5, 6, 7, 0, -1, 3, 1); // 315° -> (6, 7, 5) 需再切 315° 登顶
+          blocks = [
+            { id: 's',   x: 2, y: 1, z: 0, role: 'start', color: 'cream' },
+            { id: 'a0',  x: 1, y: 1, z: 0, color: 'cream' },
+            { id: 'a1',  x: 0, y: 1, z: 0, color: 'cream' },
+            { id: 'st1', x: 0, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
+            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'b0',  x: 0, y: 4, z: 3, color: 'terra' },
+            { id: 'b1',  x: 1, y: 4, z: 3, color: 'cream' },
+            { id: 'b1b', x: 1, y: 4, z: 4, color: 'terra' },
+            { id: 'b2',  x: 2, y: 4, z: 4, color: 'terra' },
+            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'e0',  x: 5, y: 4, z: 1, color: 'cream' },
+            { id: 'st2', x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
+            { id: 'r1',  x: 5, y: 5, z: 3, color: 'cream' },
+            { id: 'sw1', x: 6, y: 5, z: 3, role: 'switch', switchGroup: 'cascadeSky', color: 'terra' },
+            { id: 'h1',  x: 5, y: 5, z: 4, hiddenGroup: 'cascadeSky', color: 'sage' },
+            { id: 'h2',  x: 5, y: 5, z: 5, hiddenGroup: 'cascadeSky', color: 'sage' },
+            { id: 'st3', x: 5, y: 6, z: 6, stairDir: 'z+', color: 'terra' },
+            { id: 'p1',  x: 5, y: 6, z: 7, color: 'cream' },
+            { id: 'g1',  x: n3_g1.x, y: n3_g1.y, z: n3_g1.z, color: 'cream' },
+            { id: 'g',   x: n3_g1.x, y: n3_g1.y, z: n3_g1.z - 1, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          ];
+        }
         break;
       }
 

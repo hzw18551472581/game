@@ -249,6 +249,7 @@
     var lastPlayedStageIdx = -1;
     var homeToast = { text: '', timer: 0 };
     var titleTap = { count: 0, lastAt: 0 };
+    var heroTap = { count: 0, lastAt: 0 };
     var stageIntro = { active: false, timer: 0, duration: 2.35, stageIdx: 0 };
     var levelIdx = 0;
 
@@ -401,12 +402,16 @@
       return sum;
     }
 
+    var unlockAllLevels = false; // 默认恢复正常解锁；连续点击首页顶部小人 3 下可切换全关卡彩蛋
+
     function isStageUnlocked(sIdx) {
+      if (unlockAllLevels) return true;
       if (sIdx <= 0) return true;
       return getStageStars(sIdx - 1) >= STAGE_REQ_STARS;
     }
 
     function isLevelUnlocked(lvId) {
+      if (unlockAllLevels) return true;
       if (lvId <= 1) return true;
       var sIdx = Math.floor((lvId - 1) / 10);
       if (!isStageUnlocked(sIdx)) return false;
@@ -814,6 +819,21 @@
       var hud = renderer.hitTestHud(pt.x, pt.y);
       if (hud) {
         if (hud.id === 'noop') return;
+        if (hud.id === 'geo_home_secret_hero') {
+          var hNow = Date.now();
+          if (hNow - heroTap.lastAt < 1200) heroTap.count += 1;
+          else heroTap.count = 1;
+          heroTap.lastAt = hNow;
+          if (heroTap.count >= 3) {
+            heroTap.count = 0;
+            unlockAllLevels = !unlockAllLevels;
+            sound.playWin();
+            showHomeToast(unlockAllLevels ? '✨ 彩蛋已开启：全部 100 关已解锁！' : '已关闭全关卡解锁彩蛋');
+          } else {
+            sound.playRotate(false);
+          }
+          return;
+        }
         if (hud.id === 'geo_home_continue') {
           var contIdx = getContinueLevelIdx();
           var firstTimeL1 = (contIdx === 0 && getTotalStars() === 0);
