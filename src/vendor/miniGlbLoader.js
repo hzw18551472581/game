@@ -74,7 +74,7 @@
       });
     }
     if (typeof fetch === 'function') {
-      var fetchUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=20261207f';
+      var fetchUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=20261207h';
       return fetch(fetchUrl).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + url);
         return res.arrayBuffer();

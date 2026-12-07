@@ -2385,7 +2385,234 @@
     // -------------------------------------------------------------------------
     // 构建第 2 关 · 方塔回环三档 1:1 概念图立体水镜圣庭（坐标严格与 geoLevels case 2 对齐！）
     // -------------------------------------------------------------------------
+    function buildLevel2HardGlb() {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addHitBox(parent, id, x, y, z, sx, sy, sz, extraMeta) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(sx || 0.98, sy || 0.56, sz || 0.98), hitMatInvisible);
+        m.position.set(x, y, z);
+        parent.add(m);
+        var meta = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) meta[ek] = extraMeta[ek]; }
+        tagMeta(m, meta);
+        return m;
+      }
+
+      // 1. 模块化 Blender GLB 挂载（官方低饱和莫兰迪软黏土规范，assets/blend/lv2_hard_modular.blend + 模块化 .glb）
+      mountModularGlb(root, 'lv2_hard_cliff.glb', 0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.006 });
+      mountModularGlb(root, 'lv2_hard_arch.glb',  0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.0055 });
+
+      // 中央浅薄荷水镜池（动态微澜）
+      var pool = createWaterPool(3.4, 3.4);
+      pool.position.set(3.0, 1.48, 2.6);
+      root.add(pool);
+
+      // 起点太阳符文（y = 1.525）
+      var runePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.96, 0.96),
+        new THREE.MeshBasicMaterial({ map: texRune, transparent: true, depthWrite: false })
+      );
+      runePlane.rotation.x = -Math.PI / 2;
+      runePlane.position.set(0, 1.525, -4);
+      root.add(runePlane);
+
+      // 双虫洞传送光环（嵌入 Blender 雕刻拱门内）
+      var portalArches = [];
+      var p1aGlow = createPortalArch(-Math.PI / 2);
+      p1aGlow.position.set(-1.36, 2.52, 1.0);
+      p1aGlow.scale.setScalar(0.88);
+      root.add(p1aGlow);
+      portalArches.push(p1aGlow);
+      var p1bGlow = createPortalArch(0);
+      p1bGlow.position.set(6.0, 5.52, 1.64);
+      p1bGlow.scale.setScalar(0.88);
+      root.add(p1bGlow);
+      portalArches.push(p1bGlow);
+
+      // 静态可走/交互隐形碰撞盒（零延迟精准点击）
+      addHitBox(root, 's', 0, 1.25, -4, 1.6, 0.6, 1.6);
+      addHitBox(root, 'st1', 0, 2.0, -3, 1.0, 1.0, 1.0);
+      addHitBox(root, 'a0', 0, 2.25, -2, 1.0, 0.56, 1.0);
+      addHitBox(root, 'a1', 0, 2.25, -1, 1.0, 0.56, 1.0);
+      addHitBox(root, 'a2', 0, 2.25, 1, 1.0, 0.56, 1.0);
+      addHitBox(root, 'p1a', -1, 2.25, 1, 1.05, 0.6, 1.05, { role: 'portal' });
+      addHitBox(root, 'p1b', 6, 5.25, 2, 1.05, 0.6, 1.05, { role: 'portal' });
+      addHitBox(root, 'u0', 6, 5.25, 3, 1.0, 0.56, 1.0);
+      addHitBox(root, 'u1', 6, 5.25, 5, 1.0, 0.56, 1.0);
+      addHitBox(root, 'dc_st', 7, 6.0, 5, 1.0, 1.0, 1.0);
+      addHitBox(root, 'dc_top', 8, 6.25, 5, 1.0, 0.56, 1.0);
+      addHitBox(root, 'c_out', 2, 5.25, 6, 1.0, 0.56, 1.0);
+
+      // 2. 复用模块化活动拆件：雕花金门 f_blk(0,3,-1)、双滑块 s1(-1,2,0) & s2(7,5,4)、日印开关 sw1(6,5,6)、隐形天桥 h1/h2
+      var fenceGateGrp = new THREE.Group();
+      fenceGateGrp.position.set(0, 3, -1);
+      root.add(fenceGateGrp);
+      var gateSub = mountModularGlb(fenceGateGrp, 'kit_golden_gate_door.glb', 0, 0, 0, {
+        flatShading: false, tagMeta: tagMeta, meta: { id: 'f_blk', sliderId: 'f1' }
+      });
+      gateSub.rotation.y = Math.PI / 2;
+      addHitBox(fenceGateGrp, 'f_blk', 0, 0.08, 0, 0.92, 1.15, 0.42, { sliderId: 'f1' });
+
+      var sliderS1Grp = new THREE.Group();
+      sliderS1Grp.position.set(-1, 2, 0);
+      root.add(sliderS1Grp);
+      mountModularGlb(sliderS1Grp, 'kit_slider_block.glb', 0, 0, 0, {
+        flatShading: false, tagMeta: tagMeta, meta: { id: 'sl', sliderId: 's1' }
+      });
+      addHitBox(sliderS1Grp, 'sl', 0, 0.28, 0, 1.04, 0.62, 1.02, { sliderId: 's1' });
+
+      var sliderS2Grp = new THREE.Group();
+      sliderS2Grp.position.set(7, 5, 4);
+      root.add(sliderS2Grp);
+      mountModularGlb(sliderS2Grp, 'kit_slider_block.glb', 0, 0, 0, {
+        flatShading: false, tagMeta: tagMeta, meta: { id: 'sl2', sliderId: 's2' }
+      });
+      addHitBox(sliderS2Grp, 'sl2', 0, 0.28, 0, 1.04, 0.62, 1.02, { sliderId: 's2' });
+
+      var sw1Grp = new THREE.Group();
+      sw1Grp.position.set(6, 5, 6);
+      root.add(sw1Grp);
+      var swBtnGlb = mountModularGlb(sw1Grp, 'kit_sun_switch_btn.glb', 0, 0, 0, {
+        flatShading: false, tagMeta: tagMeta, meta: { id: 'sw1' }
+      });
+      addHitBox(sw1Grp, 'sw1', 0, 0.35, 0, 1.04, 0.68, 1.04);
+
+      var hiddenGroupObj = new THREE.Group();
+      root.add(hiddenGroupObj);
+      var smoothHiddenMix = 0;
+      [{ id: 'h1', x: 5 }, { id: 'h2', x: 4 }].forEach(function (hb) {
+        mountModularGlb(hiddenGroupObj, 'kit_sky_bridge_tile.glb', hb.x, 5, 6, {
+          flatShading: false, tagMeta: tagMeta, meta: { id: hb.id }
+        });
+        addHitBox(hiddenGroupObj, hb.id, hb.x, 5.28, 6, 1.0, 0.56, 1.0);
+      });
+
+      // 3. 中庭上层 90° 手摇转桥 pv1 (3, 5, 7)
+      var pivotGrp = new THREE.Group();
+      pivotGrp.position.set(3, 5, 7);
+      root.add(pivotGrp);
+      mountModularGlb(pivotGrp, 'lv2_hard_pivot.glb', 0, 0, 0, {
+        flatShading: false, tagMeta: tagMeta, meta: { id: 'pv_hub', pivotId: 'pv1' }
+      });
+      addHitBox(pivotGrp, 'pv_hub', 0, 0.1, 0, 1.04, 1.2, 1.04, { pivotId: 'pv1' });
+      addHitBox(pivotGrp, 'pv_arm', 0, 0.28, -1, 1.02, 0.62, 1.04, { pivotId: 'pv1' });
+      var smoothPvRot = null;
+
+      // 4. 三层高空天台 m1(6,8,3) -> m2(6,8,4) + 通关合拢动画
+      var midIslandGrp = new THREE.Group();
+      root.add(midIslandGrp);
+      mountModularGlb(midIslandGrp, 'lv2_hard_mid_island.glb', 0, 0, 0, { flatShading: false });
+      addHitBox(midIslandGrp, 'm1', 6, 8.25, 3, 1.0, 0.56, 1.0);
+      addHitBox(midIslandGrp, 'm2', 6, 8.25, 4, 1.0, 0.56, 1.0);
+
+      // 5. 浮空星星穹顶圣塔 g1(4,10,7) -> st4(4,11,8) -> g(4,11,9)
+      var heroGrp = new THREE.Group();
+      root.add(heroGrp);
+      mountModularGlb(heroGrp, 'lv2_hard_hero_tower.glb', 0, 0, 0, { flatShading: false });
+      addHitBox(heroGrp, 'g1', 4, 10.25, 7, 1.04, 0.56, 1.04);
+      addHitBox(heroGrp, 'st4', 4, 11.0, 8, 1.0, 1.0, 1.0);
+      addHitBox(heroGrp, 'g', 4, 11.6, 9, 1.45, 1.8, 1.45);
+
+      var starBaseY = 12.28;
+      var starRig = new THREE.Group();
+      starRig.position.set(4, starBaseY, 9);
+      heroGrp.add(starRig);
+      var starMesh = createGoldenStar();
+      starMesh.scale.setScalar(0.76);
+      starRig.add(starMesh);
+      var haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 10, 28), MAT.goldRing);
+      starRig.add(haloRing);
+      var haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.020, 10, 32), MAT.goldRing);
+      starRig.add(haloRing2);
+      if (texStarGlow) {
+        var sgSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.82, depthWrite: false }));
+        sgSp.scale.set(1.85, 1.85, 1);
+        starRig.add(sgSp);
+      }
+
+      var cVec = new THREE.Vector3(3.15, 5.45, 2.85);
+      var fCfg = { slim: 30.8, mid: 24.4, wide: 20.4 };
+      var winMidDelta = { x: 0, y: -1.85, z: 0 };
+      var winHeroDelta = { x: 2, y: -3.85, z: -2 };
+      var winCenterVec = new THREE.Vector3(cVec.x + 0.35, cVec.y - 0.95, cVec.z - 0.35);
+      var winFrustumCfg = { slim: fCfg.slim * 0.88, mid: fCfg.mid * 0.88, wide: fCfg.wide * 0.88 };
+      var wizOff = { x: 0, y: 0, z: 0 };
+
+      return {
+        mode: 'l2_hard',
+        root: root,
+        hitMeshes: hits,
+        center3D: cVec,
+        frustumCfg: fCfg,
+        winCenter3D: winCenterVec,
+        winFrustumCfg: winFrustumCfg,
+        wizardOffset: wizOff,
+        resetSmooth: function () {
+          smoothPvRot = null;
+          wizOff.x = 0; wizOff.y = 0; wizOff.z = 0;
+          midIslandGrp.position.set(0, 0, 0);
+          heroGrp.position.set(0, 0, 0);
+        },
+        sync: function (world, tSec, blockById) {
+          var slBlk = blockById.sl, sl2Blk = blockById.sl2, fBlk = blockById.f_blk;
+          if (slBlk) sliderS1Grp.position.set(slBlk.vx, slBlk.vy, slBlk.vz);
+          if (sl2Blk) sliderS2Grp.position.set(sl2Blk.vx, sl2Blk.vy, sl2Blk.vz);
+          if (fBlk) {
+            var fOpen = Math.max(0, Math.min(1, fBlk.vy - 3));
+            fenceGateGrp.position.set(fBlk.vx, 3 - fOpen * 0.98, fBlk.vz);
+            fenceGateGrp.visible = fOpen < 0.95;
+          }
+          var pv1 = (world.pivots && world.pivots[0]) || null;
+          var targetRot = pv1 ? pv1.rot : 2;
+          if (smoothPvRot === null) smoothPvRot = targetRot;
+          var rotDiff = targetRot - smoothPvRot;
+          while (rotDiff < -2) rotDiff += 4;
+          while (rotDiff > 2) rotDiff -= 4;
+          if (rotDiff < 0 && targetRot === 0) rotDiff += 4;
+          smoothPvRot += rotDiff * 0.22;
+          pivotGrp.rotation.y = -smoothPvRot * (Math.PI * 0.5);
+
+          var skyOn = Boolean(world.triggeredGroups && world.triggeredGroups.sanctuarySky);
+          smoothHiddenMix += ((skyOn ? 1 : 0) - smoothHiddenMix) * 0.16;
+          hiddenGroupObj.visible = skyOn || smoothHiddenMix > 0.03;
+          hiddenGroupObj.position.y = (1 - smoothHiddenMix) * -0.9;
+          swBtnGlb.position.y = skyOn ? -0.05 : 0.0;
+
+          if (pool && pool.userData.water) {
+            pool.userData.water.position.y = 0.06 + Math.sin(tSec * 2.0) * 0.014;
+          }
+          for (var pi = 0; pi < portalArches.length; pi++) {
+            var pa = portalArches[pi];
+            if (pa.userData.ring) {
+              pa.userData.ring.rotation.z = tSec * (pi % 2 === 0 ? 1.6 : -1.6);
+              pa.userData.ring.scale.setScalar(0.92 + Math.sin(tSec * 3.4 + pi) * 0.10);
+            }
+            if (pa.userData.glow) pa.userData.glow.material.opacity = 0.52 + Math.sin(tSec * 3.2 + pi) * 0.20;
+          }
+          var wm2 = computeCastleAssembleMix(world);
+          var wLift2 = Math.sin(wm2 * Math.PI) * 0.18;
+          midIslandGrp.position.set(winMidDelta.x * wm2, winMidDelta.y * wm2 + wLift2 * 0.75, winMidDelta.z * wm2);
+          var hX2 = winHeroDelta.x * wm2, hY2 = winHeroDelta.y * wm2 + wLift2, hZ2 = winHeroDelta.z * wm2;
+          heroGrp.position.set(hX2, hY2, hZ2);
+          if (world.won) { wizOff.x = hX2; wizOff.y = hY2; wizOff.z = hZ2; }
+          else { wizOff.x = 0; wizOff.y = 0; wizOff.z = 0; }
+          starRig.position.y = starBaseY + Math.sin(tSec * 2.2) * 0.07;
+          starMesh.lookAt(camera.position);
+          starMesh.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing.lookAt(camera.position);
+          haloRing2.lookAt(camera.position);
+          haloRing2.rotateZ(-tSec * 0.5);
+          runePlane.rotation.z = tSec * 0.25;
+        }
+      };
+    }
+
     function buildLevel2Variant(mode) {
+      if (mode === 'hard') return buildLevel2HardGlb();
       var root = new THREE.Group();
       scene.add(root);
       var hits = [];
@@ -3163,7 +3390,231 @@
     // -------------------------------------------------------------------------
     // 构建第 3 关 · 彼降此连三档 1:1 概念图精雕浮空圣殿（坐标严格与 geoLevels case 3 对齐！）
     // -------------------------------------------------------------------------
+    function buildLevel3HardGlb() {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addHitBox(parent, id, x, y, z, sx, sy, sz, extraMeta) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(sx || 0.98, sy || 0.56, sz || 0.98), hitMatInvisible);
+        m.position.set(x, y, z);
+        parent.add(m);
+        var meta = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) meta[ek] = extraMeta[ek]; }
+        tagMeta(m, meta);
+        return m;
+      }
+
+      // 1. 模块化 Blender GLB 挂载（官方低饱和莫兰迪软黏土规范，assets/blend/lv3_hard_modular.blend）
+      mountModularGlb(root, 'lv3_hard_cliff.glb', 0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.006 });
+      mountModularGlb(root, 'lv3_hard_arch.glb',  0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.0055 });
+
+      var runePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.96, 0.96),
+        new THREE.MeshBasicMaterial({ map: texRune, transparent: true, depthWrite: false })
+      );
+      runePlane.rotation.x = -Math.PI / 2;
+      runePlane.position.set(2, 1.525, 0);
+      root.add(runePlane);
+
+      // 静态隐形碰撞盒
+      addHitBox(root, 's', 2, 1.25, 0, 1.04, 0.6, 1.04);
+      addHitBox(root, 'a0', 1, 1.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'a1', 0, 1.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st1', 0, 2.0, 1, 1.0, 1.0, 1.0);
+      addHitBox(root, 'b0', 0, 4.25, 3, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b1', 0, 4.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b1b', 1, 4.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b2', 2, 4.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(root, 'e0', 5, 4.25, 1, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st2', 5, 5.0, 2, 1.0, 1.0, 1.0);
+      addHitBox(root, 'r1', 5, 5.25, 3, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st3', 2, 7.0, 5, 1.0, 1.0, 1.0);
+      addHitBox(root, 'p1', 2, 7.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(root, 'g1', 5, 9.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(root, 'g2', 5, 9.25, 5, 1.0, 0.56, 1.0);
+      addHitBox(root, 'g3', 3, 10.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(root, 'g', 2, 10.6, 4, 1.35, 1.8, 1.35);
+
+      // 2. 双子对重滑轮升降梯 elA(0,2,2) & elB(4,4,1) + 旋转鎏金滑轮与联动链条
+      var ax = 0, az = 2, bx = 4, bz = 1;
+      var pulleyY = 7.36;
+      var angAB = -Math.atan2(bz - az, bx - ax);
+      var lenAB = Math.hypot(bx - ax, bz - az);
+
+      var elAGrp = new THREE.Group();
+      elAGrp.position.set(ax, 2, az);
+      root.add(elAGrp);
+      mountModularGlb(elAGrp, 'lv3_pulley_car.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'elA', sliderId: 'cw3' } });
+      addHitBox(elAGrp, 'elA', 0, 0.26, 0, 1.04, 0.62, 1.04, { sliderId: 'cw3' });
+
+      var elBGrp = new THREE.Group();
+      elBGrp.position.set(bx, 4, bz);
+      root.add(elBGrp);
+      mountModularGlb(elBGrp, 'lv3_pulley_car.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'elB', sliderId: 'cw3' } });
+      addHitBox(elBGrp, 'elB', 0, 0.26, 0, 1.04, 0.62, 1.04, { sliderId: 'cw3' });
+
+      var pulleyA = new THREE.Group();
+      pulleyA.position.set(ax, pulleyY, az);
+      pulleyA.rotation.y = angAB;
+      root.add(pulleyA);
+      mountModularGlb(pulleyA, 'lv3_pulley_wheel.glb', 0, 0, 0, { flatShading: false });
+
+      var pulleyB = new THREE.Group();
+      pulleyB.position.set(bx, pulleyY, bz);
+      pulleyB.rotation.y = angAB;
+      root.add(pulleyB);
+      mountModularGlb(pulleyB, 'lv3_pulley_wheel.glb', 0, 0, 0, { flatShading: false });
+
+      var spanChainGeo = new THREE.CylinderGeometry(0.030, 0.030, lenAB, 8);
+      [-0.36, 0.36].forEach(function (yOff) {
+        var sc = new THREE.Mesh(spanChainGeo, MAT.gold);
+        sc.position.set((ax + bx) * 0.5, pulleyY + yOff, (az + bz) * 0.5);
+        sc.rotation.order = 'YXZ'; sc.rotation.y = angAB; sc.rotation.z = Math.PI / 2;
+        root.add(sc);
+      });
+      var vChainGeo = new THREE.CylinderGeometry(0.028, 0.028, 1, 8);
+      var chainA = new THREE.Mesh(vChainGeo, MAT.gold); chainA.position.set(ax, 4.2, az); root.add(chainA);
+      var chainB = new THREE.Mesh(vChainGeo, MAT.gold); chainB.position.set(bx, 4.2, bz); root.add(chainB);
+
+      function makeCW(px, pz, bid) {
+        var cw = new THREE.Group();
+        addBox(cw, 0.38, 0.58, 0.38, 0, 0, 0, MAT.gold);
+        cw.position.set(px, 3.2, pz);
+        root.add(cw);
+        tagMeta(cw, { id: bid, sliderId: 'cw3' });
+        return cw;
+      }
+      var cwWeightA = makeCW(ax - 1.0, az, 'elA');
+      var cwWeightB = makeCW(bx + 1.0, bz, 'elB');
+
+      // 3. 实时流动双层薄荷水镜池与跌水瀑布（与 Blender 水池石沿精准贴合）
+      var texWF3 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#8ad6c6';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(246, 255, 252, 0.55)';
+        ctx.lineWidth = 3;
+        for (var i = 0; i < 6; i++) {
+          var x = (i + 0.5) * (s / 6);
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, s); ctx.stroke();
+        }
+      });
+      texWF3.wrapS = THREE.RepeatWrapping; texWF3.wrapT = THREE.RepeatWrapping;
+      var matWater3 = new THREE.MeshStandardMaterial({
+        color: srgbCol(0x88d8c8), emissive: srgbCol(0x2e887e), emissiveIntensity: 0.16, roughness: 0.16, transparent: true, opacity: 0.90
+      });
+      var matWF3 = new THREE.MeshStandardMaterial({
+        map: texWF3, emissive: srgbCol(0x3a988e), emissiveIntensity: 0.16, roughness: 0.22, transparent: true, opacity: 0.82, side: THREE.DoubleSide
+      });
+      var matFoam3 = new THREE.MeshBasicMaterial({ color: 0xf4fffd, transparent: true, opacity: 0.56, side: THREE.DoubleSide });
+      var poolLow = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 1.58), matWater3);
+      poolLow.rotation.x = -Math.PI / 2; poolLow.position.set(2.05, 0.64, 1.80); root.add(poolLow);
+      var poolUp = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.12), matWater3);
+      poolUp.rotation.x = -Math.PI / 2; poolUp.position.set(2.55, 2.40, 2.75); root.add(poolUp);
+      var wf3 = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 1.76), matWF3);
+      wf3.position.set(2.55, 1.50, 2.08); root.add(wf3);
+      var foam3 = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.30), matFoam3);
+      foam3.rotation.x = -Math.PI / 2; foam3.position.set(2.55, 0.65, 2.00); root.add(foam3);
+
+      // 4. 金色日印开关 sw1(6,5,3) + 隐形阶梯 h1(5,6,4) + 滑块 w_blk(4,6,4)
+      var sw1Grp = new THREE.Group();
+      sw1Grp.position.set(6, 5, 3);
+      root.add(sw1Grp);
+      var swBtnGlb = mountModularGlb(sw1Grp, 'kit_sun_switch_btn.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'sw1' } });
+      addHitBox(sw1Grp, 'sw1', 0, 0.35, 0, 1.04, 0.68, 1.04);
+
+      var hiddenGroupObj = new THREE.Group();
+      root.add(hiddenGroupObj);
+      var smoothHiddenMix = 0;
+      mountModularGlb(hiddenGroupObj, 'lv3_hidden_belfry.glb', 0, 0, 0, { flatShading: false });
+      addHitBox(hiddenGroupObj, 'h1', 5, 6.0, 4, 1.0, 1.0, 1.0);
+
+      var wBlkGrp = new THREE.Group();
+      wBlkGrp.position.set(4, 6, 4);
+      hiddenGroupObj.add(wBlkGrp);
+      mountModularGlb(wBlkGrp, 'kit_slider_block.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'w_blk', sliderId: 'wsl3' } });
+      addHitBox(wBlkGrp, 'w_blk', 0, 0.28, 0, 1.04, 0.62, 1.02, { sliderId: 'wsl3' });
+
+      // 5. 摇摆金钟与钟楼顶星冠
+      var bellMesh = new THREE.Group();
+      bellMesh.position.set(2, 11.72, 4);
+      var bellBody = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.38, 12), MAT.gold);
+      bellBody.position.set(0, -0.20, 0);
+      bellMesh.add(bellBody);
+      root.add(bellMesh);
+
+      var starBaseY = 13.86;
+      var starRig = new THREE.Group();
+      starRig.position.set(2, starBaseY, 4);
+      root.add(starRig);
+      var starMesh = createGoldenStar();
+      starRig.add(starMesh);
+      var haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.030, 10, 28), MAT.goldRing);
+      starRig.add(haloRing);
+      var haloRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.022, 10, 32), MAT.goldRing);
+      starRig.add(haloRing2);
+      if (texStarGlow) {
+        var sgSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.78, depthWrite: false }));
+        sgSp.scale.set(1.85, 1.85, 1);
+        starRig.add(sgSp);
+      }
+
+      return {
+        mode: 'l3_hard',
+        root: root,
+        hitMeshes: hits,
+        center3D: new THREE.Vector3(2.8, 5.7, 2.6),
+        frustumCfg: { slim: 29.8, mid: 23.6, wide: 19.6 },
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () { smoothHiddenMix = 0; },
+        sync: function (world, tSec, blockById) {
+          var bA = blockById.elA, bB = blockById.elB;
+          if (bA) {
+            elAGrp.position.set(bA.vx, bA.vy, bA.vz);
+            var topA = bA.vy + 0.50;
+            var lenA = Math.max(0.2, pulleyY - topA);
+            chainA.position.y = topA + lenA * 0.5;
+            chainA.scale.y = lenA;
+            pulleyA.rotation.z = -(bA.vy - 2.0) * 1.5;
+            cwWeightA.position.y = 4.2 - (bA.vy - 2.0) * 0.85;
+          }
+          if (bB) {
+            elBGrp.position.set(bB.vx, bB.vy, bB.vz);
+            var topB = bB.vy + 0.50;
+            var lenB = Math.max(0.2, pulleyY - topB);
+            chainB.position.y = topB + lenB * 0.5;
+            chainB.scale.y = lenB;
+            pulleyB.rotation.z = -(bB.vy - 4.0) * 1.5;
+            cwWeightB.position.y = 4.2 - (bB.vy - 4.0) * 0.85;
+          }
+          if (blockById.w_blk) {
+            var wb = blockById.w_blk;
+            wBlkGrp.position.set(wb.vx, wb.vy, wb.vz);
+          }
+          var skyOn = Boolean(world.triggeredGroups && world.triggeredGroups.belfrySky);
+          smoothHiddenMix += ((skyOn ? 1 : 0) - smoothHiddenMix) * 0.16;
+          hiddenGroupObj.visible = skyOn || smoothHiddenMix > 0.03;
+          hiddenGroupObj.position.y = (1 - smoothHiddenMix) * -0.9;
+          swBtnGlb.position.y = skyOn ? -0.05 : 0.0;
+
+          texWF3.offset.y = tSec * 1.4;
+          foam3.scale.setScalar(1.0 + Math.sin(tSec * 4.2) * 0.07);
+          bellMesh.rotation.z = Math.sin(tSec * 2.1) * 0.14;
+          starRig.position.y = starBaseY + Math.sin(tSec * 2.2) * 0.08;
+          starMesh.lookAt(camera.position);
+          starMesh.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing.lookAt(camera.position);
+          haloRing2.lookAt(camera.position);
+          haloRing2.rotateZ(-tSec * 0.5);
+          runePlane.rotation.z = tSec * 0.25;
+        }
+      };
+    }
+
     function buildLevel3Variant(mode) {
+      if (mode === 'hard') return buildLevel3HardGlb();
       var root = new THREE.Group();
       scene.add(root);
       var hits = [];
@@ -3760,7 +4211,160 @@
     // -------------------------------------------------------------------------
     // 构建第 4 关 · 移山见桥 1:1 概念雕塑浮空圣殿（玄石山门滑块 + 悬空日晷转桥 + 金印天桥 + 云端金顶圣坛）
     // -------------------------------------------------------------------------
+    function buildLevel4HardGlb() {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addHitBox(parent, id, x, y, z, sx, sy, sz, extraMeta) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(sx || 0.98, sy || 0.56, sz || 0.98), hitMatInvisible);
+        m.position.set(x, y, z);
+        parent.add(m);
+        var meta = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) meta[ek] = extraMeta[ek]; }
+        tagMeta(m, meta);
+        return m;
+      }
+
+      // 1. 模块化 Blender GLB 挂载（官方低饱和莫兰迪软黏土规范，assets/blend/lv4_hard_modular.blend）
+      mountModularGlb(root, 'lv4_hard_cliff.glb', 0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.006 });
+      mountModularGlb(root, 'lv4_hard_arch.glb',  0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.0055 });
+
+      var runePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.96, 0.96),
+        new THREE.MeshBasicMaterial({ map: texRune, transparent: true, depthWrite: false })
+      );
+      runePlane.rotation.x = -Math.PI / 2;
+      runePlane.position.set(2, 1.525, 0);
+      root.add(runePlane);
+
+      // 中庭开阔莫兰迪薄荷翡翠水池
+      var texFlow4G = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#8ad6c6';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(242, 255, 252, 0.45)';
+        ctx.lineWidth = 2.4;
+        for (var i = 0; i < 8; i++) {
+          var y = (i / 8) * s + 8;
+          ctx.beginPath(); ctx.moveTo(6, y); ctx.bezierCurveTo(s * 0.35, y - 5, s * 0.65, y + 5, s - 6, y); ctx.stroke();
+        }
+      });
+      texFlow4G.wrapS = THREE.RepeatWrapping; texFlow4G.wrapT = THREE.RepeatWrapping; texFlow4G.repeat.set(1.8, 1.8);
+      var poolMesh4G = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.15, 3.15),
+        new THREE.MeshStandardMaterial({ map: texFlow4G, color: srgbCol(0x90d9ca), emissive: srgbCol(0x2c867c), emissiveIntensity: 0.14, roughness: 0.16 })
+      );
+      poolMesh4G.rotation.x = -Math.PI / 2;
+      poolMesh4G.position.set(3.6, 0.64, 3.6);
+      root.add(poolMesh4G);
+
+      // 静态隐形碰撞盒
+      addHitBox(root, 's', 2, 1.25, 0, 1.04, 0.6, 1.04);
+      addHitBox(root, 'a0', 1, 1.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st1', 1, 2.0, 1, 1.0, 1.0, 1.0);
+      addHitBox(root, 'a1', 1, 2.25, 2, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b0', 4, 4.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b1', 5, 4.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'b2', 6, 4.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st2', 6, 5.0, 1, 1.0, 1.0, 1.0);
+      addHitBox(root, 'b3', 6, 5.25, 2, 1.0, 0.56, 1.0);
+      addHitBox(root, 'c0', 6, 5.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st2b', 5, 6.0, 6, 1.0, 1.0, 1.0);
+      addHitBox(root, 'g', 0, 8.6, 6, 1.45, 1.8, 1.45, { role: 'goal' });
+
+      // 2. 移山方尖碑滑块 blk(2,3,1)
+      var blkGrp = new THREE.Group();
+      blkGrp.position.set(2, 3, 1);
+      root.add(blkGrp);
+      mountModularGlb(blkGrp, 'lv4_moving_obelisk.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'blk', sliderId: 'sh4' } });
+      addHitBox(blkGrp, 'blk', 0, 0.85, 0, 0.94, 2.6, 0.94, { sliderId: 'sh4' });
+
+      // 3. 日晷双轮转桥 piv4(6,5,4)
+      var pivGrp = new THREE.Group();
+      pivGrp.position.set(6, 5, 4);
+      root.add(pivGrp);
+      mountModularGlb(pivGrp, 'lv4_sundial_pivot.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'pC', pivotId: 'piv4' } });
+      addHitBox(pivGrp, 'pA', -1, 0.28, 0, 1.02, 0.62, 1.02, { pivotId: 'piv4' });
+      addHitBox(pivGrp, 'pC',  0, 0.28, 0, 1.02, 0.92, 1.02, { pivotId: 'piv4' });
+      addHitBox(pivGrp, 'pB',  1, 0.28, 0, 1.02, 0.62, 1.02, { pivotId: 'piv4' });
+      var pivSmoothRot = null;
+
+      // 4. 金色日印按钮 sw1(8,5,4) + 隐形翠玉天阶 sunGate
+      var sw1Grp = new THREE.Group();
+      sw1Grp.position.set(8, 5, 4);
+      root.add(sw1Grp);
+      var swBtnGlb = mountModularGlb(sw1Grp, 'kit_sun_switch_btn.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'sw1' } });
+      addHitBox(sw1Grp, 'sw1', 0, 0.35, 0, 1.04, 0.68, 1.04);
+
+      var sunGateGrp = new THREE.Group();
+      root.add(sunGateGrp);
+      var smoothSunGate = 0;
+      mountModularGlb(sunGateGrp, 'lv4_hidden_jade_stairs.glb', 0, 0, 0, { flatShading: false });
+      addHitBox(sunGateGrp, 'h1', 4, 6.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(sunGateGrp, 'h0', 3, 6.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(sunGateGrp, 'st3', 2, 7.0, 6, 1.0, 1.0, 1.0);
+      addHitBox(sunGateGrp, 'st3b', 1, 8.0, 6, 1.0, 1.0, 1.0);
+
+      // 5. 云端金顶圣星
+      var starBaseY = 11.52;
+      var starRig = new THREE.Group();
+      starRig.position.set(0, starBaseY, 6);
+      root.add(starRig);
+      var starMesh = createGoldenStar();
+      starRig.add(starMesh);
+      var haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 10, 30), MAT.goldRing);
+      starRig.add(haloRing);
+      if (texStarGlow) {
+        var sgSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.78, depthWrite: false }));
+        sgSp.scale.set(1.85, 1.85, 1);
+        starRig.add(sgSp);
+      }
+
+      return {
+        mode: 'l4_hard',
+        root: root,
+        hitMeshes: hits,
+        center3D: new THREE.Vector3(3.45, 4.95, 3.35),
+        frustumCfg: { slim: 29.4, mid: 23.2, wide: 19.4 },
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () { smoothSunGate = 0; pivSmoothRot = null; },
+        sync: function (world, tSec, blockById) {
+          var blk = blockById.blk;
+          if (blk) blkGrp.position.set(blk.vx, blk.vy, blk.vz);
+          var pvObj = null;
+          for (var pk = 0; pk < (world.pivots || []).length; pk++) {
+            if (world.pivots[pk].id === 'piv4') { pvObj = world.pivots[pk]; break; }
+          }
+          var tRot = pvObj ? pvObj.rot : 0;
+          if (pivSmoothRot === null) pivSmoothRot = tRot;
+          var rDiff = tRot - pivSmoothRot;
+          while (rDiff < -2) rDiff += 4;
+          while (rDiff > 2) rDiff -= 4;
+          if (rDiff < 0 && tRot === 0) rDiff += 4;
+          pivSmoothRot += rDiff * 0.22;
+          pivGrp.rotation.y = -pivSmoothRot * (Math.PI * 0.5);
+
+          var gateOn = Boolean(world.triggeredGroups && world.triggeredGroups.sunGate);
+          smoothSunGate += ((gateOn ? 1 : 0) - smoothSunGate) * 0.16;
+          sunGateGrp.visible = gateOn || smoothSunGate > 0.03;
+          sunGateGrp.position.y = (1 - smoothSunGate) * -0.9;
+          swBtnGlb.position.y = gateOn ? -0.05 : 0.0;
+
+          texFlow4G.offset.x = tSec * 0.08;
+          texFlow4G.offset.y = tSec * 0.05;
+          runePlane.rotation.z = tSec * 0.25;
+          starRig.position.y = starBaseY + Math.sin(tSec * 2.2) * 0.08;
+          starMesh.lookAt(camera.position);
+          starMesh.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing.lookAt(camera.position);
+        }
+      };
+    }
+
     function buildLevel4Variant(mode) {
+      if (mode === 'hard') return buildLevel4HardGlb();
       var root = new THREE.Group();
       scene.add(root);
       var hits = [];
@@ -4240,7 +4844,193 @@
     // -------------------------------------------------------------------------
     // 构建第 5 关 · 穿门望崖 1:1 概念雕塑双崖圣殿（西崖虫洞门A + 东崖L型悬臂转桥 + 瀑布中崖滑动门桥 + 翠玉天阶与金顶观测亭）
     // -------------------------------------------------------------------------
+    function buildLevel5HardGlb() {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addHitBox(parent, id, x, y, z, sx, sy, sz, extraMeta) {
+        var m = new THREE.Mesh(new THREE.BoxGeometry(sx || 0.98, sy || 0.56, sz || 0.98), hitMatInvisible);
+        m.position.set(x, y, z);
+        parent.add(m);
+        var meta = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) meta[ek] = extraMeta[ek]; }
+        tagMeta(m, meta);
+        return m;
+      }
+
+      // 1. 模块化 Blender GLB 挂载（官方低饱和莫兰迪软黏土规范，assets/blend/lv5_hard_modular.blend）
+      mountModularGlb(root, 'lv5_hard_cliff.glb', 0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.006 });
+      mountModularGlb(root, 'lv5_hard_arch.glb',  0, 0, 0, { flatShading: false, envMapIntensity: 0.28, bump: true, bumpScale: 0.0055 });
+
+      var runePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.96, 0.96),
+        new THREE.MeshBasicMaterial({ map: texRune, transparent: true, depthWrite: false })
+      );
+      runePlane.rotation.x = -Math.PI / 2;
+      runePlane.position.set(5, 1.525, 0);
+      root.add(runePlane);
+
+      // 双虫洞青碧漩涡（嵌入 Blender 雕刻石门内）
+      var texVortex5G = makeTexture(128, function (ctx, s) {
+        ctx.clearRect(0, 0, s, s);
+        var grad = ctx.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s * 0.48);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.35, '#86efe2');
+        grad.addColorStop(0.75, '#3ab5a8');
+        grad.addColorStop(1, 'rgba(58, 181, 168, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (var a = 0; a < Math.PI * 5; a += 0.2) {
+          var r = a * 3.1;
+          var px = s / 2 + Math.cos(a) * r, py = s / 2 + Math.sin(a) * r;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+      var matVortex5G = new THREE.MeshBasicMaterial({ map: texVortex5G, transparent: true, side: THREE.DoubleSide });
+      var vortexA = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.12), matVortex5G);
+      vortexA.position.set(6, 3.18, 2.24);
+      root.add(vortexA);
+      var vortexB = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.12), matVortex5G);
+      vortexB.position.set(-1, 5.18, 7.24);
+      root.add(vortexB);
+
+      // 中崖翡翠瀑布水流
+      var texWF5G = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#84d6c8';
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(244, 255, 252, 0.58)';
+        ctx.lineWidth = 3;
+        for (var i = 0; i < 8; i++) {
+          var x = (i / 8) * s + 8;
+          ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, s - 4); ctx.stroke();
+        }
+      });
+      texWF5G.wrapS = THREE.RepeatWrapping; texWF5G.wrapT = THREE.RepeatWrapping; texWF5G.repeat.set(1.2, 2.2);
+      var matWF5G = new THREE.MeshStandardMaterial({ map: texWF5G, emissive: srgbCol(0x36968c), emissiveIntensity: 0.16, roughness: 0.20, transparent: true, opacity: 0.88 });
+      var wfPool5G = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.10, 0.84), matWF5G);
+      wfPool5G.position.set(3.95, 6.26, 2.95);
+      root.add(wfPool5G);
+      var wfMesh5G = new THREE.Mesh(new THREE.BoxGeometry(0.16, 6.2, 0.92), matWF5G);
+      wfMesh5G.position.set(3.32, 3.12, 2.95);
+      wfMesh5G.rotation.z = 0.04;
+      root.add(wfMesh5G);
+
+      // 静态隐形碰撞盒
+      addHitBox(root, 's', 5, 1.25, 0, 1.04, 0.6, 1.04);
+      addHitBox(root, 'a0', 6, 1.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'st1', 6, 2.0, 1, 1.0, 1.0, 1.0);
+      addHitBox(root, 'p1a', 6, 2.25, 2, 1.08, 0.9, 1.08, { role: 'portal' });
+      addHitBox(root, 'p1b', -1, 4.25, 7, 1.08, 0.9, 1.08, { role: 'portal' });
+      addHitBox(root, 'e0', -1, 4.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(root, 'e1', -1, 4.25, 5, 1.0, 0.56, 1.0);
+      addHitBox(root, 'm0', 4, 6.25, 2, 1.0, 0.56, 1.0);
+      addHitBox(root, 'm1', 6, 6.25, 2, 1.0, 0.56, 1.0);
+      addHitBox(root, 'm1b', 6, 6.25, 1, 1.0, 0.56, 1.0);
+      addHitBox(root, 'm1c', 6, 6.25, 0, 1.0, 0.56, 1.0);
+      addHitBox(root, 'm1d', 6, 6.25, 3, 1.0, 0.56, 1.0);
+      addHitBox(root, 'g', 6, 8.6, 7, 1.45, 1.8, 1.45, { role: 'goal' });
+
+      // 2. 东崖 L 型悬臂转桥 piv5(1,4,5)
+      var pivGrp = new THREE.Group();
+      pivGrp.position.set(1, 4, 5);
+      root.add(pivGrp);
+      mountModularGlb(pivGrp, 'lv5_l_pivot_bridge.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'pC', pivotId: 'piv5' } });
+      addHitBox(pivGrp, 'pC', 0, 0.28, 0, 1.02, 0.8, 1.02, { pivotId: 'piv5' });
+      addHitBox(pivGrp, 'pA', 0, 0.28, 1, 1.02, 0.6, 1.02, { pivotId: 'piv5' });
+      addHitBox(pivGrp, 'pB', 1, 0.28, 0, 1.02, 0.6, 1.02, { pivotId: 'piv5' });
+      var pivSmooth5 = null;
+
+      // 3. 中崖滑动薄荷拱门桥 blk(5,6,0)
+      var blkGrp = new THREE.Group();
+      blkGrp.position.set(5, 6, 0);
+      root.add(blkGrp);
+      mountModularGlb(blkGrp, 'lv5_sliding_arch_gate.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'blk', sliderId: 'sh5' } });
+      addHitBox(blkGrp, 'blk', 0, 0.65, 0, 1.02, 1.45, 1.02, { sliderId: 'sh5' });
+
+      // 4. 金色日印按钮 sw1(4,6,0) + 隐形翠玉天阶 jadeAscent
+      var sw1Grp = new THREE.Group();
+      sw1Grp.position.set(4, 6, 0);
+      root.add(sw1Grp);
+      var swBtnGlb = mountModularGlb(sw1Grp, 'kit_sun_switch_btn.glb', 0, 0, 0, { flatShading: false, tagMeta: tagMeta, meta: { id: 'sw1' } });
+      addHitBox(sw1Grp, 'sw1', 0, 0.35, 0, 1.04, 0.68, 1.04);
+
+      var jadeGrp = new THREE.Group();
+      root.add(jadeGrp);
+      var smoothJade = 0;
+      mountModularGlb(jadeGrp, 'lv5_hidden_jade_ascent.glb', 0, 0, 0, { flatShading: false });
+      addHitBox(jadeGrp, 'h1', 6, 6.25, 4, 1.0, 0.56, 1.0);
+      addHitBox(jadeGrp, 'st2', 6, 7.0, 5, 1.0, 1.0, 1.0);
+      addHitBox(jadeGrp, 'h2', 6, 7.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(jadeGrp, 'h3', 5, 7.25, 6, 1.0, 0.56, 1.0);
+      addHitBox(jadeGrp, 'h4', 5, 7.25, 5, 1.0, 0.56, 1.0);
+
+      // 5. 观测亭悬浮圣星
+      var starBaseY = 9.48;
+      var starRig = new THREE.Group();
+      starRig.position.set(6, starBaseY, 7);
+      root.add(starRig);
+      var starMesh = createGoldenStar();
+      starMesh.scale.setScalar(0.84);
+      starRig.add(starMesh);
+      var haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 10, 28), MAT.goldRing);
+      starRig.add(haloRing);
+      if (texStarGlow) {
+        var sgSp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texStarGlow, transparent: true, opacity: 0.78, depthWrite: false }));
+        sgSp.scale.set(1.75, 1.75, 1);
+        starRig.add(sgSp);
+      }
+
+      return {
+        mode: 'l5_hard',
+        root: root,
+        hitMeshes: hits,
+        center3D: new THREE.Vector3(2.75, 4.95, 3.75),
+        frustumCfg: { slim: 28.5, mid: 22.4, wide: 18.6 },
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () { smoothJade = 0; pivSmooth5 = null; },
+        sync: function (world, tSec, blockById) {
+          var blk = blockById.blk;
+          if (blk) blkGrp.position.set(blk.vx, blk.vy, blk.vz);
+          var pvObj = null;
+          for (var pk = 0; pk < (world.pivots || []).length; pk++) {
+            if (world.pivots[pk].id === 'piv5') { pvObj = world.pivots[pk]; break; }
+          }
+          var tRot = pvObj ? pvObj.rot : 0;
+          if (pivSmooth5 === null) pivSmooth5 = tRot;
+          var rDiff = tRot - pivSmooth5;
+          while (rDiff < -2) rDiff += 4;
+          while (rDiff > 2) rDiff -= 4;
+          if (rDiff < 0 && tRot === 0) rDiff += 4;
+          pivSmooth5 += rDiff * 0.22;
+          pivGrp.rotation.y = -pivSmooth5 * (Math.PI * 0.5);
+
+          var gateOn = Boolean(world.triggeredGroups && world.triggeredGroups.jadeAscent);
+          smoothJade += ((gateOn ? 1 : 0) - smoothJade) * 0.16;
+          jadeGrp.visible = gateOn || smoothJade > 0.03;
+          jadeGrp.position.y = (1 - smoothJade) * -0.9;
+          swBtnGlb.position.y = gateOn ? -0.05 : 0.0;
+
+          texWF5G.offset.y = tSec * 1.45;
+          vortexA.rotation.z = tSec * 1.8;
+          vortexB.rotation.z = -tSec * 1.8;
+          runePlane.rotation.z = tSec * 0.25;
+          starRig.position.y = starBaseY + Math.sin(tSec * 2.2) * 0.06;
+          starMesh.lookAt(camera.position);
+          starMesh.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing.lookAt(camera.position);
+        }
+      };
+    }
+
     function buildLevel5Variant(mode) {
+      if (mode === 'hard') return buildLevel5HardGlb();
       var root = new THREE.Group();
       scene.add(root);
       var hits = [];

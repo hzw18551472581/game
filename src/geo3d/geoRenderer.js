@@ -1311,18 +1311,29 @@
     var sceneOv = SCENE_OVERRIDES[this.sceneId];
     var theme = CHAPTER_THEMES[chapId] || CHAPTER_THEMES[1];
     var skyArr = sceneOv ? sceneOv.skyTints[stageIdx % sceneOv.skyTints.length] : stageBg.sky;
-    var isLv1StudioSky = (!world.level.isTestLevel && world.level.id === 1 && !sceneOv);
+    var isLv1StudioSky = (!world.level.isTestLevel && world.level.id >= 1 && world.level.id <= 5 && !sceneOv);
     if (isLv1StudioSky) {
-      // 官方设计风格总纲：OC 渲染清晨渐变天空（柔和马卡龙粉蓝 -> 通透雾蓝 -> 奶油米雾 -> 蜜桃暖阳晨曦）
-      var dg = ctx.createLinearGradient(0, 0, width * 0.72, height);
-      dg.addColorStop(0.0, '#8cc7e8');
-      dg.addColorStop(0.35, '#bcdff2');
-      dg.addColorStop(0.68, '#f8ead8');
-      dg.addColorStop(1.0, '#f8d7bc');
+      // 官方设计风格总纲：OC 渲染清晨渐变天空（1-5 关统一低饱和莫兰迪马卡龙晨曦，每关微调晨光色温层次）
+      var morandiSkies = {
+        1: ['#8cc7e8', '#bcdff2', '#f8ead8', '#f8d7bc'], // 晨曦初启：粉蓝 -> 奶油米 -> 蜜桃暖阳
+        2: ['#86c8e0', '#b8e2ec', '#f6ecdc', '#f6dac4'], // 方塔水镜：微青晴空 -> 奶油雾 -> 柔和杏桃
+        3: ['#8cc2e6', '#c2daf2', '#f7e5d8', '#f7d1bc'], // 彼降此连：天蓝 -> 浅紫粉雾 -> 蜜桃朝霞
+        4: ['#f6d4be', '#f8e6d4', '#c5e2f2', '#95cde8'], // 移山见桥：左上暖蜜桃晨光 -> 右下通透粉蓝（1:1 呼应第 4 关概念图）
+        5: ['#f5d2be', '#f7e7da', '#b9dff0', '#89c4e6']  // 穿门望崖：左上朝霞杏桃 -> 右下晴空粉蓝（1:1 呼应第 5 关概念图）
+      };
+      var ms = morandiSkies[world.level.id] || morandiSkies[1];
+      var dg = (world.level.id === 4 || world.level.id === 5)
+        ? ctx.createLinearGradient(0, 0, width, height * 0.85)
+        : ctx.createLinearGradient(0, 0, width * 0.72, height);
+      dg.addColorStop(0.0, ms[0]);
+      dg.addColorStop(0.35, ms[1]);
+      dg.addColorStop(0.68, ms[2]);
+      dg.addColorStop(1.0, ms[3]);
       ctx.fillStyle = dg;
       ctx.fillRect(0, 0, width, height);
-      // 右上柔和漫射暖阳辉光（童话治愈景深氛围）
-      var softGlow = ctx.createRadialGradient(width * 0.82, height * 0.16, 12, width * 0.82, height * 0.16, width * 0.56);
+      // 柔和漫射暖阳辉光（童话治愈景深氛围）
+      var glowX = (world.level.id === 4 || world.level.id === 5) ? width * 0.16 : width * 0.82;
+      var softGlow = ctx.createRadialGradient(glowX, height * 0.16, 12, glowX, height * 0.16, width * 0.56);
       softGlow.addColorStop(0.0, 'rgba(255, 250, 232, 0.58)');
       softGlow.addColorStop(0.55, 'rgba(255, 240, 214, 0.22)');
       softGlow.addColorStop(1.0, 'rgba(255, 234, 206, 0.0)');
