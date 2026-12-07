@@ -4157,8 +4157,8 @@
       var haloRing5 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 10, 28), MAT.goldRing);
       starRig5.add(haloRing5);
 
-      var center3D5 = new THREE.Vector3(2.85, 4.75, 3.65);
-      var frustumCfg5 = { slim: 22.8, mid: 18.0, wide: 15.2 };
+      var center3D5 = new THREE.Vector3(2.85, 5.20, 3.65);
+      var frustumCfg5 = { slim: 24.4, mid: 19.2, wide: 16.0 };
       var pivSmooth5 = null;
 
       return {

@@ -28,19 +28,48 @@
     MAT4: 16
   };
 
+  var pkgModelsReadyPromise = null;
+  function ensurePkgModelsLoaded() {
+    if (typeof wx === 'undefined' || typeof wx.loadSubpackage !== 'function') {
+      return Promise.resolve();
+    }
+    if (!pkgModelsReadyPromise) {
+      pkgModelsReadyPromise = new Promise(function (resolve) {
+        wx.loadSubpackage({
+          name: 'pkgModels',
+          success: function () { resolve(); },
+          fail: function () { resolve(); }
+        });
+      });
+    }
+    return pkgModelsReadyPromise;
+  }
+
   function readArrayBuffer(url) {
     if (typeof wx !== 'undefined' && typeof wx.getFileSystemManager === 'function') {
-      return new Promise(function (resolve, reject) {
-        var fs = wx.getFileSystemManager();
-        fs.readFile({
-          filePath: url,
-          success: function (res) {
-            if (res && res.data) resolve(res.data);
-            else reject(new Error('Empty wx.readFile result: ' + url));
-          },
-          fail: function (err) {
-            reject(err || new Error('wx.readFile failed: ' + url));
-          }
+      return ensurePkgModelsLoaded().then(function () {
+        return new Promise(function (resolve, reject) {
+          var fs = wx.getFileSystemManager();
+          var cleanUrl = String(url).replace(/^\.\//, '');
+          fs.readFile({
+            filePath: cleanUrl,
+            success: function (res) {
+              if (res && res.data) resolve(res.data);
+              else reject(new Error('Empty wx.readFile result: ' + cleanUrl));
+            },
+            fail: function (err) {
+              fs.readFile({
+                filePath: '/' + cleanUrl,
+                success: function (res2) {
+                  if (res2 && res2.data) resolve(res2.data);
+                  else reject(new Error('Empty wx.readFile result: /' + cleanUrl));
+                },
+                fail: function () {
+                  reject(err || new Error('wx.readFile failed: ' + cleanUrl));
+                }
+              });
+            }
+          });
         });
       });
     }
@@ -136,13 +165,25 @@
       tex.wrapT = THREE.RepeatWrapping;
       tex.anisotropy = 4;
 
-      if (typeof wx !== 'undefined' && typeof wx.createImage === 'function' && typeof wx.arrayBufferToBase64 === 'function') {
+      if (typeof wx !== 'undefined' && typeof wx.createImage === 'function') {
         var wxImg = wx.createImage();
         wxImg.onload = function () {
           tex.image = wxImg;
           tex.needsUpdate = true;
         };
-        wxImg.src = 'data:' + mime + ';base64,' + wx.arrayBufferToBase64(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+        var rawSlice = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+        if (wx.env && wx.env.USER_DATA_PATH && typeof wx.getFileSystemManager === 'function') {
+          try {
+            var ext = mime.indexOf('png') >= 0 ? 'png' : 'jpg';
+            var tmpName = wx.env.USER_DATA_PATH + '/_glb_tex_' + bytes.byteLength + '_' + (texInfo.index || 0) + '.' + ext;
+            wx.getFileSystemManager().writeFileSync(tmpName, rawSlice);
+            wxImg.src = tmpName;
+            return tex;
+          } catch (eWrite) {}
+        }
+        if (typeof wx.arrayBufferToBase64 === 'function') {
+          wxImg.src = 'data:' + mime + ';base64,' + wx.arrayBufferToBase64(rawSlice);
+        }
         return tex;
       }
 
