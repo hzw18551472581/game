@@ -29,7 +29,7 @@
 
   var LEVEL_NAMES = [
     // 1~30 视界初启（水平旋转）
-    '视界初启','方塔回环','彼降此连','移山见桥','穿门望崖','双塔双印','螺旋凌虚','四向迷庭','折返双视','镜影圣宫',
+    '视界初启','方塔回环','彼降此连','移山见桥','穿门望崖','回旋星廊','螺旋凌虚','四向迷庭','折返双视','镜影圣宫',
     '流门错位','跷板云桥','旋门跨崖','纵横幻廊','暗门映月','双衡天门','中层悬桥','移山启门','双层错塔','双界幻宫',
     '旋翼对映','同轴云阶','折光双轨','登壁望岳','穿壁错位','悬壁移门','转角幻桥','壁衡云塔','双塔壁行','视界终章',
     // 31~65 俯仰乾坤（360° + 顶视 +90° + 侧视 0°）
@@ -639,8 +639,8 @@
     if (level.isTestLevel) {
       return;
     }
-    if (level.id === 1 || level.id === 2 || level.id === 3 || level.id === 4 || level.id === 5) {
-      return; // 第1~5关均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
+    if (level.id === 1 || level.id === 2 || level.id === 3 || level.id === 4 || level.id === 5 || level.id === 6) {
+      return; // 第1~6关均已手工精密设计与概念图 1:1 对齐，不叠加随机浮空死路碎块
     }
     if (mode === 'easy') {
       // 简单模式（2 选 1，均值约 10 步）：全 100 关统一补 1 段高阶单阶段终局 + 1 条断桥死路
@@ -1292,19 +1292,39 @@
       }
 
       case 6: {
-        tip = '双塔双印 · 中庭启扉';
-        initView = 3;
-        var swA = illusionTarget(0, 0, 0, 1, 0, 0, 2);
-        var swB = illusionTarget(0, 0, 0, -1, 0, 2, 2);
-        var topG = illusionTarget(0, 0, 2, 0, 1, 1, 2);
+        // 第 6 关 · 回旋星廊（一机多用：中央 L 型转桥 piv6 三度复用 + 高空双轨摆渡 sh6 往返载人 + 虫洞传送 + 315° 登顶星亭）
+        tip = '中庭星廊三度回旋，高空双轨渡渊登塔';
+        initView = 2;
+        sliders = [{ id: 'sh6', axis: 'x', min: 0, max: 1, init: 0 }];
+        pivots  = [{ id: 'piv6', cx: 3, cz: 5, init: 0 }];
         blocks = [
-          { id: 's',   x: 0, y: 0, z: 0, role: 'start', color: 'cream' },
-          { id: 'swA', x: swA.x, y: swA.y, z: swA.z, role: 'switch', switchGroup: 'A', color: 'cream' },
-          { id: 'swB', x: swB.x, y: swB.y, z: swB.z, role: 'switch', switchGroup: 'B', color: 'sage' },
-          { id: 'hA',  x: 0, y: 0, z: 1, hiddenGroup: 'A', color: 'sage' },
-          { id: 'hB',  x: 0, y: 0, z: 2, hiddenGroup: 'B', color: 'cream' },
-          { id: 'b1',  x: topG.x, y: topG.y, z: topG.z, color: 'sage' },
-          { id: 'g',   x: topG.x - 1, y: topG.y, z: topG.z, role: 'goal', color: 'terra' }
+          // 前景南侧起点露台 s -> a0 -> st1 -> a1
+          { id: 's',   x: 3, y: 1, z: 0, role: 'start', color: 'cream' },
+          { id: 'a0',  x: 3, y: 1, z: 1, color: 'cream' },
+          { id: 'st1', x: 3, y: 2, z: 2, stairDir: 'z+', color: 'terra' },
+          { id: 'a1',  x: 3, y: 2, z: 3, color: 'cream' },
+          // 中央 L 型旋转星廊 piv6 (cx=3, cz=5, y=2)
+          { id: 'pC',  x: 3, y: 2, z: 5, role: 'pivot', pivotId: 'piv6', color: 'terra' },
+          { id: 'pA',  x: 3, y: 2, z: 6, role: 'pivot', pivotId: 'piv6', color: 'terra' },
+          { id: 'pB',  x: 4, y: 2, z: 5, role: 'pivot', pivotId: 'piv6', color: 'terra' },
+          // 西侧太阳金印龛 sw1(1,2,5)：激活右侧隐形柱廊阶梯与高空滑轨
+          { id: 'sw1', x: 1, y: 2, z: 5, role: 'switch', switchGroup: 'eastArch', color: 'terra' },
+          // 东侧隐形阶梯与高空双轨摆渡区 (eastArch)
+          { id: 'e0',  x: 5, y: 2, z: 5, hiddenGroup: 'eastArch', color: 'sage' },
+          { id: 'e0b', x: 6, y: 2, z: 5, hiddenGroup: 'eastArch', color: 'sage' },
+          { id: 'st2', x: 6, y: 3, z: 6, stairDir: 'z+', hiddenGroup: 'eastArch', color: 'terra' },
+          { id: 'st2b',x: 6, y: 4, z: 7, stairDir: 'z+', hiddenGroup: 'eastArch', color: 'terra' },
+          { id: 'e1',  x: 6, y: 4, z: 8, hiddenGroup: 'eastArch', color: 'sage' },
+          { id: 'e2',  x: 6, y: 4, z: 9, hiddenGroup: 'eastArch', color: 'sage' },
+          { id: 'blk', x: 4, y: 4, z: 9, role: 'slider', sliderId: 'sh6', hiddenGroup: 'eastArch', color: 'sage' },
+          { id: 'p1a', x: 3, y: 4, z: 9, role: 'portal', portalId: 'p1', hiddenGroup: 'eastArch', color: 'sage' },
+          // 左上高崖虫洞 B(p1b) -> u0 -> st3 -> u1 -> 315° 视错觉登金顶星亭 g(3,10,4)
+          { id: 'p1b', x: 0, y: 7, z: 4, role: 'portal', portalId: 'p1', color: 'sage' },
+          { id: 'u0',  x: 0, y: 7, z: 5, color: 'sage' },
+          { id: 'st3', x: 0, y: 8, z: 6, stairDir: 'z+', color: 'sage' },
+          { id: 'u1',  x: 0, y: 8, z: 7, color: 'sage' },
+          { id: 'g0',  x: 3, y: 10, z: 5, color: 'sage' },
+          { id: 'g',   x: 3, y: 10, z: 4, role: 'goal', color: 'cream', decorCap: 'battlement' }
         ];
         break;
       }

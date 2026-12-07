@@ -139,8 +139,8 @@
         renderer.setThreeBridge({
           shouldRenderWorld: function (w) {
             if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
-            // 默认对已确认渲染的第 1~5 关启用 Three.js；带 ?three=1 参数可按需预览后续关卡
-            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || w.level.id === 4 || w.level.id === 5 || urlParams.three;
+            // 默认对已确认渲染的第 1~6 关启用 Three.js；带 ?three=1 参数可按需预览后续关卡
+            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || w.level.id === 4 || w.level.id === 5 || w.level.id === 6 || urlParams.three;
           },
           prepareSceneFrame: function (uiCtx, w, st, width, height) {
             if (threeInitFailed || !threeSession) return false;
@@ -705,7 +705,7 @@
         stageIntro.timer = 0;
       }
       if (!isTestLv) lastPlayedStageIdx = newStage;
-      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3 || lv.id === 4 || lv.id === 5));
+      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3 || lv.id === 4 || lv.id === 5 || lv.id === 6));
       camView.overview = false;
       // 第 1/2 关使用“完整设计图城堡 -> 轻柔拆散”叙事开场，保持正等轴视角与标准取景不歪斜
       camView.introTimer = isBespoke3D ? 0 : (renderer.isCorridor ? 1.85 : 1.35);

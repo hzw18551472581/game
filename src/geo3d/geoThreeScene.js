@@ -4219,6 +4219,347 @@
       };
     }
 
+    // -------------------------------------------------------------------------
+    // 构建第 6 关 · 回旋星廊 1:1 概念雕塑双层星院（中央 L 型三用转桥 piv6 + 西侧金印龛 + 东侧隐形阶梯与高空摆渡轨 sh6 + 虫洞传送与云崖金顶星亭）
+    // -------------------------------------------------------------------------
+    function buildLevel6Variant(mode) {
+      var root = new THREE.Group();
+      scene.add(root);
+      var hits = [];
+      var h = makeVariantHelpers(root, hits);
+      var tagMeta = h.tagMeta;
+
+      function addTile(id, x, y, z, sideMat, topMat, pillarH, extraMeta, parentGrp) {
+        var g = new THREE.Group();
+        (parentGrp || root).add(g);
+        var ph = pillarH || 0.48;
+        addBox(g, 1.0, ph, 1.0, x, y + 0.48 - ph * 0.5, z, sideMat || MAT.cream);
+        addBox(g, 1.02, 0.08, 1.02, x, y + 0.48, z, topMat || MAT.creamTop);
+        var m = { id: id };
+        if (extraMeta) { for (var ek in extraMeta) m[ek] = extraMeta[ek]; }
+        tagMeta(g, m);
+        return g;
+      }
+
+      function addStair(id, x, y, z, dir, matTop, matSide, parentGrp) {
+        var st = createStairFlight(0.98, 1.0, 1.0, 5, matTop || MAT.terraTop, matSide || MAT.terra);
+        st.rotation.y = stairDirToRotY(dir || 'z+');
+        st.position.set(x, y - 0.5, z);
+        (parentGrp || root).add(st);
+        tagMeta(st, { id: id });
+        return st;
+      }
+
+      var matSage6 = new THREE.MeshStandardMaterial({
+        map: texSageShared, bumpMap: texBump, bumpScale: 0.018, roughness: 0.78, metalness: 0.03
+      });
+      var matSageTop6 = new THREE.MeshStandardMaterial({
+        map: texSageTopShared, bumpMap: texBump, bumpScale: 0.014, roughness: 0.70, metalness: 0.02
+      });
+      var matTerra6 = new THREE.MeshStandardMaterial({
+        map: texTerraShared, bumpMap: texBump, bumpScale: 0.020, roughness: 0.76, metalness: 0.04
+      });
+      var matBrass6 = new THREE.MeshStandardMaterial({
+        color: srgbCol(0xb58232), roughness: 0.30, metalness: 0.72
+      });
+      var matRock6 = new THREE.MeshStandardMaterial({
+        color: srgbCol(0xc69162), bumpMap: texBump, bumpScale: 0.028, roughness: 0.90, metalness: 0.02, flatShading: true
+      });
+      var texSun6 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#f2c968'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#fff5c8'; ctx.beginPath(); ctx.arc(s / 2, s / 2, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#d48d24'; ctx.lineWidth = 4;
+        for (var r = 0; r < 8; r++) {
+          var ang = (r / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(s / 2 + Math.cos(ang) * 32, s / 2 + Math.sin(ang) * 32);
+          ctx.lineTo(s / 2 + Math.cos(ang) * 48, s / 2 + Math.sin(ang) * 48);
+          ctx.stroke();
+        }
+      });
+      var matSunSwitch6 = new THREE.MeshStandardMaterial({
+        map: texSun6, emissive: srgbCol(0xffba38), emissiveIntensity: 0.24, roughness: 0.35
+      });
+      var texVortex6 = makeTexture(128, function (ctx, s) {
+        ctx.clearRect(0, 0, s, s);
+        var grad = ctx.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s * 0.48);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.32, '#62f5e6');
+        grad.addColorStop(0.75, '#19a89d');
+        grad.addColorStop(1, 'rgba(20, 120, 115, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (var a = 0; a < Math.PI * 5; a += 0.2) {
+          var rr = a * 3.1;
+          var px = s / 2 + Math.cos(a) * rr;
+          var py = s / 2 + Math.sin(a) * rr;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+      var matVortex6 = new THREE.MeshBasicMaterial({ map: texVortex6, transparent: true, side: THREE.DoubleSide });
+      var texJade6 = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#4e9688'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+        for (var k = 0; k < 5; k++) ctx.fillRect(0, k * (s / 5), s, 4);
+      });
+      var matJadeStair6 = new THREE.MeshStandardMaterial({ map: texJade6, roughness: 0.62 });
+
+      function buildPortalArch6(id, x, y, z, parentGrp) {
+        var pg = new THREE.Group();
+        pg.position.set(x, y, z);
+        (parentGrp || root).add(pg);
+        addTile(id, x, y, z, MAT.cream, MAT.creamTop, 0.56, { role: 'portal' }, parentGrp);
+        var arch = createHollowColonnade(1, 1.04, 1.62, 0.36, 1.04, 0.28, MAT.cream);
+        arch.position.set(0, 0.52, 0.24);
+        pg.add(arch);
+        addBox(pg, 1.14, 0.12, 0.34, 0, 2.16, 0.24, MAT.creamTop);
+        var vortex = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.14), matVortex6);
+        vortex.position.set(0, 1.18, 0.24);
+        pg.add(vortex);
+        tagMeta(pg, { id: id, role: 'portal' });
+        return vortex;
+      }
+
+      var mistL6 = [];
+      // 1. 前景水镜中庭悬崖 + 起点雕花露台 s(3,1,0)->a0(3,1,1)->st1(3,2,2)->a1(3,2,3)
+      mountGlbBaseShared(root, 'lv6_courtyard_cliff.glb', 3.2, 0.72, 4.6, function (cg) {
+        var cMesh = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 2.1, 3.8, 7), matRock6);
+        cMesh.position.set(3.2, -1.18, 4.6);
+        cg.add(cMesh);
+      });
+      addMistClusterShared(root, mistL6, 3.2, -2.5, 4.6, 5.2, 5);
+      // 紧凑中庭池框（不盖住水面，也不向外多余伸出）
+      addBox(root, 4.8, 0.56, 4.4, 3.2, 0.92, 4.8, MAT.cream);
+      addBox(root, 5.0, 0.12, 4.6, 3.2, 1.24, 4.8, MAT.creamTop);
+
+      var pool6 = createWaterPool(3.9, 3.5);
+      pool6.position.set(3.2, 1.32, 4.8);
+      root.add(pool6);
+
+      addTile('s', 3, 1, 0, MAT.cream, MAT.creamTop, 0.78);
+      addTile('a0', 3, 1, 1, MAT.cream, MAT.creamTop, 0.78);
+      var runePlane = h.addStartAltar(3, 1, 0);
+      addBox(root, 0.08, 0.08, 1.96, 2.54, 1.72, 0.5, MAT.creamTop);
+      addBox(root, 0.08, 0.08, 1.96, 3.46, 1.72, 0.5, MAT.creamTop);
+      [-0.35, 0.15, 0.65, 1.15].forEach(function (bz) {
+        addBox(root, 0.06, 0.24, 0.06, 2.54, 1.56, bz, MAT.cream);
+        addBox(root, 0.06, 0.24, 0.06, 3.46, 1.56, bz, MAT.cream);
+      });
+      addStair('st1', 3, 2, 2, 'z+', matTerra6, matTerra6);
+      addBox(root, 0.96, 1.0, 0.96, 3, 1.48, 2, MAT.cream);
+      addTile('a1', 3, 2, 3, MAT.cream, MAT.creamTop, 1.05);
+
+      // 2. 西侧太阳金印龛 sw1(1,2,5)（完全敞开不遮挡，225° 与 315° 均一眼可见）
+      addTile('sw1', 1, 2, 5, matSage6, matSageTop6, 1.15);
+      var swPlate6 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch6);
+      swPlate6.position.set(1, 2.55, 5);
+      root.add(swPlate6);
+      var alcoveArch6 = createHollowColonnade(1, 1.02, 1.48, 0.36, 0.90, 0.62, matSage6);
+      alcoveArch6.rotation.y = Math.PI / 2;
+      alcoveArch6.position.set(0.56, 2.52, 5.0);
+      root.add(alcoveArch6);
+      addBox(root, 0.72, 0.12, 1.06, 0.62, 4.02, 5.0, MAT.creamTop);
+
+      // 3. 中央 L 型旋转星廊 piv6(cx=3, y=2, cz=5) + 中心石墩 + 下方古铜手摇轮
+      addBox(root, 0.88, 1.2, 0.88, 3, 1.65, 5, MAT.cream);
+      var pivGrp = new THREE.Group();
+      pivGrp.position.set(3, 2, 5);
+      root.add(pivGrp);
+      [
+        { id: 'pC', x: 0, z: 0 },
+        { id: 'pA', x: 0, z: 1 },
+        { id: 'pB', x: 1, z: 0 }
+      ].forEach(function (pt) {
+        var tg = new THREE.Group();
+        addBox(tg, 0.96, 0.42, 0.96, pt.x, 0.27, pt.z, matTerra6);
+        addBox(tg, 1.04, 0.08, 1.04, pt.x, 0.50, pt.z, matBrass6);
+        addBox(tg, 0.92, 0.04, 0.92, pt.x, 0.53, pt.z, matTerra6);
+        tagMeta(tg, { id: pt.id, pivotId: 'piv6' });
+        pivGrp.add(tg);
+      });
+      var crankGrp6 = new THREE.Group();
+      crankGrp6.position.set(0, -0.34, 0);
+      var hub6 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.98, 12), matBrass6);
+      hub6.rotation.z = Math.PI / 2;
+      crankGrp6.add(hub6);
+      [-0.34, 0.34].forEach(function (wx) {
+        var wheel = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 8, 22), matBrass6);
+        wheel.rotation.y = Math.PI / 2;
+        wheel.position.set(wx, -0.20, 0);
+        crankGrp6.add(wheel);
+        for (var ci = 0; ci < 4; ci++) {
+          var spk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.86, 8), matBrass6);
+          spk.rotation.x = ci * (Math.PI / 4);
+          spk.position.set(wx, -0.20, 0);
+          crankGrp6.add(spk);
+        }
+      });
+      tagMeta(crankGrp6, { id: 'pC', pivotId: 'piv6' });
+      pivGrp.add(crankGrp6);
+
+      // 4. 东侧隐形阶梯与高空双轨摆渡桥 (eastArch) -> 虫洞 A(p1a)
+      var eastGrp = new THREE.Group();
+      root.add(eastGrp);
+      var smoothEast = 0;
+      addTile('e0', 5, 2, 5, matSage6, matSageTop6, 1.05, null, eastGrp);
+      addTile('e0b', 6, 2, 5, matSage6, matSageTop6, 1.05, null, eastGrp);
+      addStair('st2', 6, 3, 6, 'z+', matTerra6, matTerra6, eastGrp);
+      addBox(eastGrp, 0.96, 1.5, 0.96, 6, 2.0, 6, matSage6);
+      addStair('st2b', 6, 4, 7, 'z+', matTerra6, matTerra6, eastGrp);
+      addBox(eastGrp, 0.96, 2.5, 0.96, 6, 2.5, 7, matSage6);
+      addTile('e1', 6, 4, 8, matSage6, matSageTop6, 0.85, null, eastGrp);
+      addTile('e2', 6, 4, 9, matSage6, matSageTop6, 0.85, null, eastGrp);
+
+      // 东侧隐形阶梯与高空双轨摆渡桥下方薄荷玉支撑拱廊（消除悬空）
+      var eastColon1 = createHollowColonnade(2, 0.98, 2.75, 0.32, 1.85, 0.88, matSage6);
+      eastColon1.rotation.y = Math.PI / 2;
+      eastColon1.position.set(6.0, 1.24, 6.5);
+      eastGrp.add(eastColon1);
+      var eastColon2 = createHollowColonnade(2, 0.98, 2.75, 0.32, 1.85, 0.88, matSage6);
+      eastColon2.rotation.y = Math.PI / 2;
+      eastColon2.position.set(6.0, 1.24, 8.5);
+      eastGrp.add(eastColon2);
+      var trackPier = createHollowColonnade(2, 1.15, 2.75, 0.36, 1.85, 0.86, matSage6);
+      trackPier.position.set(4.1, 1.24, 9.0);
+      eastGrp.add(trackPier);
+
+      addBox(eastGrp, 2.4, 0.24, 0.96, 4.5, 3.96, 9, MAT.cream);
+      addBox(eastGrp, 2.3, 0.08, 0.12, 4.5, 4.12, 8.78, matBrass6);
+      addBox(eastGrp, 2.3, 0.08, 0.12, 4.5, 4.12, 9.22, matBrass6);
+
+      var blkGrp6 = new THREE.Group();
+      blkGrp6.position.set(4, 4, 9);
+      eastGrp.add(blkGrp6);
+      addBox(blkGrp6, 0.96, 0.48, 0.96, 0, 0.26, 0, matSage6);
+      addBox(blkGrp6, 1.02, 0.08, 1.02, 0, 0.50, 0, matSageTop6);
+      [-0.24, 0, 0.24].forEach(function (dx) {
+        var dot6 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), MAT.sliderDot);
+        dot6.position.set(dx, 0.55, 0);
+        blkGrp6.add(dot6);
+      });
+      tagMeta(blkGrp6, { id: 'blk', sliderId: 'sh6' });
+
+      var vortexA = buildPortalArch6('p1a', 3, 4, 9, eastGrp);
+
+      // 5. 左上高崖（虫洞 B p1b -> u0 -> st3 -> u1 -> 315° 登金顶星亭 g0 -> g）
+      mountGlbBaseShared(root, 'lv6_upper_cliff.glb', -0.25, 6.95, 5.5, function (cg) {
+        var uMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 0.95, 7.6, 7), matRock6);
+        uMesh.position.set(-0.25, 3.15, 5.5);
+        cg.add(uMesh);
+      });
+      addMistClusterShared(root, mistL6, -0.25, -1.0, 5.5, 3.6, 4);
+      var vortexB = buildPortalArch6('p1b', 0, 7, 4, root);
+      addTile('u0', 0, 7, 5, matSage6, matSageTop6, 0.72);
+      addStair('st3', 0, 8, 6, 'z+', matJadeStair6, MAT.cream, root);
+      addTile('u1', 0, 8, 7, matSage6, matSageTop6, 0.72);
+
+      // 云端星亭悬臂拱桥（向西锚入左上高崖 lv6_upper_cliff，绝不悬空也不穿入下方中庭转桥 piv6）
+      addBox(root, 2.4, 0.46, 1.02, 1.8, 9.78, 5.0, matSage6);
+      var gCantileverArch = createHollowColonnade(1, 2.2, 1.15, 0.46, 0.12, 0.92, matSage6);
+      gCantileverArch.position.set(1.75, 8.65, 5.0);
+      root.add(gCantileverArch);
+      addTile('g0', 3, 10, 5, matSage6, matSageTop6, 0.52);
+      addTile('g', 3, 10, 4, MAT.cream, MAT.creamTop, 0.56, { role: 'goal' });
+      var gazebo6 = new THREE.Group();
+      gazebo6.position.set(3, 10.52, 4);
+      root.add(gazebo6);
+      [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]].forEach(function (cp) {
+        var col = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 1.56, 10), MAT.cream);
+        col.position.set(cp[0], 0.78, cp[1]);
+        col.castShadow = true;
+        gazebo6.add(col);
+      });
+      [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(function (ang) {
+        var spandrel = createHollowColonnade(1, 0.96, 0.52, 0.34, 0.06, 0.14, matSage6);
+        spandrel.rotation.y = ang;
+        spandrel.position.set(Math.sin(ang) * 0.46, 1.18, Math.cos(ang) * 0.46);
+        gazebo6.add(spandrel);
+      });
+      var roofFrame6 = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.16, 1.18), matSage6);
+      roofFrame6.position.y = 1.66;
+      gazebo6.add(roofFrame6);
+      var cornice6 = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.10, 1.30), MAT.creamTop);
+      cornice6.position.y = 1.78;
+      gazebo6.add(cornice6);
+      var dome6 = new THREE.Mesh(
+        new THREE.SphereGeometry(0.52, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        MAT.gold
+      );
+      dome6.position.y = 1.82;
+      dome6.castShadow = true;
+      gazebo6.add(dome6);
+      var spire6 = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 10), MAT.gold);
+      spire6.position.y = 2.44;
+      gazebo6.add(spire6);
+      tagMeta(gazebo6, { id: 'g', role: 'goal' });
+
+      var starRig6 = new THREE.Group();
+      starRig6.position.set(3, 11.48, 4);
+      root.add(starRig6);
+      var starMesh6 = createGoldenStar();
+      starMesh6.scale.setScalar(0.86);
+      starRig6.add(starMesh6);
+      var haloRing6 = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.028, 10, 28), MAT.goldRing);
+      starRig6.add(haloRing6);
+
+      var center3D6 = new THREE.Vector3(2.4, 5.2, 4.6);
+      var frustumCfg6 = { slim: 28.5, mid: 22.4, wide: 18.6 };
+      var pivSmooth6 = null;
+
+      return {
+        mode: 'l6_' + mode,
+        root: root,
+        hitMeshes: hits,
+        center3D: center3D6,
+        frustumCfg: frustumCfg6,
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () {
+          smoothEast = 0;
+          pivSmooth6 = null;
+        },
+        sync: function (world, tSec, blockById) {
+          var blk = blockById['blk'];
+          if (blk && blkGrp6) blkGrp6.position.set(blk.vx, blk.vy, blk.vz);
+
+          var pvObj = null;
+          for (var pk = 0; pk < (world.pivots || []).length; pk++) {
+            if (world.pivots[pk].id === 'piv6') { pvObj = world.pivots[pk]; break; }
+          }
+          var tRot = pvObj ? pvObj.rot : 0;
+          if (pivSmooth6 === null) pivSmooth6 = tRot;
+          var rDiff = tRot - pivSmooth6;
+          while (rDiff < -2) rDiff += 4;
+          while (rDiff > 2) rDiff -= 4;
+          if (rDiff < 0 && tRot === 0) rDiff += 4;
+          pivSmooth6 += rDiff * 0.22;
+          pivGrp.rotation.y = -pivSmooth6 * (Math.PI * 0.5);
+
+          var eastOn = Boolean(world.triggeredGroups && world.triggeredGroups['eastArch']);
+          smoothEast += ((eastOn ? 1 : 0) - smoothEast) * 0.16;
+          eastGrp.visible = eastOn || smoothEast > 0.03;
+          eastGrp.position.y = (1 - smoothEast) * -0.9;
+          swPlate6.position.y = eastOn ? 2.515 : 2.55;
+          swPlate6.material = eastOn ? MAT.goldDone : matSunSwitch6;
+
+          if (pool6 && pool6.userData.water) {
+            pool6.userData.water.position.y = 0.06 + Math.sin(tSec * 2.0) * 0.014;
+          }
+          vortexA.rotation.z = tSec * 1.8;
+          vortexB.rotation.z = -tSec * 1.8;
+          runePlane.rotation.z = tSec * 0.25;
+          starRig6.position.y = 11.48 + Math.sin(tSec * 2.2) * 0.06;
+          starMesh6.lookAt(camera.position);
+          starMesh6.rotateZ(Math.sin(tSec * 1.4) * 0.14);
+          haloRing6.lookAt(camera.position);
+          for (var mbi = 0; mbi < mistL6.length; mbi++) mistL6[mbi].lookAt(camera.position);
+        }
+      };
+    }
+
     var variants = {};
     var genericOrder = [];
     var activeVariant = null;
@@ -4239,7 +4580,7 @@
         || 'normal';
       if (mode !== 'easy' && mode !== 'hard') mode = 'normal';
       var lvId = (world && world.level && !world.level.isTestLevel && world.level.id) || 0;
-      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4 || lvId === 5);
+      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4 || lvId === 5 || lvId === 6);
       var key = isBespoke ? ('l' + lvId + '_' + mode) : ('g_' + lvId + '_' + mode);
 
       if (!variants[key]) {
@@ -4253,6 +4594,8 @@
           variants[key] = buildLevel4Variant(mode);
         } else if (lvId === 5) {
           variants[key] = buildLevel5Variant(mode);
+        } else if (lvId === 6) {
+          variants[key] = buildLevel6Variant(mode);
         } else {
           variants[key] = buildGenericLevelVariant(world, key);
           genericOrder.push(key);
