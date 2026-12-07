@@ -934,49 +934,40 @@
             { id: 'g',   x: pG1E.x, y: pG1E.y + 1, z: pG1E.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
           ];
         } else if (isHard1) {
-          tip = '推双桥、降栅栏、转中景转桥，登双层长廊踩金色机关并至 135° 登顶';
+          tip = '推滑桥降金门，转轮登青玉廊踩日印，135°登圣亭';
           sliders = [
             { id: 's1', axis: 'x', min: 0, max: 1, init: 0 },
-            { id: 's2', axis: 'x', min: 0, max: 1, init: 0 },
             { id: 'f1', axis: 'y', min: 0, max: 1, init: 0 }
           ];
           pivots = [
             { id: 'pv1', cx: 5, cz: 4, axis: 'y', init: 2 }
           ];
-          var pG1H = illusionTarget(1, 4, 5, 0, 1, 1, 3); // (-2, 7, 9) -> st4(-2,8,10) -> g(-2,8,11) 加高双层钟楼金星主塔
+          var pG1H = illusionTarget(2, 4, 5, 0, 1, 1, 2); // (0, 6, 8) -> st4(0,7,9) -> g(0,7,10)
           blocks = [
-            { id: 's',      x: 0, y: 1, z: -4, role: 'start', color: 'cream' },
-            { id: 'st1',    x: 0, y: 2, z: -3, stairDir: 'z+', color: 'cream' },
-            { id: 'a1',     x: 0, y: 2, z: -2, color: 'cream' },
-            { id: 'sl',     x: -1, y: 2, z: -1, role: 'slider', sliderId: 's1', color: 'terra' },
-            { id: 'a2',     x: 0, y: 2, z: 0,  color: 'cream' },
-            { id: 'sl2',    x: -1, y: 2, z: 1,  role: 'slider', sliderId: 's2', color: 'terra' },
-            // 困难模式前景右侧交错断桥死路岔轨（防误导，无实路可通）
-            { id: 'fk1',    x: -2, y: 2, z: 1,  color: 'cream' },
-            { id: 'fk2',    x: -3, y: 2, z: 1,  color: 'cream' },
+            { id: 's',      x: 0, y: 1, z: -3, role: 'start', color: 'cream' },
+            { id: 'st1',    x: 0, y: 2, z: -2, stairDir: 'z+', color: 'terra' },
+            { id: 'a1',     x: 0, y: 2, z: -1, color: 'cream' },
+            { id: 'sl',     x: -1, y: 2, z: 0, role: 'slider', sliderId: 's1', color: 'terra' },
+            { id: 'a2',     x: 0, y: 2, z: 1,  color: 'cream' },
             { id: 'm0',     x: 0, y: 2, z: 2,  color: 'cream' },
-            { id: 'st2',    x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'cream' },
-            { id: 'c1',     x: 2, y: 3, z: 2,  color: 'cream', decorStyle: 'colonnade' },
+            { id: 'st2',    x: 1, y: 3, z: 2,  stairDir: 'x+', color: 'sage' },
+            { id: 'c1',     x: 2, y: 3, z: 2,  color: 'sage',  decorStyle: 'colonnade' },
             { id: 'c2',     x: 3, y: 3, z: 2,  color: 'sage',  decorStyle: 'colonnade' },
             { id: 'f_blk',  x: 3, y: 4, z: 2,  walkable: false, role: 'slider', sliderId: 'f1', color: 'terra' },
             { id: 'c2b',    x: 4, y: 3, z: 2,  color: 'cream' },
-            { id: 'st3',    x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'cream' },
+            { id: 'st3',    x: 4, y: 4, z: 3,  stairDir: 'z+', color: 'sage' },
             { id: 'pv_hub', x: 5, y: 4, z: 4,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
             { id: 'pv_arm', x: 4, y: 4, z: 4,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
             { id: 'c3',     x: 4, y: 4, z: 5,  color: 'sage',  decorStyle: 'colonnade' },
-            // 需踩亮双层柱廊顶部金色开关 sw1 后才会显现的幻境悬桥 h1 -> h2 -> h3
+            // 需踩亮双层青玉柱廊顶部太阳开关 sw1 后显现的高空幻境悬桥 h1 -> h2
             { id: 'h1',     x: 3, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
             { id: 'h2',     x: 2, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
-            { id: 'h3',     x: 1, y: 4, z: 5,  hiddenGroup: 'upperSky', color: 'sage' },
-            // 登上左上双层薄荷玉长廊：u_a -> u_b -> st_deck -> u1 -> sw1（零重叠、零绕过）
+            // 登上双层青玉柱廊：u_a(4,4,6) -> st_deck(5,5,6) -> u1(6,5,6) -> sw1(6,5,7)
             { id: 'u_a',    x: 4, y: 4, z: 6,  color: 'sage' },
-            { id: 'u_b',    x: 5, y: 4, z: 6,  color: 'sage' },
-            { id: 'st_deck',x: 6, y: 5, z: 6,  stairDir: 'x+', color: 'cream' },
-            { id: 'u1',     x: 7, y: 5, z: 6,  color: 'sage' },
-            { id: 'sw1',    x: 7, y: 5, z: 7,  role: 'switch', switchGroup: 'upperSky', color: 'terra' },
-            { id: 'dc_st',  x: 7, y: 6, z: 8,  stairDir: 'z+', color: 'cream' },
-            { id: 'dc_top', x: 7, y: 6, z: 9,  color: 'cream' },
-            // 135° 加高双层钟楼金星主塔
+            { id: 'st_deck',x: 5, y: 5, z: 6,  stairDir: 'x+', color: 'sage' },
+            { id: 'u1',     x: 6, y: 5, z: 6,  color: 'sage' },
+            { id: 'sw1',    x: 6, y: 5, z: 7,  role: 'switch', switchGroup: 'upperSky', color: 'terra' },
+            // 135° 独立浮空四柱穹顶金星圣亭
             { id: 'g1',     x: pG1H.x, y: pG1H.y, z: pG1H.z, color: 'cream' },
             { id: 'st4',    x: pG1H.x, y: pG1H.y + 1, z: pG1H.z + 1, stairDir: 'z+', color: 'cream' },
             { id: 'g',      x: pG1H.x, y: pG1H.y + 1, z: pG1H.z + 2, role: 'goal', color: 'cream', decorCap: 'battlement' }
