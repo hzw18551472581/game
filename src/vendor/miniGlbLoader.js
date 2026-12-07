@@ -74,7 +74,8 @@
       });
     }
     if (typeof fetch === 'function') {
-      return fetch(url).then(function (res) {
+      var fetchUrl = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=20261207f';
+      return fetch(fetchUrl).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status + ' loading ' + url);
         return res.arrayBuffer();
       });
@@ -206,14 +207,21 @@
       var pbr = m.pbrMetallicRoughness || {};
       var bc = pbr.baseColorFactor || [1, 1, 1, 1];
       var col = new THREE.Color(bc[0], bc[1], bc[2]);
+      var metalVal = pbr.metallicFactor !== undefined ? pbr.metallicFactor : 0.02;
+      var baseEnv = opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.18;
       var matOpts = {
         color: col,
         roughness: pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 0.85,
-        metalness: pbr.metallicFactor !== undefined ? pbr.metallicFactor : 0.02,
+        metalness: metalVal,
+        envMapIntensity: metalVal >= 0.2 ? Math.max(baseEnv, 0.56) : baseEnv,
         flatShading: opts.flatShading !== undefined ? opts.flatShading : false,
         bumpMap: opts.bumpMap || null,
         bumpScale: opts.bumpScale || 0.025
       };
+      if (m.emissiveFactor && (m.emissiveFactor[0] > 0 || m.emissiveFactor[1] > 0 || m.emissiveFactor[2] > 0)) {
+        matOpts.emissive = new THREE.Color(m.emissiveFactor[0], m.emissiveFactor[1], m.emissiveFactor[2]);
+        matOpts.emissiveIntensity = 1.0;
+      }
       if (pbr.baseColorTexture) {
         var baseTex = decodeEmbeddedTexture(pbr.baseColorTexture);
         if (baseTex) {
@@ -250,7 +258,14 @@
         var hasVtxCol = false;
         if (attrs.COLOR_0 !== undefined) {
           var vc = extractAccessor(gltf, binBuffer, attrs.COLOR_0);
-          geo.setAttribute('color', new THREE.BufferAttribute(vc.data, vc.itemSize));
+          var cScale = vc.componentType === 5121 ? (1 / 255) : (vc.componentType === 5123 ? (1 / 65535) : 1);
+          var rgbArr = new Float32Array(vc.count * 3);
+          for (var vci = 0; vci < vc.count; vci++) {
+            rgbArr[vci * 3]     = vc.data[vci * vc.itemSize] * cScale;
+            rgbArr[vci * 3 + 1] = vc.data[vci * vc.itemSize + 1] * cScale;
+            rgbArr[vci * 3 + 2] = vc.data[vci * vc.itemSize + 2] * cScale;
+          }
+          geo.setAttribute('color', new THREE.BufferAttribute(rgbArr, 3));
           hasVtxCol = true;
         }
         if (attrs.TEXCOORD_0 !== undefined) {
@@ -273,11 +288,11 @@
             });
         if (hasVtxCol) mat.vertexColors = true;
         if (opts.materialOverride) {
-          if (opts.materialOverride.bumpMap) {
+          if (opts.materialOverride.bumpMap && geo.getAttribute('uv')) {
             mat.bumpMap = opts.materialOverride.bumpMap;
             mat.bumpScale = opts.materialOverride.bumpScale || 0.028;
           }
-          if (opts.materialOverride.map) mat.map = opts.materialOverride.map;
+          if (opts.materialOverride.map && geo.getAttribute('uv')) mat.map = opts.materialOverride.map;
         }
         var mesh = new THREE.Mesh(geo, mat);
         mesh.castShadow = true;

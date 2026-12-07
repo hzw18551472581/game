@@ -1311,16 +1311,35 @@
     var sceneOv = SCENE_OVERRIDES[this.sceneId];
     var theme = CHAPTER_THEMES[chapId] || CHAPTER_THEMES[1];
     var skyArr = sceneOv ? sceneOv.skyTints[stageIdx % sceneOv.skyTints.length] : stageBg.sky;
-    var g = ctx.createLinearGradient(0, 0, 0, height);
-    g.addColorStop(0, skyArr[0]);
-    g.addColorStop(0.38, skyArr[1]);
-    g.addColorStop(0.76, skyArr[2]);
-    g.addColorStop(1, skyArr[3]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, width, height);
+    var isLv1StudioSky = (!world.level.isTestLevel && world.level.id === 1 && !sceneOv);
+    if (isLv1StudioSky) {
+      // 官方设计风格总纲：OC 渲染清晨渐变天空（柔和马卡龙粉蓝 -> 通透雾蓝 -> 奶油米雾 -> 蜜桃暖阳晨曦）
+      var dg = ctx.createLinearGradient(0, 0, width * 0.72, height);
+      dg.addColorStop(0.0, '#8cc7e8');
+      dg.addColorStop(0.35, '#bcdff2');
+      dg.addColorStop(0.68, '#f8ead8');
+      dg.addColorStop(1.0, '#f8d7bc');
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 0, width, height);
+      // 右上柔和漫射暖阳辉光（童话治愈景深氛围）
+      var softGlow = ctx.createRadialGradient(width * 0.82, height * 0.16, 12, width * 0.82, height * 0.16, width * 0.56);
+      softGlow.addColorStop(0.0, 'rgba(255, 250, 232, 0.58)');
+      softGlow.addColorStop(0.55, 'rgba(255, 240, 214, 0.22)');
+      softGlow.addColorStop(1.0, 'rgba(255, 234, 206, 0.0)');
+      ctx.fillStyle = softGlow;
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      var g = ctx.createLinearGradient(0, 0, 0, height);
+      g.addColorStop(0, skyArr[0]);
+      g.addColorStop(0.38, skyArr[1]);
+      g.addColorStop(0.76, skyArr[2]);
+      g.addColorStop(1, skyArr[3]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
 
-    // 绘制当前 10 关阶段的专属远景插画元素 + 动漫樱花
-    this.drawStageBackdropMotif(ctx, width, height, stageBg.motif, time, world.yaw || 0);
+      // 绘制当前 10 关阶段的专属远景插画元素 + 动漫樱花
+      this.drawStageBackdropMotif(ctx, width, height, stageBg.motif, time, world.yaw || 0);
+    }
     if (this.sceneId === 'anime') {
       this.drawAnimePetals(ctx, width, height, time);
     }
@@ -1398,11 +1417,12 @@
 
     // 中景立体水粉浮云
     var midSpan = width + 320;
+    var midCloudAlphaBase = isLv1StudioSky ? 0.42 : 0.56;
     for (var ci = 0; ci < 4; ci++) {
       var mDrift = (time * (0.0058 + (ci % 2) * 0.0014) + ci * (midSpan / 4) + 90) % midSpan;
       var cxCloud = mDrift - 160 - camParallax * 20;
       var cyCloud = height * (0.24 + ci * 0.125) + Math.sin(time * 0.00055 + ci * 1.7) * 3.2;
-      drawCloud(cxCloud, cyCloud, 0.88 + (ci % 3) * 0.18, 0.56 - (ci % 2) * 0.08, cloudShapes[(ci + 1) % cloudShapes.length]);
+      drawCloud(cxCloud, cyCloud, 0.88 + (ci % 3) * 0.18, midCloudAlphaBase - (ci % 2) * 0.08, cloudShapes[(ci + 1) % cloudShapes.length]);
     }
     // 第三篇微弱几何星尘
     if (chapId === 3) {
