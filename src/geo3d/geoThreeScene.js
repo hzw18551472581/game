@@ -2853,19 +2853,19 @@
         var pav = new THREE.Group();
         pav.position.set(px, 0, pz);
         root.add(pav);
-        // 挑高镂空拱门（开口净空至 y = 5.65，确保电梯升到顶 y=4 时滑块与小巫师头顶完全不穿模；拱墙内缩于角柱内侧，消除共面 Z-fighting）
+        // 挑高镂空拱门（纤细立柱 + 更高拱券净空 5.05，确保电梯块 elA/elB 清晰可点击且通透）
         for (var s1 = 0; s1 < 4; s1++) {
           var a1 = s1 * (Math.PI * 0.5);
-          var arch = createHollowColonnade(1, 1.40, 5.45, 0.50, 4.45, 0.10, MAT.cream);
+          var arch = createHollowColonnade(1, 1.44, 5.45, 0.56, 5.05, 0.08, MAT.cream);
           arch.rotation.y = a1;
-          arch.position.set(Math.sin(a1) * 0.70, 0.65, Math.cos(a1) * 0.70);
+          arch.position.set(Math.sin(a1) * 0.72, 0.65, Math.cos(a1) * 0.72);
           pav.add(arch);
         }
-        // 外扩薄荷玉四角立柱（位于 ±0.76，与内侧拱墙错开 0.06 彻底杜绝 Z-fighting）
+        // 纤细薄荷玉四角立柱（减少遮挡，直观展示可站立与可点击的电梯滑块）
         [[-0.76, -0.76], [0.76, -0.76], [-0.76, 0.76], [0.76, 0.76]].forEach(function (cOff) {
-          addBox(pav, 0.16, 5.55, 0.16, cOff[0], 3.40, cOff[1], MAT.mint);
-          addBox(pav, 0.22, 0.14, 0.22, cOff[0], 6.15, cOff[1], MAT.creamTop);
-          addBox(pav, 0.20, 0.14, 0.20, cOff[0], 2.55, cOff[1], MAT.mintTop);
+          addBox(pav, 0.10, 5.55, 0.10, cOff[0], 3.40, cOff[1], MAT.mint);
+          addBox(pav, 0.16, 0.12, 0.16, cOff[0], 6.15, cOff[1], MAT.creamTop);
+          addBox(pav, 0.15, 0.12, 0.15, cOff[0], 2.55, cOff[1], MAT.mintTop);
         });
         addBox(pav, 1.74, 0.18, 1.74, 0, 6.18, 0, MAT.creamTop);
         var drum = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.22, 12), MAT.cream);
@@ -2926,10 +2926,10 @@
       var cwWeightA = makeCWWeight(ax - 1.02, az, 'elA');
       var cwWeightB = makeCWWeight(bx + 1.02, bz, 'elB');
 
-      // 4. 西侧高架陶红拱廊 b0(0,4,3) -> b1(1,4,3) -> b1b(1,4,4) -> b2(2,4,4)
-      addTile('b0',  0, 4, 3, MAT.terra, MAT.creamTop, 0.52);
+      // 4. 西侧高架陶红拱廊 b0(0,4,3) -> b1(1,4,3) -> b1b(1,4,4) -> b2(2,4,4)（统一清晰可走顶面）
+      addTile('b0',  0, 4, 3, MAT.terra, MAT.bridgeDeck, 0.52);
       addTile('b1',  1, 4, 3, MAT.cream, MAT.bridgeDeck, 0.52);
-      addTile('b1b', 1, 4, 4, MAT.terra, MAT.creamTop, 0.52);
+      addTile('b1b', 1, 4, 4, MAT.terra, MAT.bridgeDeck, 0.52);
       addTile('b2',  2, 4, 4, MAT.terra, MAT.bridgeDeck, 0.52);
       // 拱廊下方稳固拱桥墩（相互微缩 0.88 错开共面，彻底杜绝接缝 Z-fighting）
       var westArch1 = createHollowColonnade(2, 0.96, 3.45, 0.30, 2.0, 0.86, MAT.cream);
@@ -3089,12 +3089,12 @@
 
           addStair('st3', 2, 7, 5, 'z+', MAT.terraTop, MAT.terra);
           addBox(root, 0.90, 5.9, 0.90, 2, 3.5, 5, MAT.cream);
-          addTile('p1', 2, 7, 6, MAT.cream, MAT.creamTop, 6.9);
+          addTile('p1', 2, 7, 6, MAT.cream, MAT.bridgeDeck, 6.9);
 
-          addTile('g1', 5, 9, 4, MAT.cream, MAT.creamTop, 0.55);
-          addTile('g2', 5, 9, 5, MAT.cream, MAT.creamTop, 0.55);
+          addTile('g1', 5, 9, 4, MAT.cream, MAT.bridgeDeck, 0.55);
+          addTile('g2', 5, 9, 5, MAT.cream, MAT.bridgeDeck, 0.55);
           addBox(root, 0.88, 3.5, 0.88, 5, 7.2, 4.5, MAT.cream);
-          addTile('g3', 3, 10, 4, MAT.cream, MAT.creamTop, 0.55);
+          addTile('g3', 3, 10, 4, MAT.cream, MAT.bridgeDeck, 0.55);
           addBox(root, 0.86, 4.2, 0.86, 3, 7.6, 4, MAT.cream);
 
           hero = addGoalSpire(3, 10, 3, MAT.gold, true);
@@ -3568,9 +3568,10 @@
       backGallery.position.set(5.0, 0.54, 6.0);
       root.add(backGallery);
       addStair('st2b', 5, 6, 6, 'x-', MAT.creamTop, MAT.cream);
-      addTile('sw1', 4, 6, 6, MAT.cream, MAT.creamTop, 1.15);
+      // 右侧支台金印 sw1(8,5,4)（需旋正 piv4 往返踩亮）
+      addTile('sw1', 8, 5, 4, MAT.cream, MAT.creamTop, 1.35);
       var swPlate4 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch);
-      swPlate4.position.set(4, 6.55, 6);
+      swPlate4.position.set(8, 5.55, 4);
       root.add(swPlate4);
 
       var sunGateGrp = new THREE.Group();
@@ -3583,7 +3584,8 @@
         tagMeta(g, { id: id });
         sunGateGrp.add(g);
       }
-      addHiddenTile('h1', 3, 6, 6, MAT.cream, matSageTop);
+      addHiddenTile('h1', 4, 6, 6, MAT.cream, matSageTop);
+      addHiddenTile('h0', 3, 6, 6, MAT.cream, matSageTop);
       var h1Arch = createHollowColonnade(1, 0.94, 5.55, 0.32, 4.65, 0.72, MAT.cream);
       h1Arch.position.set(3.0, 0.54, 6.0);
       sunGateGrp.add(h1Arch);
@@ -3678,7 +3680,7 @@
           smoothSunGate += ((gateOn ? 1 : 0) - smoothSunGate) * 0.16;
           sunGateGrp.visible = gateOn || smoothSunGate > 0.03;
           sunGateGrp.position.y = (1 - smoothSunGate) * -0.9;
-          swPlate4.position.y = gateOn ? 6.515 : 6.55;
+          swPlate4.position.y = gateOn ? 5.515 : 5.55;
           swPlate4.material = gateOn ? MAT.goldDone : MAT.gold;
 
           texFlow4.offset.x = tSec * 0.08;
@@ -4088,13 +4090,17 @@
       });
       tagMeta(blkGrp, { id: 'blk', sliderId: 'sh5' });
 
-      addTile('m1', 6, 6, 2, matSage5, matSageTop5, 0.72);
-      addTile('sw1', 6, 6, 3, MAT.cream, MAT.creamTop, 0.72);
+      addTile('m1',  6, 6, 2, matSage5, matSageTop5, 0.72);
+      addTile('m1b', 6, 6, 1, matSage5, matSageTop5, 0.72);
+      addTile('m1c', 6, 6, 0, matSage5, matSageTop5, 0.72);
+      addTile('m1d', 6, 6, 3, MAT.cream, MAT.creamTop, 0.72);
+      // 太阳金印移至前左支台 sw1(4,6,0)（需推合 sh5=2 过东侧，再回推 sh5=0 踩亮）
+      addTile('sw1', 4, 6, 0, MAT.cream, MAT.creamTop, 0.72);
       var swPlate5 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch5);
-      swPlate5.position.set(6, 6.55, 3);
+      swPlate5.position.set(4, 6.55, 0);
       root.add(swPlate5);
 
-      // 5. 云端圣坛：翠玉天阶 (h1 -> st2 -> st2b) -> 四柱薄荷金顶观测亭 g(6,8,7)
+      // 5. 云端圣坛：翠玉天阶 (h1 -> st2 -> h2 -> h3 -> h4) -> 45° 视错觉登观测亭 g(6,8,7)
       var jadeGrp = new THREE.Group();
       root.add(jadeGrp);
       var smoothJade = 0;
@@ -4107,7 +4113,9 @@
       }
       addJadeTile('h1', 6, 6, 4);
       addStair('st2', 6, 7, 5, 'z+', matJadeStair5, MAT.cream, jadeGrp);
-      addStair('st2b', 6, 8, 6, 'z+', matJadeStair5, MAT.cream, jadeGrp);
+      addJadeTile('h2', 6, 7, 6);
+      addJadeTile('h3', 5, 7, 6);
+      addJadeTile('h4', 5, 7, 5);
 
       // 终点观测亭底座悬崖与四柱薄荷拱檐金顶穹庐 g(6,8,7)
       addCliffMass(6, 8.05, 7, 1.25, 0.85, 5.6, 7, 'lv5_summit_cliff.glb');

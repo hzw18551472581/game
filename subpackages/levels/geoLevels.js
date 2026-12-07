@@ -1158,7 +1158,7 @@
             { id: 'g',   x: 5, y: 6, z: 5, role: 'goal', color: 'cream', decorCap: 'battlement' }
           ];
         } else if (isHard3) {
-          tip = '交替升降双子天平与横移重型黄铜天桥，踩亮金印并切双视角登金顶钟楼';
+          tip = '双子天平隐于水声之后，借视角与机关寻路登塔';
           sliders = [
             { id: 'cw3',  axis: 'y', min: 0, max: 2, init: 0 },
             { id: 'wsl3', axis: 'x', min: 0, max: 2, init: 0 }
@@ -1222,8 +1222,8 @@
       }
 
       case 4: {
-        // 第 4 关 · 移山见桥（1:1 对齐概念渲染图）：左前突出露台 + 前右玄石方尖碑滑块(sh4) + 左后薄荷拱廊与日晷转桥(piv4) + 右后金印与翠玉长阶 + 右上金顶圣坛
-        tip = '移开玄石让出视线，旋正日晷转桥并踩亮金印，沿翠玉天阶登顶';
+        // 第 4 关 · 移山见桥（二段日晷折返 + 双视角）：左前突出露台 + 前右玄石滑块(sh4) + 日晷转桥(piv4)往返触发右侧金印 sw1(8,5,4) + 翠玉长阶登顶
+        tip = '玄石遮望眼，移山借日晷，方得见天阶';
         initView = 2;
         sliders = [{ id: 'sh4', axis: 'z', min: 0, max: 2, init: 0 }];
         pivots  = [{ id: 'piv4', cx: 6, cz: 4, init: 0 }];
@@ -1241,10 +1241,11 @@
           { id: 'pA',    x: 5, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'terra' },
           { id: 'pC',    x: 6, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'cream' },
           { id: 'pB',    x: 7, y: 5, z: 4, role: 'pivot', pivotId: 'piv4', color: 'terra' },
+          { id: 'sw1',   x: 8, y: 5, z: 4, role: 'switch', switchGroup: 'sunGate', color: 'terra' },
           { id: 'c0',    x: 6, y: 5, z: 6, color: 'sage' },
           { id: 'st2b',  x: 5, y: 6, z: 6, stairDir: 'x-', color: 'terra' },
-          { id: 'sw1',   x: 4, y: 6, z: 6, role: 'switch', switchGroup: 'sunGate', color: 'terra' },
-          { id: 'h1',    x: 3, y: 6, z: 6, hiddenGroup: 'sunGate', color: 'sage' },
+          { id: 'h1',    x: 4, y: 6, z: 6, hiddenGroup: 'sunGate', color: 'sage' },
+          { id: 'h0',    x: 3, y: 6, z: 6, hiddenGroup: 'sunGate', color: 'sage' },
           { id: 'st3',   x: 2, y: 7, z: 6, stairDir: 'x-', hiddenGroup: 'sunGate', color: 'sage' },
           { id: 'st3b',  x: 1, y: 8, z: 6, stairDir: 'x-', hiddenGroup: 'sunGate', color: 'sage' },
           { id: 'g',     x: 0, y: 8, z: 6, role: 'goal', color: 'cream', decorCap: 'battlement' }
@@ -1253,8 +1254,8 @@
       }
 
       case 5: {
-        // 第 5 关 · 穿门望崖（1:1 对齐概念渲染图 + 全 4 项机关消融 100% 必选）：西崖起点->虫洞A(p1a) -> 东崖(p1b)->L型悬臂转桥(piv5) -> 315°跨渊至中崖->滑动门桥(sh5)->太阳金印(sw1)->翠玉天阶登顶观测亭(g)
-        tip = '穿虫洞抵东崖，旋正 L 型悬臂并推合薄荷门桥，踩金印登观测亭';
+        // 第 5 关 · 穿门望崖（一机多用往返 + 45°二段视错觉登顶）：西崖虫洞->东崖L型悬臂->推合sh5=2过桥->回推sh5=0踩亮sw1(4,6,0)->换45°视角借翠玉平台登顶(g)
+        tip = '穿门望绝壁，往返推门寻金印，换视角登圣亭';
         initView = 2;
         sliders = [{ id: 'sh5', axis: 'z', min: 0, max: 2, init: 0 }];
         pivots  = [{ id: 'piv5', cx: 1, cz: 5, init: 0 }];
@@ -1271,15 +1272,20 @@
           { id: 'pC',    x: 1, y: 4, z: 5, role: 'pivot', pivotId: 'piv5', color: 'terra' },
           { id: 'pA',    x: 1, y: 4, z: 6, role: 'pivot', pivotId: 'piv5', color: 'terra' },
           { id: 'pB',    x: 2, y: 4, z: 5, role: 'pivot', pivotId: 'piv5', color: 'terra' },
-          // 中崖（瀑布崖与滑动山门）：m0(4,6,2) -> 滑块桥 blk(5,6,0->2) -> m1(6,6,2) -> 金印 sw1(6,6,3)
+          // 中崖（瀑布崖与往返滑动门桥）：m0(4,6,2) -> blk(5,6,0->2) -> m1(6,6,2) -> m1b(6,6,1) -> m1c(6,6,0) -> blk(5,6,0) -> sw1(4,6,0)
           { id: 'm0',    x: 4, y: 6, z: 2, color: 'sage' },
           { id: 'blk',   x: 5, y: 6, z: 0, role: 'slider', sliderId: 'sh5', color: 'sage' },
           { id: 'm1',    x: 6, y: 6, z: 2, color: 'sage' },
-          { id: 'sw1',   x: 6, y: 6, z: 3, role: 'switch', switchGroup: 'jadeAscent', color: 'terra' },
-          // 云端圣坛（中后高崖）：金印激活翠玉天阶 -> 四柱金顶观测亭 g(6,8,7)
+          { id: 'm1b',   x: 6, y: 6, z: 1, color: 'sage' },
+          { id: 'm1c',   x: 6, y: 6, z: 0, color: 'sage' },
+          { id: 'm1d',   x: 6, y: 6, z: 3, color: 'cream' },
+          { id: 'sw1',   x: 4, y: 6, z: 0, role: 'switch', switchGroup: 'jadeAscent', color: 'terra' },
+          // 云端圣坛（中后高崖）：金印激活翠玉天阶 -> 45° 视错觉登顶观测亭 g(6,8,7)
           { id: 'h1',    x: 6, y: 6, z: 4, hiddenGroup: 'jadeAscent', color: 'sage' },
           { id: 'st2',   x: 6, y: 7, z: 5, stairDir: 'z+', hiddenGroup: 'jadeAscent', color: 'sage' },
-          { id: 'st2b',  x: 6, y: 8, z: 6, stairDir: 'z+', hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'h2',    x: 6, y: 7, z: 6, hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'h3',    x: 5, y: 7, z: 6, hiddenGroup: 'jadeAscent', color: 'sage' },
+          { id: 'h4',    x: 5, y: 7, z: 5, hiddenGroup: 'jadeAscent', color: 'sage' },
           { id: 'g',     x: 6, y: 8, z: 7, role: 'goal', color: 'cream', decorCap: 'battlement' }
         ];
         break;
