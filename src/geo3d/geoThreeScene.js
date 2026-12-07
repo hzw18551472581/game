@@ -4068,16 +4068,19 @@
       root.add(blkGrp);
       addBox(blkGrp, 0.96, 0.48, 0.96, 0, 0.26, 0, matSage5);
       addBox(blkGrp, 1.02, 0.08, 1.02, 0, 0.50, 0, matSageTop5);
-      // 鼠尾草拱门门楼（骑跨滑轨桥面，陶红双柱 + 青铜太阳徽记，空心拱门可通行）
+      // 鼠尾草拱门门楼（旋转 90° 沿 X 轴开口，使 m0 -> blk -> m1 通行方向从空心拱门穿过，不再像障碍物挡路）
+      var gatePortal5 = new THREE.Group();
+      gatePortal5.rotation.y = Math.PI / 2;
+      blkGrp.add(gatePortal5);
       var gateArch5 = createHollowColonnade(1, 0.96, 1.42, 0.33, 0.88, 0.24, matSage5);
       gateArch5.position.set(0, 0.52, 0);
-      blkGrp.add(gateArch5);
-      addBox(blkGrp, 0.14, 1.05, 0.30, -0.44, 1.04, 0, matTerra5);
-      addBox(blkGrp, 0.14, 1.05, 0.30, 0.44, 1.04, 0, matTerra5);
+      gatePortal5.add(gateArch5);
+      addBox(gatePortal5, 0.14, 1.05, 0.30, -0.44, 1.04, 0, matTerra5);
+      addBox(gatePortal5, 0.14, 1.05, 0.30, 0.44, 1.04, 0, matTerra5);
       var gateBadge5 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.32, 14), matBrass5);
       gateBadge5.rotation.x = Math.PI / 2;
       gateBadge5.position.set(0, 1.66, 0);
-      blkGrp.add(gateBadge5);
+      gatePortal5.add(gateBadge5);
       [-0.28, 0.28].forEach(function (dz) {
         var dot5 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), MAT.sliderDot);
         dot5.position.set(0, 0.55, dz);
