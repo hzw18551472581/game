@@ -1067,8 +1067,8 @@
             { id: 'sl2',    x: 7, y: 5, z: 4,  role: 'slider', sliderId: 's2', color: 'terra' },
             { id: 'u1',     x: 6, y: 5, z: 5,  color: 'sage' },
             { id: 'sw1',    x: 6, y: 5, z: 6,  role: 'switch', switchGroup: 'sanctuarySky', color: 'terra' },
-            { id: 'dc_st',  x: 7, y: 6, z: 6,  stairDir: 'x+', color: 'cream' },
-            { id: 'dc_top', x: 8, y: 6, z: 6,  color: 'cream' },
+            { id: 'dc_st',  x: 7, y: 6, z: 5,  stairDir: 'x+', color: 'cream' },
+            { id: 'dc_top', x: 8, y: 6, z: 5,  color: 'cream' },
             // 踩亮 sw1 显形中庭天桥 h1 -> h2 -> 经 90° 转桥 pv_arm 通向 c_out
             { id: 'h1',     x: 5, y: 5, z: 6,  hiddenGroup: 'sanctuarySky', color: 'sage' },
             { id: 'h2',     x: 4, y: 5, z: 6,  hiddenGroup: 'sanctuarySky', color: 'sage' },
@@ -1086,7 +1086,7 @@
           // 普通模式：滑块 + 中庭 90° 转桥 + 方塔发光传送拱门 + 双视角(45°+135°) 回环
           tip = '推滑块转中庭转桥，穿方塔传送门并切 45°/135° 双视角登顶';
           sliders = [{ id: 's1', axis: 'x', min: 0, max: 1, init: 0 }];
-          pivots = [{ id: 'pv1', cx: 2, cz: 3, axis: 'y', init: 2 }];
+          pivots = [{ id: 'pv1', cx: 2, cz: 5, axis: 'y', init: 2 }];
           var n2_m1 = illusionTarget(4, 5, 2, 0, 1, 0, 2); // 45° -> (6, 7, 5)
           var n2_m2 = { x: n2_m1.x - 1, y: n2_m1.y, z: n2_m1.z }; // (5, 7, 5)
           var n2_g1 = illusionTarget(n2_m2.x, n2_m2.y, n2_m2.z, 0, 1, 1, 2); // 135° -> (3, 9, 8)
@@ -1099,7 +1099,7 @@
             { id: 'a2',     x: 0, y: 2, z: 3,  color: 'cream' },
             { id: 'r0',     x: 0, y: 2, z: 4,  color: 'sage' },
             { id: 'r1',     x: 1, y: 2, z: 4,  color: 'sage' },
-            { id: 'pv_hub', x: 2, y: 2, z: 3,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
+            { id: 'pv_hub', x: 2, y: 2, z: 5,  walkable: false, role: 'pivot', pivotId: 'pv1', color: 'terra' },
             { id: 'pv_arm', x: 2, y: 2, z: 4,  role: 'pivot', pivotId: 'pv1', color: 'sage' },
             { id: 'r2',     x: 3, y: 2, z: 4,  color: 'sage' },
             { id: 'b0',     x: 4, y: 2, z: 4,  color: 'cream' },
@@ -1136,12 +1136,12 @@
             { id: 'a0',  x: 1, y: 1, z: 0, color: 'cream' },
             { id: 'a1',  x: 0, y: 1, z: 0, color: 'cream' },
             { id: 'st1', x: 0, y: 2, z: 1, stairDir: 'z+', color: 'cream' },
-            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, roofY: 6, color: 'terra' },
             { id: 'b0',  x: 0, y: 4, z: 3, color: 'terra' },
-            { id: 'b1',  x: 1, y: 4, z: 3, color: 'cream' },
-            { id: 'b2',  x: 2, y: 4, z: 4, color: 'terra' }, // 连 b1 需对角？加拐角 b1b(1,4,4)
+            { id: 'b1',  x: 0, y: 4, z: 4, color: 'cream' },
+            { id: 'b2',  x: 2, y: 4, z: 4, color: 'terra' },
             { id: 'b1b', x: 1, y: 4, z: 4, color: 'terra' },
-            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, roofY: 6, color: 'terra' },
             { id: 'e0',  x: 5, y: 4, z: 1, color: 'cream' },
             { id: 'st2', x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
             { id: 'g1',  x: 5, y: 5, z: 3, color: 'cream' },
@@ -1162,12 +1162,12 @@
             { id: 'a0',    x: 1, y: 1, z: 0, color: 'cream' },
             { id: 'a1',    x: 0, y: 1, z: 0, color: 'cream' },
             { id: 'st1',   x: 0, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
-            { id: 'elA',   x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'elA',   x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, roofY: 6, color: 'terra' },
             { id: 'b0',    x: 0, y: 4, z: 3, color: 'terra' },
-            { id: 'b1',    x: 1, y: 4, z: 3, color: 'cream' },
+            { id: 'b1',    x: 0, y: 4, z: 4, color: 'cream' },
             { id: 'b1b',   x: 1, y: 4, z: 4, color: 'terra' },
             { id: 'b2',    x: 2, y: 4, z: 4, color: 'terra' },
-            { id: 'elB',   x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'elB',   x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, roofY: 6, color: 'terra' },
             { id: 'e0',    x: 5, y: 4, z: 1, color: 'cream' },
             { id: 'st2',   x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
             { id: 'r1',    x: 5, y: 5, z: 3, color: 'cream' },
@@ -1179,7 +1179,7 @@
             { id: 'g1',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z, color: 'cream' },
             { id: 'g2',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z + 1, color: 'cream' },
             { id: 'g3',    x: h3_g2.x, y: h3_g2.y, z: h3_g2.z, color: 'cream' },
-            { id: 'g',     x: h3_g2.x, y: h3_g2.y, z: h3_g2.z - 1, role: 'goal', color: 'cream', decorCap: 'battlement' }
+            { id: 'g',     x: h3_g2.x - 1, y: h3_g2.y, z: h3_g2.z, role: 'goal', color: 'cream', decorCap: 'battlement' }
           ];
         } else {
           // 普通模式：双子天平电梯 cw3 + 十字拱廊瀑布中庭 + 金印 sw1 显形星塔连桥 + 双视角(135°/315°)
@@ -1191,12 +1191,12 @@
             { id: 'a0',  x: 1, y: 1, z: 0, color: 'cream' },
             { id: 'a1',  x: 0, y: 1, z: 0, color: 'cream' },
             { id: 'st1', x: 0, y: 2, z: 1, stairDir: 'z+', color: 'terra' },
-            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, color: 'terra' },
+            { id: 'elA', x: 0, y: 2, z: 2, role: 'slider', sliderId: 'cw3', sliderDir: 1, roofY: 6, color: 'terra' },
             { id: 'b0',  x: 0, y: 4, z: 3, color: 'terra' },
-            { id: 'b1',  x: 1, y: 4, z: 3, color: 'cream' },
+            { id: 'b1',  x: 0, y: 4, z: 4, color: 'cream' },
             { id: 'b1b', x: 1, y: 4, z: 4, color: 'terra' },
             { id: 'b2',  x: 2, y: 4, z: 4, color: 'terra' },
-            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, color: 'terra' },
+            { id: 'elB', x: 4, y: 4, z: 1, role: 'slider', sliderId: 'cw3', sliderDir: -1, roofY: 6, color: 'terra' },
             { id: 'e0',  x: 5, y: 4, z: 1, color: 'cream' },
             { id: 'st2', x: 5, y: 5, z: 2, stairDir: 'z+', color: 'terra' },
             { id: 'r1',  x: 5, y: 5, z: 3, color: 'cream' },

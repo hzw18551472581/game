@@ -2252,9 +2252,9 @@
         nRightTower.position.set(-0.35, 1.80, 5.15);
         root.add(nRightTower);
 
-        // 中庭 90° 手摇转桥 pv1 (cx=2, y=2, cz=3)
+        // 中庭 90° 手摇转桥 pv1 (cx=2, y=2, cz=5; arm base (2,2,4) -> local (0,0,-1))
         pivotGrp = new THREE.Group();
-        pivotGrp.position.set(2, 2, 3);
+        pivotGrp.position.set(2, 2, 5);
         root.add(pivotGrp);
         var nPvHub = new THREE.Group(); pivotGrp.add(nPvHub);
         addBox(nPvHub, 0.94, 1.85, 0.94, 0, -0.45, 0, MAT.mint);
@@ -2265,8 +2265,8 @@
         nCKnob.position.set(0.22, 0.59, 0); nPvHub.add(nCKnob);
         tagMeta(nPvHub, { id: 'pv_hub', pivotId: 'pv1' });
         var nPvArm = new THREE.Group(); pivotGrp.add(nPvArm);
-        addBox(nPvArm, 0.98, 0.44, 0.98, 0, 0.25, 1, MAT.cream);
-        addBox(nPvArm, 1.02, 0.08, 1.02, 0, 0.48, 1, MAT.mintTop);
+        addBox(nPvArm, 0.98, 0.44, 0.98, 0, 0.25, -1, MAT.cream);
+        addBox(nPvArm, 1.02, 0.08, 1.02, 0, 0.48, -1, MAT.mintTop);
         tagMeta(nPvArm, { id: 'pv_arm', pivotId: 'pv1' });
 
         addTile('r2', 3, 2, 4, MAT.cream, MAT.mintTop, 1.55);
@@ -2381,13 +2381,13 @@
         swPlateMesh = addBox(sw1Grp, 0.52, 0.09, 0.52, 0, 0.56, 0, MAT.gold);
         tagMeta(sw1Grp, { id: 'sw1' });
 
-        // 左上悬空埃舍尔断阶死路迷惑分支 dc_st(7, 6, 6, x+) -> dc_top(8, 6, 6)
+        // 左上悬空埃舍尔断阶死路迷惑分支 dc_st(7, 6, 5, x+) -> dc_top(8, 6, 5)
         var hDcSt = createStairFlight(0.94, 1.0, 1.0, 5, MAT.creamTop, MAT.cream);
         hDcSt.rotation.y = Math.PI / 2;
-        hDcSt.position.set(7.0, 5.5, 6.0);
+        hDcSt.position.set(7.0, 5.5, 5.0);
         root.add(hDcSt);
         tagMeta(hDcSt, { id: 'dc_st' });
-        addTile('dc_top', 8, 6, 6, MAT.cream, MAT.creamTop, 0.46);
+        addTile('dc_top', 8, 6, 5, MAT.cream, MAT.creamTop, 0.46);
 
         // 踩亮 sw1 后显形的中庭天桥 h1(5, 5, 6) -> h2(4, 5, 6)
         hiddenGroupObj = new THREE.Group();
@@ -3213,14 +3213,15 @@
       var cwWeightA = makeCWWeight(ax - 1.02, az, 'elA');
       var cwWeightB = makeCWWeight(bx + 1.02, bz, 'elB');
 
-      // 4. 西侧高架陶红拱廊 b0(0,4,3) -> b1(1,4,3) -> b1b(1,4,4) -> b2(2,4,4)（统一清晰可走顶面）
+      // 4. 西侧高架陶红拱廊 b0(0,4,3) -> b1(0,4,4) -> b1b(1,4,4) -> b2(2,4,4)（消除 b1->elB 穿模捷径）
       addTile('b0',  0, 4, 3, MAT.terra, MAT.bridgeDeck, 0.52);
-      addTile('b1',  1, 4, 3, MAT.cream, MAT.bridgeDeck, 0.52);
+      addTile('b1',  0, 4, 4, MAT.cream, MAT.bridgeDeck, 0.52);
       addTile('b1b', 1, 4, 4, MAT.terra, MAT.bridgeDeck, 0.52);
       addTile('b2',  2, 4, 4, MAT.terra, MAT.bridgeDeck, 0.52);
-      // 拱廊下方稳固拱桥墩（相互微缩 0.88 错开共面，彻底杜绝接缝 Z-fighting）
+      // 拱廊下方稳固拱桥墩（相互微缩 0.86 错开共面，彻底杜绝接缝 Z-fighting）
       var westArch1 = createHollowColonnade(2, 0.96, 3.45, 0.30, 2.0, 0.86, MAT.cream);
-      westArch1.position.set(0.5, 0.58, 3.0); root.add(westArch1);
+      westArch1.rotation.y = Math.PI / 2;
+      westArch1.position.set(0.0, 0.58, 3.5); root.add(westArch1);
       var westArch2 = createHollowColonnade(2, 0.96, 3.45, 0.30, 2.0, 0.86, MAT.terra);
       westArch2.position.set(1.5, 0.58, 4.0); root.add(westArch2);
 
@@ -3251,24 +3252,24 @@
         addBox(grp, 1.14, shaftH * 0.45, 1.14, 0, -shaftH * 0.22 - 0.1, 0, MAT.cream);
         addBox(grp, 1.18, shaftH * 0.55, 1.18, 0, -shaftH * 0.72 - 0.1, 0, MAT.terra);
         addBox(grp, 1.24, 0.16, 1.24, 0, 0.45, 0, MAT.creamTop);
-        // 四向钟楼拱门华盖
+        // 四向钟楼拱门华盖（抬高拱门净空 0.72+0.30=1.02，杜绝小巫师进门帽尖穿梁）
         for (var gs = 0; gs < 4; gs++) {
-          var gArch = createHollowColonnade(1, 1.18, 1.25, 0.30, 0.55, 0.15, MAT.cream);
+          var gArch = createHollowColonnade(1, 1.18, 1.42, 0.30, 0.72, 0.15, MAT.cream);
           var gsa = gs * (Math.PI * 0.5);
           gArch.rotation.y = gsa;
           gArch.position.set(Math.sin(gsa) * 0.50, 0.52, Math.cos(gsa) * 0.50);
           grp.add(gArch);
         }
-        addBox(grp, 1.32, 0.14, 1.32, 0, 1.78, 0, MAT.creamTop);
+        addBox(grp, 1.32, 0.14, 1.32, 0, 1.95, 0, MAT.creamTop);
         // 锥形紫灰顶或黄金钟楼顶
         var roof = new THREE.Mesh(new THREE.ConeGeometry(0.92, 1.38, 4), roofMat || MAT.slate);
         roof.rotation.y = Math.PI / 4;
-        roof.position.set(0, 2.52, 0);
+        roof.position.set(0, 2.69, 0);
         roof.castShadow = true;
         grp.add(roof);
         if (withBell) {
           bellMesh = new THREE.Group();
-          bellMesh.position.set(0, 1.56, 0);
+          bellMesh.position.set(0, 1.72, 0);
           var bellBody = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 12), MAT.gold);
           bellBody.position.set(0, -0.22, 0);
           bellMesh.add(bellBody);
@@ -3279,7 +3280,7 @@
         }
         // 顶置旋转发光金星与光环
         var sRig = new THREE.Group();
-        sRig.position.set(0, 3.65, 0);
+        sRig.position.set(0, 3.82, 0);
         grp.add(sRig);
         var sMesh = createGoldenStar(); sRig.add(sMesh);
         var sHalo = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.032, 10, 30), MAT.goldRing);
@@ -3291,7 +3292,7 @@
           sSp.scale.set(1.85, 1.85, 1); sRig.add(sSp);
         }
         tagMeta(grp, { id: 'g' });
-        return { heroGrp: grp, starRig: sRig, starBaseY: 3.65, starMesh: sMesh, haloRing: sHalo, haloRing2: sHalo2 };
+        return { heroGrp: grp, starRig: sRig, starBaseY: 3.82, starMesh: sMesh, haloRing: sHalo, haloRing2: sHalo2 };
       }
 
       if (isEasy) {
@@ -3384,19 +3385,19 @@
           addTile('g3', 3, 10, 4, MAT.cream, MAT.bridgeDeck, 0.55);
           addBox(root, 0.86, 4.2, 0.86, 3, 7.6, 4, MAT.cream);
 
-          hero = addGoalSpire(3, 10, 3, MAT.gold, true);
+          hero = addGoalSpire(2, 10, 4, MAT.gold, true);
 
-          addConicalTurret(1.75, 7.6, 2.35, 0.42, 2.3);
-          addConicalTurret(4.25, 7.6, 2.35, 0.42, 2.3);
+          addConicalTurret(0.85, 7.6, 3.15, 0.42, 2.3);
+          addConicalTurret(2.15, 7.6, 2.55, 0.42, 2.3);
           // 为两座悬挑角楼底部补上倒锥石托座，并与主钟楼柱身通过横梁相连，消除悬空缝隙
-          [[1.75, 2.35], [4.25, 2.35]].forEach(function (tp) {
+          [[0.85, 3.15], [2.15, 2.55]].forEach(function (tp) {
             var corbel = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 12), MAT.cream);
             corbel.rotation.x = Math.PI;
             corbel.position.set(tp[0], 7.15, tp[1]);
             root.add(corbel);
-            var brace = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(3.0 - tp[0]) + 0.35, 0.42, 0.42), MAT.cream);
-            brace.position.set((3.0 + tp[0]) * 0.5, 8.2, (3.0 + tp[1]) * 0.5);
-            brace.rotation.y = -Math.atan2(3.0 - tp[1], 3.0 - tp[0]);
+            var brace = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(2.0 - tp[0], 4.0 - tp[1]) + 0.15, 0.42, 0.42), MAT.cream);
+            brace.position.set((2.0 + tp[0]) * 0.5, 8.2, (4.0 + tp[1]) * 0.5);
+            brace.rotation.y = -Math.atan2(4.0 - tp[1], 2.0 - tp[0]);
             root.add(brace);
           });
         }

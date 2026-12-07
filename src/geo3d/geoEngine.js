@@ -87,7 +87,8 @@
         switchGroup: b.switchGroup || 'default',
         hiddenGroup: hiddenGroup,
         hiddenUntilSwitch: Boolean(hiddenGroup),
-        visible: !hiddenGroup
+        visible: !hiddenGroup,
+        roofY: b.roofY !== undefined ? b.roofY : null
       };
     });
 
@@ -457,12 +458,22 @@
     return false;
   }
 
-  // 检测前景是否有可见方块沿等轴视线 sd 遮挡住错位拼接两端顶面（所见即所达）
-  function isSightOccluded(world, a, b, sd) {
+  // 检测前景/接缝是否有可见方块或亭顶遮挡错位拼接（杜绝穿阶梯、穿枢轴、穿穹顶跳跃）
+  function isSightOccluded(world, a, b, sd, step) {
+    if (a.roofY !== null && b.y >= a.roofY) return true;
+    if (b.roofY !== null && a.y >= b.roofY) return true;
     for (var i = 0; i < world.blocks.length; i++) {
       var c = world.blocks[i];
       if (!c.visible || c.id === a.id || c.id === b.id) continue;
       if (occludesTopInRay(a, c, sd) || occludesTopInRay(b, c, sd)) return true;
+      if (step) {
+        if (c.x === a.x + step.x && c.z === a.z + step.z) {
+          if (c.y === a.y + 1 || (c.y === a.y && !c.walkable)) return true;
+        }
+        if (c.x === b.x - step.x && c.z === b.z - step.z) {
+          if (c.y === b.y + 1 || (c.y === b.y && !c.walkable)) return true;
+        }
+      }
     }
     return false;
   }
@@ -496,13 +507,33 @@
     var startId = world.playerBlockId;
     if (startId === targetBlockId) return [startId];
 
-    var queue = [[startId]];
+    // 加权最短路：实体路面/阶梯/传送门代价=1，视错觉跃迁代价=20，杜绝有实路时反抄错位捷径穿模型
+    var dist = {};
+    var prev = {};
     var visited = {};
-    visited[startId] = true;
+    dist[startId] = 0;
+    var open = [startId];
 
-    while (queue.length > 0) {
-      var path = queue.shift();
-      var curId = path[path.length - 1];
+    while (open.length > 0) {
+      var bestIdx = 0;
+      var bestCost = dist[open[0]];
+      for (var oi = 1; oi < open.length; oi++) {
+        var oc = dist[open[oi]];
+        if (oc < bestCost) { bestCost = oc; bestIdx = oi; }
+      }
+      var curId = open.splice(bestIdx, 1)[0];
+      if (visited[curId]) continue;
+      visited[curId] = true;
+      if (curId === targetBlockId) {
+        var res = [];
+        var node = targetBlockId;
+        while (node) {
+          res.unshift(node);
+          node = prev[node];
+        }
+        return res;
+      }
+
       var curB = getBlockById(world, curId);
       if (!curB) continue;
 
@@ -511,10 +542,13 @@
         if (visited[nb.id]) continue;
         var edge = checkEdge(world, curB, nb, world.viewIdx);
         if (edge) {
-          var nextPath = path.concat([nb.id]);
-          if (nb.id === targetBlockId) return nextPath;
-          visited[nb.id] = true;
-          queue.push(nextPath);
+          var stepCost = edge.type === 'illusion' ? 20 : 1;
+          var nextCost = bestCost + stepCost;
+          if (dist[nb.id] === undefined || nextCost < dist[nb.id]) {
+            dist[nb.id] = nextCost;
+            prev[nb.id] = curId;
+            open.push(nb.id);
+          }
         }
       }
     }
