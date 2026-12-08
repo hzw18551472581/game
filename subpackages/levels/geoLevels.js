@@ -1154,9 +1154,10 @@
             { id: 'cw3',  axis: 'y', min: 0, max: 2, init: 0 },
             { id: 'wsl3', axis: 'x', min: 0, max: 2, init: 0 }
           ];
-          // w_blk(wsl3) 在 (3,5,4) 沿 x 负向滑 2 格至 (1,5,4) 连接西侧阶梯 st3(1,6,5) -> p1(1,6,6) -> 135° 错位至 g1(-1,8,9)? 保持紧凑用 315°: (1,6,6) + (dx=1,dz=0) + k=2*(+1,+1,-1) = (4,8,4)!
-          var h3_g1 = illusionTarget(2, 7, 6, 1, 0, 3, 2); // 315° -> (5, 9, 4)
-          var h3_g2 = illusionTarget(h3_g1.x, h3_g1.y, h3_g1.z + 1, -1, 0, 2, 1); // 225° -> (3, 10, 4)
+          // 楼梯 h1 从 z+ 出口抵达落脚台，再登横移桥；禁止从楼梯侧面直接出入。
+          // 横移桥西移两格后接上 st3，继续通过 315° / 225° 两次错位登顶。
+          var h3_g1 = illusionTarget(2, 7, 7, 1, 0, 3, 2); // 315° -> (5, 9, 5)
+          var h3_g2 = illusionTarget(h3_g1.x, h3_g1.y, h3_g1.z + 1, -1, 0, 2, 1); // 225° -> (3, 10, 5)
           blocks = [
             { id: 's',     x: 2, y: 1, z: 0, role: 'start', color: 'cream' },
             { id: 'a0',    x: 1, y: 1, z: 0, color: 'cream' },
@@ -1173,9 +1174,10 @@
             { id: 'r1',    x: 5, y: 5, z: 3, color: 'cream' },
             { id: 'sw1',   x: 6, y: 5, z: 3, role: 'switch', switchGroup: 'belfrySky', color: 'terra' },
             { id: 'h1',    x: 5, y: 6, z: 4, stairDir: 'z+', hiddenGroup: 'belfrySky', color: 'terra' },
-            { id: 'w_blk', x: 4, y: 6, z: 4, role: 'slider', sliderId: 'wsl3', sliderDir: -1, hiddenGroup: 'belfrySky', color: 'terra' },
-            { id: 'st3',   x: 2, y: 7, z: 5, stairDir: 'z+', color: 'terra' },
-            { id: 'p1',    x: 2, y: 7, z: 6, color: 'cream' },
+            { id: 'landing3', x: 5, y: 6, z: 5, hiddenGroup: 'belfrySky', color: 'cream' },
+            { id: 'w_blk', x: 4, y: 6, z: 5, role: 'slider', sliderId: 'wsl3', sliderDir: -1, hiddenGroup: 'belfrySky', color: 'terra' },
+            { id: 'st3',   x: 2, y: 7, z: 6, stairDir: 'z+', color: 'terra' },
+            { id: 'p1',    x: 2, y: 7, z: 7, color: 'cream' },
             { id: 'g1',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z, color: 'cream' },
             { id: 'g2',    x: h3_g1.x, y: h3_g1.y, z: h3_g1.z + 1, color: 'cream' },
             { id: 'g3',    x: h3_g2.x, y: h3_g2.y, z: h3_g2.z, color: 'cream' },

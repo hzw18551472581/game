@@ -3,7 +3,8 @@
 // 用法：node tools/auto_subpackage.js [--fix]
 // 检查项：
 // 1. 严格模拟微信开发者工具 packOptions.ignore 过滤规则，精确统计主包/分包体积
-// 2. 校验主包 <= 4MB、单分包 <= 4MB、总包 <= 20MB 微信小游戏上线硬指标
+// 2. 校验项目保守预算：主包 <= 4MB、单分包 <= 4MB、总包 <= 20MB
+//    此处是项目预算，不代表微信平台的最新配额，实际以上传校验为准。
 // 3. 静态依赖审计：禁止主包代码中出现跨分包 static require('subpackages/...')
 // 4. 自动检测主包中未忽略的冗余大文件或历史文件（加 --fix 可自动补全 ignore）
 // ============================================================================
@@ -104,7 +105,7 @@ for (const f of mainFiles.sort((a, b) => b.size - a.size)) {
 
 let hasError = false;
 if (mainBytes > LIMIT_SINGLE_PKG) {
-  console.error('[FAIL] 主包超过 4MB 微信限制!');
+  console.error('[FAIL] 主包超过项目 4MB 预算!');
   hasError = true;
 }
 
@@ -116,14 +117,14 @@ for (const sp of Object.values(subpkgMap)) {
     hasError = true;
   }
   if (sp.bytes > LIMIT_SINGLE_PKG) {
-    console.error(`[FAIL] 分包 ${sp.name} 超过 4MB 单包限制`);
+    console.error(`[FAIL] 分包 ${sp.name} 超过项目 4MB 单包预算`);
     hasError = true;
   }
 }
 
 console.log(`打包上传总大小: ${fmtKB(allPkgBytes)} / 20480 KB (${fmtPct(allPkgBytes, LIMIT_TOTAL_PKG)})`);
 if (allPkgBytes > LIMIT_TOTAL_PKG) {
-  console.error('[FAIL] 总包体积超过 20MB 微信上限!');
+  console.error('[FAIL] 总包体积超过项目 20MB 预算!');
   hasError = true;
 }
 

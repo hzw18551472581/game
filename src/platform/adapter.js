@@ -13,36 +13,6 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var isWeChat = typeof wx !== 'undefined' && typeof wx.createCanvas === 'function';
 
-  // 微信小游戏运行环境兜底垫片：仅在无 document 时提供轻量桥接，严禁改写开发者工具只读 HTMLDocument
-  if (isWeChat) {
-    var gWx = typeof globalThis !== 'undefined' ? globalThis : (typeof GameGlobal !== 'undefined' ? GameGlobal : null);
-    if (gWx) {
-      try { if (typeof gWx.window === 'undefined') gWx.window = gWx; } catch (eWin) {}
-      try { if (typeof gWx.self === 'undefined') gWx.self = gWx; } catch (eSelf) {}
-      var patchWxNode = function (c) {
-        if (!c) return c;
-        try { if (!c.style) c.style = {}; } catch (es) {}
-        try { if (typeof c.addEventListener !== 'function') c.addEventListener = function () {}; } catch (ea) {}
-        try { if (typeof c.removeEventListener !== 'function') c.removeEventListener = function () {}; } catch (er) {}
-        return c;
-      };
-      if (typeof gWx.document === 'undefined') {
-        try {
-          gWx.document = {
-            createElement: function (tag) {
-              if (tag === 'canvas' && typeof wx.createCanvas === 'function') return patchWxNode(wx.createCanvas());
-              if (tag === 'img' && typeof wx.createImage === 'function') return patchWxNode(wx.createImage());
-              return { style: {}, addEventListener: function () {}, removeEventListener: function () {} };
-            },
-            createElementNS: function (ns, tag) {
-              return gWx.document.createElement(tag);
-            }
-          };
-        } catch (eDoc) {}
-      }
-    }
-  }
-
   function getScreenSize() {
     if (isWeChat) {
       var info = (typeof wx.getWindowInfo === 'function')
@@ -102,149 +72,11 @@
       canvas.height = Math.floor(height * dpr);
     }
 
-    var wxSys = null;
-    if (isWeChat) {
-      try {
-        wxSys = typeof wx.getDeviceInfo === 'function'
-          ? wx.getDeviceInfo()
-          : (typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null);
-      } catch (eSys) { wxSys = null; }
-    }
-    var isWxDevTools = Boolean(isWeChat && wxSys && wxSys.platform === 'devtools');
-
-    function createOffscreenCanvas(w, h) {
-      var cw = Math.max(1, Math.floor(w || 256));
-      var ch = Math.max(1, Math.floor(h || 256));
-      // 微信开发者工具模拟器下，WebGL texImage2D 需标准 HTMLCanvasElement，真机则走 wx.createCanvas()
-      if (isWxDevTools && typeof document !== 'undefined' && typeof document.createElement === 'function') {
-        try {
-          var cDev = document.createElement('canvas');
-          if (cDev && (typeof HTMLCanvasElement === 'undefined' || cDev instanceof HTMLCanvasElement)) {
-            cDev.width = cw;
-            cDev.height = ch;
-            return cDev;
-          }
-        } catch (eDevC) {}
-      }
-      if (isWeChat) {
-        var cWx = wx.createCanvas();
-        cWx.width = cw;
-        cWx.height = ch;
-        return cWx;
-      }
-      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
-        var cDom = document.createElement('canvas');
-        cDom.width = cw;
-        cDom.height = ch;
-        return cDom;
-      }
-      return null;
-    }
-
-    var glSurface = null;
-    var hasThreeRuntime = false;
-    var threeDiag = '';
-    try {
-      if (typeof THREE !== 'undefined') hasThreeRuntime = true;
-      else if (typeof globalThis !== 'undefined' && globalThis.THREE) hasThreeRuntime = true;
-      else if (typeof require === 'function' && isWeChat) {
-        var reqThree = require('../vendor/three.min.js');
-        if (reqThree && reqThree.WebGLRenderer) {
-          hasThreeRuntime = true;
-          if (typeof globalThis !== 'undefined' && !globalThis.THREE) globalThis.THREE = reqThree;
-        }
-      }
-    } catch (e3) {
-      hasThreeRuntime = false;
-      threeDiag = 'require_three_err:' + (e3 && e3.message ? e3.message : e3);
-      if (typeof console !== 'undefined' && console.warn) console.warn('[Geo3D]', threeDiag);
-    }
-    if (!hasThreeRuntime && !threeDiag) threeDiag = 'no_three_runtime';
-
-    var ctx = null;
-    var uiCanvas = null;
-    var bgCanvas = null;
-    var bgCtx = null;
-
-    if (hasThreeRuntime && canvas && typeof canvas.getContext === 'function') {
-      var mainGlCtx = null;
-      var glOptsList = [
-        { alpha: false, antialias: true, depth: true, stencil: true, preserveDrawingBuffer: true },
-        { alpha: false, antialias: true, preserveDrawingBuffer: true },
-        null
-      ];
-      for (var gi = 0; gi < glOptsList.length && !mainGlCtx; gi++) {
-        try {
-          mainGlCtx = glOptsList[gi] ? canvas.getContext('webgl', glOptsList[gi]) : canvas.getContext('webgl');
-        } catch (eGlInit) {
-          threeDiag = 'webgl_ctx_err:' + (eGlInit && eGlInit.message ? eGlInit.message : eGlInit);
-        }
-      }
-      if (!mainGlCtx) {
-        try { mainGlCtx = canvas.getContext('experimental-webgl'); } catch (eGlExp) {}
-      }
-      if (!mainGlCtx && !threeDiag) threeDiag = 'webgl_ctx_null';
-      if (mainGlCtx) {
-        // 部分开发者工具模拟器 getContextAttributes() 返回空对象，补全兜底防 Three.js 读取 .alpha 报错
-        var rawAttrs = null;
-        try { rawAttrs = typeof mainGlCtx.getContextAttributes === 'function' ? mainGlCtx.getContextAttributes() : null; } catch (eAttr) {}
-        if (!rawAttrs || rawAttrs.alpha === undefined) {
-          mainGlCtx.getContextAttributes = function () {
-            return { alpha: false, antialias: true, depth: true, stencil: true, premultipliedAlpha: true, preserveDrawingBuffer: true };
-          };
-        }
-        uiCanvas = createOffscreenCanvas(width * dpr, height * dpr);
-        bgCanvas = createOffscreenCanvas(width * dpr, height * dpr);
-        var ui2d = uiCanvas && uiCanvas.getContext('2d');
-        var bg2d = bgCanvas && bgCanvas.getContext('2d');
-        if (ui2d && bg2d) {
-          if (!canvas.style) canvas.style = {};
-          if (typeof canvas.addEventListener !== 'function') canvas.addEventListener = function () {};
-          if (typeof canvas.removeEventListener !== 'function') canvas.removeEventListener = function () {};
-          ui2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-          bg2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-          ctx = ui2d;
-          bgCtx = bg2d;
-          threeDiag = 'ok';
-          glSurface = {
-            canvas: canvas,
-            context: mainGlCtx,
-            uiCanvas: uiCanvas,
-            bgCanvas: bgCanvas,
-            uiCtx: ui2d,
-            bgCtx: bg2d,
-            isPrimaryWebGL: true,
-            resize: function (w2, h2, d2) {
-              var dr = d2 || dpr;
-              var tw = Math.floor(w2 * dr);
-              var th = Math.floor(h2 * dr);
-              if (canvas.width !== tw) canvas.width = tw;
-              if (canvas.height !== th) canvas.height = th;
-              if (uiCanvas.width !== tw) uiCanvas.width = tw;
-              if (uiCanvas.height !== th) uiCanvas.height = th;
-              if (bgCanvas.width !== tw) bgCanvas.width = tw;
-              if (bgCanvas.height !== th) bgCanvas.height = th;
-              ui2d.setTransform(dr, 0, 0, dr, 0, 0);
-              bg2d.setTransform(dr, 0, 0, dr, 0, 0);
-            }
-          };
-        } else {
-          threeDiag = 'offscreen_2d_null(ui=' + Boolean(ui2d) + ',bg=' + Boolean(bg2d) + ')';
-        }
-      }
-    }
-    if (threeDiag && threeDiag !== 'ok' && typeof console !== 'undefined' && console.warn) {
-      console.warn('[Geo3D] Three.js WebGL fallback to 2D:', threeDiag);
-    }
-
-    if (!ctx) {
-      ctx = canvas.getContext('2d');
-      if (typeof ctx.setTransform === 'function') {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      } else {
-        ctx.scale(dpr, dpr);
-      }
-    }
+    // 轻量版始终在上屏 Canvas 获取 2D 上下文，避免提前占用 WebGL。
+    var ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D context unavailable');
+    if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    else ctx.scale(dpr, dpr);
 
     var listeners = { down: [], move: [], up: [], wheel: [], resize: [] };
 
@@ -333,28 +165,17 @@
         dpr = s.dpr;
         canvas.style.width = width + 'px';
         canvas.style.height = height + 'px';
-        if (glSurface && glSurface.isPrimaryWebGL) {
-          glSurface.resize(width, height, dpr);
-        } else {
-          canvas.width = Math.floor(width * dpr);
-          canvas.height = Math.floor(height * dpr);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         listeners.resize.forEach(function (fn) { fn({ width: width, height: height, dpr: dpr }); });
       });
-    }
-
-    function createWebGLSurface() {
-      return glSurface;
     }
 
     return {
       isWeChat: isWeChat,
       canvas: canvas,
       ctx: ctx,
-      createOffscreenCanvas: createOffscreenCanvas,
-      createWebGLSurface: createWebGLSurface,
-      getThreeDiag: function () { return threeDiag; },
       getSize: function () { return { width: width, height: height, dpr: dpr, safeTop: safeTop, safeBottom: safeBottom }; },
       onPointerDown: function (fn) { listeners.down.push(fn); },
       onPointerMove: function (fn) { listeners.move.push(fn); },

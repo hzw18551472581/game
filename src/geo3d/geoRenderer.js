@@ -13,46 +13,46 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   var ISO_PITCH = Math.atan(Math.SQRT1_2);
 
-  // 三大篇章「童话积木城堡」高明度治愈糖果配色体系（深受儿童喜爱，纯 Canvas 2D 零 shadowBlur）
+  // 三套公共晨曦材质：奶油石、薄荷玉、蜜桃陶与灰紫屋顶，全部由 Canvas 绘制。
   var CHAPTER_THEMES = {
     1: {
-      sky: ['#62a8e8', '#9cd2f6', '#fad8ba', '#fff4e0'],
+      sky: ['#b2d7e8', '#d5e6ed', '#f4e8dc', '#fff6e9'],
       cloud: 'rgba(255, 252, 246, 0.36)',
       water: 'rgba(64, 148, 198, 0.14)',
-      archDark: '#ffe9a3',
-      archFrame: '#b58a66',
-      archRecess: '#9c8eb4',
+      archDark: '#f3dfae',
+      archFrame: '#c8b69b',
+      archRecess: '#b7a99e',
       palettes: {
-        cream: { top: '#fffcf4', left: '#f5e6cf', right: '#e2cba9', bottom: '#bfa27d', stroke: 'rgba(130, 96, 68, 0.20)' },
-        sage:  { top: '#a2ebd4', left: '#74d6b7', right: '#51b598', bottom: '#378c74', stroke: 'rgba(34, 102, 82, 0.20)' },
-        terra: { top: '#ff9c8e', left: '#ef786b', right: '#d2594f', bottom: '#a43e36', stroke: 'rgba(128, 44, 38, 0.22)' },
-        slate: { top: '#d2d8f4', left: '#b2bae0', right: '#8f98c4', bottom: '#6a74a3', stroke: 'rgba(72, 78, 126, 0.22)' }
+        cream: { top: '#fff8e9', left: '#eee1ca', right: '#d8c7af', bottom: '#b29a80', stroke: 'rgba(130, 106, 82, 0.14)' },
+        sage:  { top: '#c7e2d6', left: '#abcbbd', right: '#88b1a1', bottom: '#668c7d', stroke: 'rgba(62, 108, 88, 0.16)' },
+        terra: { top: '#f6bd9f', left: '#e8a084', right: '#ce816b', bottom: '#ac6554', stroke: 'rgba(142, 82, 62, 0.16)' },
+        slate: { top: '#e5dfeb', left: '#d0c6d9', right: '#b3a6c1', bottom: '#91819f', stroke: 'rgba(100, 83, 118, 0.15)' }
       }
     },
     2: {
-      sky: ['#3895b8', '#68c4d4', '#b4ebd8', '#edfff5'],
+      sky: ['#9bcbd2', '#c1e1df', '#e2efdf', '#faf7e9'],
       cloud: 'rgba(250, 255, 253, 0.32)',
       water: 'rgba(42, 138, 168, 0.18)',
       archDark: '#fff0a6',
       archFrame: '#58949e',
       palettes: {
-        cream: { top: '#fcfffb', left: '#e2f2ea', right: '#c4ded2', bottom: '#9ab9ac', stroke: 'rgba(62, 104, 92, 0.20)' },
-        sage:  { top: '#79e0c4', left: '#4ec4a6', right: '#35a387', bottom: '#237a64', stroke: 'rgba(28, 92, 76, 0.22)' },
-        terra: { top: '#ffb570', left: '#f29246', right: '#d47228', bottom: '#a65418', stroke: 'rgba(124, 62, 18, 0.24)' },
-        slate: { top: '#7ec4f2', left: '#56a3db', right: '#3c83bd', bottom: '#286091', stroke: 'rgba(28, 70, 108, 0.24)' }
+        cream: { top: '#fffbed', left: '#e9ead9', right: '#cbd8c9', bottom: '#a3b6a7', stroke: 'rgba(62, 104, 92, 0.16)' },
+        sage:  { top: '#b6dfd5', left: '#91c4b8', right: '#6aa796', bottom: '#4d8575', stroke: 'rgba(28, 92, 76, 0.16)' },
+        terra: { top: '#f5d3a6', left: '#e7b982', right: '#c99762', bottom: '#a7784b', stroke: 'rgba(124, 82, 48, 0.16)' },
+        slate: { top: '#d2e3ed', left: '#b1cadb', right: '#8aa9c1', bottom: '#6888a1', stroke: 'rgba(56, 88, 116, 0.16)' }
       }
     },
     3: {
-      sky: ['#4d4694', '#866bc4', '#e09ec4', '#ffe0cc'],
+      sky: ['#8583b1', '#b4a7cb', '#e3c8d6', '#f8e6d9'],
       cloud: 'rgba(255, 244, 252, 0.28)',
       water: 'rgba(78, 60, 138, 0.18)',
       archDark: '#ffe99e',
       archFrame: '#7e68a8',
       palettes: {
-        cream: { top: '#fff5fb', left: '#ecd8ea', right: '#d3bad4', bottom: '#ad92b0', stroke: 'rgba(88, 62, 98, 0.20)' },
-        sage:  { top: '#bca8f5', left: '#9880e0', right: '#7860c2', bottom: '#584399', stroke: 'rgba(56, 40, 104, 0.22)' },
-        terra: { top: '#ff9cb5', left: '#eb7696', right: '#cc5678', bottom: '#9e3b59', stroke: 'rgba(116, 38, 62, 0.24)' },
-        slate: { top: '#80c8ff', left: '#58a8eb', right: '#3d88cc', bottom: '#29659e', stroke: 'rgba(32, 74, 118, 0.24)' }
+        cream: { top: '#f9f0f1', left: '#e6d8df', right: '#cbbbc9', bottom: '#ab98b0', stroke: 'rgba(88, 62, 98, 0.20)' },
+        sage:  { top: '#d7c8e8', left: '#beaad4', right: '#a08ab9', bottom: '#7b6791', stroke: 'rgba(56, 40, 104, 0.22)' },
+        terra: { top: '#f3c4c0', left: '#ddaaa9', right: '#c48d96', bottom: '#a46b7c', stroke: 'rgba(116, 38, 62, 0.24)' },
+        slate: { top: '#cfdfeb', left: '#acc5da', right: '#8ca9c3', bottom: '#6b88a3', stroke: 'rgba(32, 74, 118, 0.24)' }
       }
     }
   };
@@ -65,10 +65,10 @@
     { sky: ['#3688c9', '#6ec4eb', '#c2f0f7', '#effcff'], water: 'rgba(42, 136, 188, 0.18)', motif: 'islands',  accent: '#4da8e8' }, // 4: 云海浮岛 (31-40)
     { sky: ['#257a9c', '#54b8c8', '#a6ebd8', '#e8fff5'], water: 'rgba(30, 128, 152, 0.22)', motif: 'sail',     accent: '#34b5a0' }, // 5: 碧波拱桥 (41-50)
     { sky: ['#5c6cb8', '#b882b8', '#ffb88c', '#ffebd2'], water: 'rgba(136, 86, 128, 0.18)', motif: 'balloon',  accent: '#f28b50' }, // 6: 壁行奇境 (51-60)
-    { sky: ['#343678', '#6858a8', '#c688c2', '#ffd8d6'], water: 'rgba(58, 48, 118, 0.22)', motif: 'moon',     accent: '#9a7cf0' }, // 7: 星光迷塔 (61-70)
-    { sky: ['#1a2e5c', '#26648e', '#5cd6c8', '#c8f7f0'], water: 'rgba(24, 78, 116, 0.24)', motif: 'aurora',   accent: '#48d4c4' }, // 8: 虫洞秘境 (71-80)
-    { sky: ['#261d52', '#5b3688', '#b862a8', '#f5b8c8'], water: 'rgba(48, 28, 92, 0.24)',  motif: 'meteor',   accent: '#d468c8' }, // 9: 重力星穹 (81-90)
-    { sky: ['#3e2d78', '#8c54a8', '#f29cb4', '#ffe4b8'], water: 'rgba(84, 48, 112, 0.20)', motif: 'finale',   accent: '#ffb838' }  // 10: 童话终章 (91-100)
+    { sky: ['#65638e', '#9387b2', '#c6adca', '#eee0de'], water: 'rgba(58, 48, 118, 0.22)', motif: 'moon',     accent: '#9a7cf0' }, // 7: 星光迷塔 (61-70)
+    { sky: ['#536d83', '#719aab', '#b0d4cc', '#e7f0de'], water: 'rgba(24, 78, 116, 0.24)', motif: 'aurora',   accent: '#48d4c4' }, // 8: 虫洞秘境 (71-80)
+    { sky: ['#6d608a', '#9b80a8', '#d0a8c4', '#f0d8dc'], water: 'rgba(48, 28, 92, 0.24)',  motif: 'meteor',   accent: '#d468c8' }, // 9: 重力星穹 (81-90)
+    { sky: ['#7a6d9f', '#b294be', '#e5becb', '#fae7c7'], water: 'rgba(84, 48, 112, 0.20)', motif: 'finale',   accent: '#ffb838' }  // 10: 童话终章 (91-100)
   ];
 
   // 可切换视觉场景配置：童话积木(kids) / 动漫樱穹(anime)
@@ -130,15 +130,9 @@
     this.center3D = { x: 0, y: 1.4, z: 0 };
     this.hitZones = [];
     this.blockHits = [];
-    this.threeBridge = null;
-    this.active3DWorld = null;
   }
 
-  GeoRenderer.prototype.setThreeBridge = function (bridge) {
-    this.threeBridge = bridge || null;
-  };
-
-  GeoRenderer.prototype.updateLayout = function (width, height, world) {
+  GeoRenderer.prototype.updateLayout = function (width, height, world, viewport) {
     var minX = Infinity, maxX = -Infinity;
     var minY = Infinity, maxY = -Infinity;
     var minZ = Infinity, maxZ = -Infinity;
@@ -197,14 +191,20 @@
     };
     var horizSpan = Math.max(maxX - minX, maxZ - minZ);
     this.isCorridor = horizSpan >= 8.5 || ((maxX - minX) + (maxZ - minZ)) >= 12.5;
-    // 兼顾等轴斜对角投影宽幅与右侧缩放栏留白，保证大型建筑完整居中、绝不裁边或撞按钮
-    var span = Math.max(5.4, (maxX - minX) * 0.72 + (maxZ - minZ) * 0.72 + 1.8, (maxY - minY) + 3.4);
-    var usableW = Math.max(240, width - 64);
-    var usableH = Math.max(300, height - 220);
-    this.baseScale = Math.max(17.5, Math.min(48, Math.min(usableW, usableH) / (span * 0.82)));
+    // 用包含机关全行程的包围盒计算旋转投影上界；宽关卡不再被最小缩放值裁掉。
+    var spanX = maxX - minX + 1.4;
+    var spanZ = maxZ - minZ + 1.4;
+    var spanY = maxY - minY + 2.6;
+    var diagonal = Math.hypot(spanX, spanZ);
+    var projectedH = Math.hypot(diagonal, spanY);
+    var topPad = Math.max(110, ((viewport && viewport.safeTop) || 20) + 90);
+    var bottomPad = ((viewport && viewport.safeBottom) || 14) + 100;
+    var usableW = Math.max(100, width - 48);
+    var usableH = Math.max(120, height - topPad - bottomPad - 36);
+    this.baseScale = Math.max(4, Math.min(44, usableW / diagonal, usableH / projectedH));
     this.scale = this.baseScale;
-    this.baseCx = width * 0.5 - 10;
-    this.baseCy = height * 0.515;
+    this.baseCx = width * 0.5;
+    this.baseCy = (topPad + 36 + height - bottomPad) * 0.5;
     this.cx = this.baseCx;
     this.cy = this.baseCy;
   };
@@ -271,9 +271,6 @@
   }
 
   GeoRenderer.prototype.hitTestBlock = function (x, y) {
-    if (this.active3DWorld && this.threeBridge && typeof this.threeBridge.hitTestBlock === 'function') {
-      return this.threeBridge.hitTestBlock(x, y, this.active3DWorld);
-    }
     // 第一轮：精确像素命中（前向优先，保证相邻紧密积木绝不误触）
     for (var i = this.blockHits.length - 1; i >= 0; i--) {
       var h = this.blockHits[i];
@@ -412,8 +409,16 @@
       ctx.closePath();
       ctx.fillStyle = f.col;
       ctx.fill();
+      // 公共哑光受光层：使用同一几何面绘制柔和明暗，保持视错觉接缝位置。
+      ctx.save();
+      var faceLight = ctx.createLinearGradient(poly[3].x, poly[3].y, poly[0].x, poly[0].y + 1);
+      faceLight.addColorStop(0, 'rgba(255, 253, 245, 0.16)');
+      faceLight.addColorStop(1, 'rgba(102, 79, 66, 0.035)');
+      ctx.fillStyle = faceLight;
+      ctx.fill();
+      ctx.restore();
       ctx.strokeStyle = pal.stroke;
-      ctx.lineWidth = this.sceneId === 'anime' ? 1.15 : 0.9;
+      ctx.lineWidth = this.sceneId === 'anime' ? 0.85 : 0.65;
       ctx.stroke();
       if (hitBlock && (hitBlock.walkable || f.key === 'top')) {
         this.blockHits.push({ block: hitBlock, poly: poly });
@@ -681,6 +686,41 @@
     ctx.restore();
   };
 
+  GeoRenderer.prototype.drawClayFacade = function (ctx, poly, style, theme) {
+    var ux = poly[1].x - poly[0].x, uy = poly[1].y - poly[0].y;
+    var vx = poly[3].x - poly[0].x, vy = poly[3].y - poly[0].y;
+    if (Math.abs(ux * vy - uy * vx) < 6) return;
+    ctx.save();
+    ctx.transform(ux, uy, vx, vy, poly[0].x, poly[0].y);
+    ctx.lineWidth = 0.022;
+    // 浅色檐口只描一条，避免每一层石块都出现密集砖纹。
+    ctx.beginPath();
+    ctx.moveTo(0.05, 0.90); ctx.lineTo(0.95, 0.90);
+    ctx.strokeStyle = 'rgba(255, 252, 242, 0.38)';
+    ctx.stroke();
+    if (style === 'colonnade' || style === 'window') {
+      var halfW = style === 'window' ? 0.13 : 0.27;
+      var bottom = style === 'window' ? 0.28 : 0.04;
+      var shoulder = style === 'window' ? 0.62 : 0.57;
+      ctx.beginPath();
+      ctx.moveTo(0.5 - halfW, bottom);
+      ctx.lineTo(0.5 - halfW, shoulder);
+      ctx.bezierCurveTo(0.5 - halfW, 0.89, 0.5 + halfW, 0.89, 0.5 + halfW, shoulder);
+      ctx.lineTo(0.5 + halfW, bottom);
+      ctx.closePath();
+      ctx.fillStyle = style === 'window' ? theme.archDark : (theme.archRecess || '#9db6b2');
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 247, 228, 0.65)';
+      ctx.lineWidth = 0.032;
+      ctx.stroke();
+      if (style === 'window') {
+        ctx.beginPath(); ctx.moveTo(0.5, bottom); ctx.lineTo(0.5, 0.75);
+        ctx.strokeStyle = theme.archFrame; ctx.lineWidth = 0.018; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  };
+
   GeoRenderer.prototype.drawCube = function (ctx, b, yaw, pitch, time, world) {
     var sceneOv = SCENE_OVERRIDES[this.sceneId];
     var theme = sceneOv || CHAPTER_THEMES[world.level.chapterId || 1] || CHAPTER_THEMES[1];
@@ -752,7 +792,7 @@
         : f.col;
       ctx.fill();
       ctx.strokeStyle = pal.stroke;
-      ctx.lineWidth = this.sceneId === 'anime' ? 1.15 : 0.9;
+      ctx.lineWidth = this.sceneId === 'anime' ? 0.85 : 0.65;
       ctx.stroke();
 
       if (b.walkable || isWalkFace || b.sliderId || b.pivotId) {
@@ -775,103 +815,12 @@
       var mx = (poly[0].x + poly[2].x) * 0.5;
       var my = (poly[0].y + poly[2].y) * 0.5;
 
-      // 童话积木城堡立面多样化装饰（拱门柱廊 / 零星暖灯小窗 / 石砌线与腰线，告别千篇一律贴窗）
+      // 共享立面组件：装饰留在侧面，路面与机关保持干净；不加载外部贴图。
       if (isDecorPillar && f.key !== 'top' && f.key !== 'bottom') {
         var faceHash = Math.abs((b.x * 7 + b.y * 13 + b.z * 5 + fi * 3) % 10);
-        var fStyle = b.decorStyle || (faceHash <= 2 ? 'colonnade' : (faceHash <= 5 ? 'window' : 'masonry'));
-        var bMidX = (poly[0].x + poly[1].x) * 0.5;
-        var bMidY = (poly[0].y + poly[1].y) * 0.5;
-        var tMidX = (poly[2].x + poly[3].x) * 0.5;
-        var tMidY = (poly[2].y + poly[3].y) * 0.5;
-
-        if (fStyle === 'colonnade') {
-          // 深邃优雅的城堡半圆拱廊洞口
-          var cwVecX = (poly[1].x - poly[0].x) * 0.28;
-          var cwVecY = (poly[1].y - poly[0].y) * 0.28;
-          var chVecX = (tMidX - bMidX) * 0.52;
-          var chVecY = (tMidY - bMidY) * 0.52;
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(bMidX - cwVecX, bMidY - cwVecY);
-          ctx.lineTo(bMidX - cwVecX + chVecX, bMidY - cwVecY + chVecY);
-          ctx.quadraticCurveTo(
-            bMidX + chVecX * 1.56, bMidY + chVecY * 1.56,
-            bMidX + cwVecX + chVecX, bMidY + cwVecY + chVecY
-          );
-          ctx.lineTo(bMidX + cwVecX, bMidY + cwVecY);
-          ctx.closePath();
-          ctx.fillStyle = theme.archRecess || 'rgba(116, 108, 148, 0.55)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 248, 236, 0.48)';
-          ctx.lineWidth = 1.0;
-          ctx.stroke();
-          ctx.restore();
-        } else if (fStyle === 'window') {
-          // 暖灯圆拱小窗 + 十字木窗格 + 迷你窗台
-          var wVecX = (poly[1].x - poly[0].x) * 0.20;
-          var wVecY = (poly[1].y - poly[0].y) * 0.20;
-          var hVecX = (tMidX - bMidX) * 0.44;
-          var hVecY = (tMidY - bMidY) * 0.44;
-          var baseX = bMidX + (tMidX - bMidX) * 0.22;
-          var baseY = bMidY + (tMidY - bMidY) * 0.22;
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(baseX - wVecX, baseY - wVecY);
-          ctx.lineTo(baseX - wVecX + hVecX, baseY - wVecY + hVecY);
-          ctx.quadraticCurveTo(
-            baseX + hVecX * 1.46, baseY + hVecY * 1.46,
-            baseX + wVecX + hVecX, baseY + wVecY + hVecY
-          );
-          ctx.lineTo(baseX + wVecX, baseY + wVecY);
-          ctx.closePath();
-          ctx.fillStyle = theme.archDark;
-          ctx.fill();
-          ctx.strokeStyle = theme.archFrame || 'rgba(130, 96, 68, 0.55)';
-          ctx.lineWidth = 1.0;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(baseX, baseY);
-          ctx.lineTo(baseX + hVecX * 1.15, baseY + hVecY * 1.15);
-          ctx.moveTo(baseX - wVecX * 0.90 + hVecX * 0.50, baseY - wVecY * 0.90 + hVecY * 0.50);
-          ctx.lineTo(baseX + wVecX * 0.90 + hVecX * 0.50, baseY + wVecY * 0.90 + hVecY * 0.50);
-          ctx.strokeStyle = theme.archFrame || 'rgba(130, 96, 68, 0.55)';
-          ctx.lineWidth = 0.8;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(baseX - wVecX * 1.16, baseY - wVecY * 1.16);
-          ctx.lineTo(baseX + wVecX * 1.16, baseY + wVecY * 1.16);
-          ctx.strokeStyle = 'rgba(255, 250, 242, 0.80)';
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-          ctx.restore();
-        } else {
-          // 柔和石砖水平腰线 + 砌缝质感（让视觉有留白与呼吸感）
-          var ledgeL = { x: poly[3].x + (poly[0].x - poly[3].x) * 0.14, y: poly[3].y + (poly[0].y - poly[3].y) * 0.14 };
-          var ledgeR = { x: poly[2].x + (poly[1].x - poly[2].x) * 0.14, y: poly[2].y + (poly[1].y - poly[2].y) * 0.14 };
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(ledgeL.x, ledgeL.y);
-          ctx.lineTo(ledgeR.x, ledgeR.y);
-          ctx.strokeStyle = 'rgba(255, 252, 246, 0.42)';
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // 塔底水粉云雾轻拂（让悬空城堡自然浮于云海，不显死板截断）
-        if (b.mistBase) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(255, 252, 248, 0.54)';
-          ctx.beginPath();
-          ctx.ellipse(bMidX, bMidY - 1, this.scale * 0.34, this.scale * 0.14, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.ellipse(bMidX - this.scale * 0.18, bMidY + 2, this.scale * 0.22, this.scale * 0.10, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
+        var facadeStyle = b.decorStyle || (faceHash < 3 ? 'colonnade' : 'plain');
+        if (facadeStyle === 'window' && faceHash % 3 !== 0) facadeStyle = 'plain';
+        this.drawClayFacade(ctx, poly, facadeStyle, theme);
       }
 
       // 装饰塔顶 / 终点圣殿城堡垛口与花坛小景
@@ -1289,7 +1238,6 @@
   GeoRenderer.prototype.render = function (ctx, state, time) {
     this.sceneId = state.sceneId || 'kids';
     if (state.screen === 'home') {
-      this.active3DWorld = null;
       this.renderHomeScreen(ctx, state, time);
       return;
     }
@@ -1513,20 +1461,6 @@
     var rawPitch = world.pitch !== undefined ? world.pitch : ISO_PITCH;
     var pitch = Math.min(Math.PI / 2, rawPitch + camPitchOff);
 
-    var useThree3D = Boolean(
-      this.threeBridge &&
-      typeof this.threeBridge.shouldRenderWorld === 'function' &&
-      this.threeBridge.shouldRenderWorld(world, state)
-    );
-    var renderedThree3D = false;
-    if (useThree3D && typeof this.threeBridge.prepareSceneFrame === 'function') {
-      renderedThree3D = Boolean(this.threeBridge.prepareSceneFrame(ctx, world, state, width, height));
-    } else if (useThree3D && typeof this.threeBridge.render === 'function') {
-      renderedThree3D = Boolean(this.threeBridge.render(ctx, world, state, width, height, state.dpr || 2, time));
-    }
-    this.active3DWorld = renderedThree3D ? world : null;
-
-    if (!renderedThree3D) {
     this.drawGhostBlocks(ctx, world, yaw, pitch);
     this.drawSliderRails(ctx, world, yaw, pitch);
 
@@ -1662,7 +1596,7 @@
       var stride = isWalking ? Math.sin(walkPhase) : 0;
       var idleBreath = (!isWalking && !isAirborne) ? Math.sin(time * 0.004) * 0.8 : 0;
       var chStyle = (SCENE_OVERRIDES[rendererSelf.sceneId] && SCENE_OVERRIDES[rendererSelf.sceneId].char) || {
-        cape: '#fffaf2', capeStroke: 'rgba(130, 108, 138, 0.35)', scarf: '#ff6b6b', hat: '#5c8dff', pom: '#ffd94a', boot: '#4a3d5c', visor: false
+        cape: '#fffaf0', capeStroke: 'rgba(130, 108, 138, 0.35)', scarf: '#e57e70', hat: '#6686c5', pom: '#f5cf70', boot: '#5e5268', visor: false
       };
 
       // 1. 可爱小短靴（走动时左右交替迈步，跳跃时俏皮收脚！）
@@ -1891,7 +1825,6 @@
         ctx.restore();
       }
     }
-    } // end if (!renderedThree3D)
 
     // 4. 顶部 HUD（两侧分离式圆形返回/重玩键 + 中央奶油磨砂大胶囊，干净精致）
     var maxW = Math.min(width - 24, 420);
@@ -2747,9 +2680,9 @@
     // 标题立体暖色投影 + 纯白主字 + 两侧微闪星芒
     ctx.font = '900 28px -apple-system, "PingFang SC", sans-serif';
     ctx.fillStyle = sceneId === 'anime' ? 'rgba(54, 48, 112, 0.32)' : 'rgba(62, 74, 118, 0.28)';
-    ctx.fillText('视界几何 3D', width / 2, heroY + 36.5);
+    ctx.fillText('浮空石阶', width / 2, heroY + 36.5);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('视界几何 3D', width / 2, heroY + 34);
+    ctx.fillText('浮空石阶', width / 2, heroY + 34);
 
     var spPulse = 5.5 + Math.sin(time * 0.005) * 1.6;
     ctx.fillStyle = '#fff3b0';
@@ -2914,7 +2847,7 @@
     }
 
     // 当前选中阶段的彩色标题条 + 糖果渐变进度条
-    var stObj = stages[selStage] || { idx: 0, name: '糖果初遇', range: [1, 10] };
+    var stObj = stages[selStage] || { idx: 0, name: '晨曦庭院', range: [1, 10] };
     var stUnlocked = isStageUnlocked(selStage);
     var stStars = getStageStars(selStage);
     var barY = sStartY + sTabH * 2 + 17;
@@ -3091,7 +3024,7 @@
             { id: 'hard', name: '困难', icon: '🔥', color: '#e65668' }
           ])
         : (state.scenes || [
-            { id: 'kids', label: '童话积木', icon: '🧸' },
+            { id: 'kids', label: '晨曦童话', icon: '🧸' },
             { id: 'anime', label: '动漫樱穹', icon: '🌸' }
           ]);
 

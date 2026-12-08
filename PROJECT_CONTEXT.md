@@ -1,33 +1,41 @@
-# 项目上下文：浮空石阶 · 空间解谜微信小游戏
+# 项目上下文：浮空石阶 · 晨曦轻量版
 
-## 1. 已敲定方向与技术栈
-- **目标平台**：微信小游戏（纯广告变现 IAA：激励视频看单步提示/跳关，重置免费），兼顾浏览器局域网直连试玩。
-- **核心玩法节奏**：
-  - **前期章节（第一章 · 浮空石阶，已完成 10 关）**：2.5D 纪念碑谷风立体画块旋转（高低差、阶梯、立体立交桥、金色开关、成对联动浮岛、$3\times3 \to 4\times4$ 立体迷城）+ 步数三星评价 + 本地存档。
-  - **后期章节规划（第二章 · 机关星盘，已有 3 关原型 `ring-scroll-demo.html`）**：同心圆画盘单指旋转与齿轮联动，作为高难度进阶章节。
-- **技术栈**：原生 ES Modules JS + 纯 HTML5 Canvas 2D（零 DOM/CSS HUD 依赖，逻辑与渲染彻底解耦）。
+- 更新日期：2026-12-08。
+- 当前开发分支：`feature/version1`，基于 `feature/version2` 的 `ac40260` 实现。
+- `feature/version2` 保留精致 Three.js / GLB 版本；本分支使用单上屏 Canvas 2D。
+- 当前版本标记：`1.0.0.32`，仅本地开发，尚未上传体验版。
 
-## 2. 规范微信小游戏目录结构
+## 产品与技术方向
+
+- 微信小游戏，同时提供浏览器预览；运行时不需要额外资源服务器。
+- 保留 V2 的 100 关定义、升降/横移机关、转桥、开关、传送门和九种正交视角。
+- 正式入口保持困难模式；浏览器可通过 `?level=1&diff=normal&view=2` 调试。
+- 公共积木使用奶油石、薄荷玉、蜜桃陶和灰紫屋顶，Canvas 绘制共享立面与柔和明暗。
+- 继续使用现有分章节集星解锁、本地存档、双指缩放/平移、教学和通关结算。
+- 关卡分包 `pkgLevels` 按需加载；Three.js、GLB、模型分包及建模素材不参与本分支上传。
+- 原生 JS，CommonJS / 浏览器 UMD 双入口，渲染与规则分离。
+
+## 当前入口与核心文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `game.js`、`src/main.js` | 微信与浏览器启动入口 |
+| `play.html`、`geo3d.html` | 本地 Canvas 试玩入口 |
+| `src/geo3d/geoMain.js` | 交互、镜头、选关和存档 |
+| `src/geo3d/geoEngine.js` | 沿用 V2 空间连通、机关和求解器 |
+| `src/geo3d/geoRenderer.js` | 公共 Canvas 积木、角色、主题与 HUD |
+| `subpackages/levels/geoLevels.js` | 100 关三档难度定义 |
+| `src/platform/adapter.js` | 微信 / 浏览器 Canvas、触控和分包适配 |
+| `HANDOFF_VERSION1.md` | 轻量版变更、验证与运行说明 |
+
+## 验证
+
+```sh
+node tools/verify_lightweight.js
+node tools/auto_subpackage.js
+python3 -m http.server 8766 --bind 127.0.0.1
 ```
-├── game.json                     # 微信小游戏竖屏配置
-├── project.config.json           # 微信开发者工具工程配置（ES6 原生支持）
-├── game.js                       # 微信小游戏主入口
-├── play.html                     # 浏览器/局域网试玩入口（复用同一套 src/）
-├── index.html                    # 局域网试玩导航页
-├── src/
-│   ├── platform/adapter.js       # wx API 与浏览器 API 适配层（Canvas/触控/震动/存档/激励广告钩子）
-│   ├── data/levels.js            # 第一章 10 个递进关卡与三星步数阈值
-│   ├── core/isoEngine.js         # 纯逻辑引擎（旋转、联动组、高度+方向+开关连通校验、星级计算）
-│   ├── core/solver.js            # 单步提示与离线验关求解器
-│   ├── audio/sound.js            # Web Audio 合成音效（旋转/联动共鸣/开关/提示/通关）
-│   ├── render/isoRenderer.js     # 纯 Canvas 2.5D 立体建筑渲染器
-│   ├── render/hudRenderer.js     # 纯 Canvas 磨砂三星 HUD、选关面板与通关弹窗
-│   └── main.js                   # 主控制器与主循环
-└── tools/
-    └── verify_levels.mjs         # Node.js 离线验关脚本
-```
 
-## 3. 下一步建议
-1. 用微信开发者工具（小游戏模式）直接导入 `/Users/mac/code/game` 真机扫码测试。
-2. 在 `src/platform/adapter.js` 的 `showRewardedHintAd` 中填入微信激励视频 `adUnitId`。
-3. 将 `ring-scroll-demo.html` 拆入 `src/chapters/ring/` 作为第二章高难模式。
+浏览器访问 `http://127.0.0.1:8766/play.html`。微信开发者工具导入项目目录，使用小游戏模式。
+
+素材和旧 3D 源码保留供参考，项目目录大小不等于上传包大小。当前按排除规则统计总计约 418 KB；实际编译包大小及真机性能需在微信开发者工具核实。

@@ -1,5 +1,5 @@
 // ============================================================================
-// 《视界几何 3D》统一控制器（100 关三阶段：平面 1-30 / 水平 31-60 / 360° 61-100）
+// 《浮空石阶》轻量控制器（1–30 水平旋转 / 31–100 全视角空间解谜）
 // 支持实拖 3D 滑块、四向墙面重力行走、多点中性磁吸、100 关分组选关与存档
 // ============================================================================
 (function (root, factory) {
@@ -16,25 +16,14 @@
     }
   }
   var geoRen = isCJS ? require('./geoRenderer.js') : root.Geo3D.renderer;
-  var geoThree = null;
-  var geoThreeLoadErr = '';
-  if (isCJS) {
-    try { geoThree = require('./geoThreeScene.js'); } catch (eThree) {
-      geoThree = null;
-      geoThreeLoadErr = 'load_threeScene_err:' + (eThree && eThree.message ? eThree.message : eThree);
-      if (typeof console !== 'undefined' && console.warn) console.warn('[Geo3D]', geoThreeLoadErr);
-    }
-  } else {
-    geoThree = (root.Geo3D && root.Geo3D.threeScene) || null;
-  }
-  var exp = factory(adapter, soundMod, geoEng, geoLvls, geoRen, geoThree, geoThreeLoadErr);
+  var exp = factory(adapter, soundMod, geoEng, geoLvls, geoRen);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exp;
   } else {
     root.Geo3D = root.Geo3D || {};
     root.Geo3D.main = exp;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (adapter, soundMod, geoEng, geoLvls, geoRen, geoThree, geoThreeLoadErr) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (adapter, soundMod, geoEng, geoLvls, geoRen) {
   var GEO_STORAGE_PREFIX = 'geo3d_stars_v3_';
   var LEGACY_V2_KEY = 'geo3d_stars_100_v2';
   var LEGACY_STORAGE_KEY = 'geo3d_cleared_100_v1';
@@ -43,7 +32,7 @@
   var GUIDE_SEEN_KEY = 'geo3d_guide_seen_v1';
   var STAGE_REQ_STARS = 22;
   var SCENES = [
-    { id: 'kids',  name: '童话', icon: '🧸', label: '童话积木' },
+    { id: 'kids',  name: '童话', icon: '🧸', label: '晨曦童话' },
     { id: 'anime', name: '动漫', icon: '🌸', label: '动漫樱穹' }
   ];
   var DIFFICULTIES = [
@@ -53,7 +42,7 @@
   ];
   var DIFF_MAP = { easy: DIFFICULTIES[0], normal: DIFFICULTIES[1], hard: DIFFICULTIES[2] };
   var STAGES = [
-    { idx: 0, name: '糖果初遇', range: [1, 10],   diffTag: 'Lv.1 · 启程探索',   sub: '熟悉等轴视角与糖果机关' },
+    { idx: 0, name: '晨曦庭院', range: [1, 10],   diffTag: 'Lv.1 · 启程探索',   sub: '探索等轴视角与旋转机关' },
     { idx: 1, name: '彩虹阶梯', range: [11, 20],  diffTag: 'Lv.2 · 难度升级 ↑', sub: '双视角折返 · 复合滑块机关' },
     { idx: 2, name: '风车花廊', range: [21, 30],  diffTag: 'Lv.3 · 难度升级 ↑', sub: '悬臂转轮 · 多段错位长廊' },
     { idx: 3, name: '云海浮岛', range: [31, 40],  diffTag: 'Lv.4 · 维度跃迁 ↑', sub: '开启 360° 与正顶视降维跨越' },
@@ -72,7 +61,7 @@
     { id: 3, key: 'full360',    name: '暮光星穹', range: [66, 100], desc: '66~100 关 · 埃舍尔大师圣殿' }
   ];
   var LIGHT_LEVEL_NAMES = [
-    '视界初启','方塔回环','彼降此连','移山见桥','穿门望崖','双塔双印','螺旋凌虚','四向迷庭','折返双视','镜影圣宫',
+    '视界初启','方塔回环','彼降此连','移山见桥','穿门望崖','回旋星廊','螺旋凌虚','四向迷庭','折返双视','镜影圣宫',
     '流门错位','跷板云桥','旋门跨崖','纵横幻廊','暗门映月','双衡天门','中层悬桥','移山启门','双层错塔','双界幻宫',
     '旋翼对映','同轴云阶','折光双轨','登壁望岳','穿壁错位','悬壁移门','转角幻桥','壁衡云塔','双塔壁行','视界终章',
     '俯瞰降维','天盖遮顶','顶视门扉','云巅跷板','旋枢俯望','双印天穹','错层俯桥','流门顶视','俯仰回环','穹顶圣宫',
@@ -101,8 +90,8 @@
   function createGeoController(platform, sound, onExitHome) {
     var renderer = new geoRen.GeoRenderer();
     var levelsMod = geoLvls || ((typeof globalThis !== 'undefined' && globalThis.Geo3D && globalThis.Geo3D.levels) || null);
-    // 浏览器快捷预览参数（微信真机无 location.search 自动跳过；?level=N&diff=easy|normal|hard&view=0..3&three=1）
-    var urlParams = { level: 0, diff: '', view: -1, three: false, test: false };
+    // 浏览器快捷预览参数（微信真机无 location.search 自动跳过；?level=N&diff=easy|normal|hard&view=0..3）
+    var urlParams = { level: 0, diff: '', view: -1, test: false };
     if (typeof window !== 'undefined' && window.location && window.location.search) {
       var qs = window.location.search;
       var mLv = /[?&]level=(\d+)/.exec(qs);
@@ -111,55 +100,10 @@
       if (mDf) urlParams.diff = mDf[1];
       var mVw = /[?&]view=([0-3])/.exec(qs);
       if (mVw) urlParams.view = parseInt(mVw[1], 10);
-      urlParams.three = /[?&](?:three|preview3d)=1(?:&|$)/.test(qs);
       urlParams.test = /[?&]test=1(?:&|$)/.test(qs);
     }
-    var threeSurface = (typeof platform.createWebGLSurface === 'function') ? platform.createWebGLSurface() : null;
-    var threeSession = null;
-    var threeInitFailed = false;
-    var threeErrorMsg = geoThreeLoadErr || ((typeof platform.getThreeDiag === 'function') ? platform.getThreeDiag() : '');
-    if (geoThree && typeof geoThree.isSupported === 'function' && geoThree.isSupported() && threeSurface && threeSurface.canvas) {
-      try {
-        threeSession = geoThree.createSession(
-          threeSurface.canvas,
-          platform.createOffscreenCanvas,
-          threeSurface.context,
-          threeSurface.uiCanvas,
-          threeSurface.bgCanvas
-        );
-      } catch (eSes) {
-        threeSession = null;
-        threeErrorMsg = 'createSession_err:' + (eSes && eSes.message ? eSes.message : eSes);
-      }
-      if (!threeSession) {
-        threeInitFailed = true;
-        if (!threeErrorMsg) threeErrorMsg = 'createSession_null';
-        if (typeof console !== 'undefined' && console.warn) console.warn('[Geo3D]', threeErrorMsg);
-      } else {
-        renderer.setThreeBridge({
-          shouldRenderWorld: function (w) {
-            if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
-            // 默认对已确认渲染的第 1~6 关启用 Three.js；带 ?three=1 参数可按需预览后续关卡
-            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || w.level.id === 4 || w.level.id === 5 || w.level.id === 6 || urlParams.three;
-          },
-          prepareSceneFrame: function (uiCtx, w, st, width, height) {
-            if (threeInitFailed || !threeSession) return false;
-            if (threeSurface.isPrimaryWebGL && threeSurface.bgCtx && threeSurface.uiCanvas) {
-              threeSurface.bgCtx.clearRect(0, 0, width, height);
-              threeSurface.bgCtx.drawImage(threeSurface.uiCanvas, 0, 0, width, height);
-              uiCtx.clearRect(0, 0, width, height);
-              return true;
-            }
-            return false;
-          },
-          hitTestBlock: function (px, py, w) {
-            return threeSession ? threeSession.hitTestBlock(px, py, w) : null;
-          }
-        });
-      }
-    }
     var chapters = (levelsMod && levelsMod.GEO_CHAPTERS) || LIGHT_CHAPTERS;
-    var diffId = 'hard';
+    var diffId = urlParams.diff || 'hard';
     var levels = levelsMod
       ? (typeof levelsMod.getLevelsForDifficulty === 'function' ? levelsMod.getLevelsForDifficulty(diffId) : levelsMod.GEO_LEVELS)
       : buildLightLevelsMeta();
@@ -216,7 +160,7 @@
       });
     }
 
-    // 仅保留困难模式独立存档
+    // 正式入口保持困难模式；浏览器难度预览使用各自存档。
     function loadStarsForDiff(dId) {
       var m = platform.getStorage(GEO_STORAGE_PREFIX + dId, null);
       if (m && typeof m === 'object') return m;
@@ -225,7 +169,7 @@
     var starsByDiff = {
       hard: loadStarsForDiff('hard')
     };
-    var starsMap = starsByDiff.hard;
+    var starsMap = diffId === 'hard' ? starsByDiff.hard : loadStarsForDiff(diffId);
 
     var screen = 'home'; // 'home' | 'play'
     var homeModal = null; // null | 'diff' | 'scene' | 'guide'
@@ -358,10 +302,10 @@
 
     function getSharePayload() {
       var tot = getTotalStars();
-      var sceneName = sceneId === 'anime' ? '动漫樱穹' : '童话积木';
+      var sceneName = sceneId === 'anime' ? '动漫樱穹' : '晨曦童话';
       var title = tot > 0
-        ? ('我在《视界几何 3D》' + sceneName + '世界集齐了 ' + tot + ' ★！你能超过我吗？')
-        : ('《视界几何 3D》童话/动漫双界立体解谜，快来一起闯 100 关！');
+        ? ('我在《浮空石阶》' + sceneName + '世界集齐了 ' + tot + ' ★！你能超过我吗？')
+        : ('《浮空石阶》童话/动漫双界立体解谜，快来一起闯 100 关！');
       return { title: title, query: 'scene=' + sceneId };
     }
 
@@ -683,9 +627,6 @@
       titleTap.count = 0;
       var par = getLevelPar(lv);
       world = geoEng.createWorld(lv);
-      if (lv && lv.id === 1 && !lv.isTestLevel && (!threeSession || threeInitFailed) && threeErrorMsg && threeErrorMsg !== 'ok') {
-        world.level = Object.assign({}, lv, { tip: 'WebGL未启用(' + threeErrorMsg + ')，已回退2D' });
-      }
       world.parMoves = par;
       world.maxMoves = getLevelMaxMoves(par);
       world.earnedStars = 0;
@@ -694,7 +635,7 @@
       var newStage = isTestLv ? homeStageIdx : Math.floor((lv.id - 1) / 10);
       if (!isTestLv) homeStageIdx = newStage;
       var s = platform.getSize();
-      renderer.updateLayout(s.width, s.height, world);
+      renderer.updateLayout(s.width, s.height, world, s);
       if (playStageIntro && !isTestLv) {
         stageIntro.active = true;
         stageIntro.timer = stageIntro.duration;
@@ -705,17 +646,16 @@
         stageIntro.timer = 0;
       }
       if (!isTestLv) lastPlayedStageIdx = newStage;
-      var isBespoke3D = Boolean(lv && !isTestLv && (lv.id === 1 || lv.id === 2 || lv.id === 3 || lv.id === 4 || lv.id === 5 || lv.id === 6));
+      // 统一 Canvas 取景：直接进入谜题态，保持投影角度与连通判定一致。
       camView.overview = false;
-      // 第 1/2 关使用“完整设计图城堡 -> 轻柔拆散”叙事开场，保持正等轴视角与标准取景不歪斜
-      camView.introTimer = isBespoke3D ? 0 : (renderer.isCorridor ? 1.85 : 1.35);
-      camView.zoom = isBespoke3D ? 1.0 : (renderer.isCorridor ? 0.72 : 0.78);
+      camView.introTimer = 0;
+      camView.zoom = 1.0;
       camView.userZoom = 1.0;
       camView.panX = 0;
       camView.panY = 0;
       camView.targetPanX = 0;
       camView.targetPanY = 0;
-      camView.pitchOffset = isBespoke3D ? 0 : 0.34;
+      camView.pitchOffset = 0;
       camView.focusMix = 0;
       getZoomBounds();
     }
@@ -776,7 +716,7 @@
     function onResize() {
       wake(15);
       var s = platform.getSize();
-      renderer.updateLayout(s.width, s.height, world);
+      renderer.updateLayout(s.width, s.height, world, s);
     }
 
     function onPointerDown(pt) {
@@ -1263,10 +1203,6 @@
           isLevelUnlocked: isLevelUnlocked,
           homeToast: homeToast
         }, now);
-        if (threeSession && threeSurface && threeSurface.isPrimaryWebGL) {
-          threeSurface.resize(s.width, s.height, s.dpr);
-          threeSession.present2DOnly(s.width, s.height, s.dpr);
-        }
         return;
       }
 
@@ -1325,14 +1261,13 @@
       camView.userZoom = Math.max(zBounds.min, Math.min(zBounds.max, camView.userZoom));
       clampPan();
       var inOverview = camView.overview || camView.introTimer > 0.25;
-      var baseNormalZoom = renderer.isCorridor ? 1.12 : 1.0;
+      var baseNormalZoom = 1.0;
       var targetZoom = inOverview
         ? (renderer.isCorridor ? 0.74 : 0.78)
         : (baseNormalZoom * camView.userZoom);
       var targetPitchOff = inOverview ? 0.30 : 0;
-      // 放大或双指平移时始终锁定 3D 旋转中心轴为建筑固定几何中心 center3D（targetFocus = 0），绝不偏移转轴
-      var hasUserOffset = camView.userZoom > 1.02 || Math.abs(camView.targetPanX) > 1 || Math.abs(camView.targetPanY) > 1;
-      var targetFocus = (!inOverview && renderer.isCorridor && !hasUserOffset) ? 0.36 : 0;
+      // 默认保持全关取景与固定旋转轴；局部观察交由玩家缩放、双指平移。
+      var targetFocus = 0;
       var targetPX = inOverview ? 0 : camView.targetPanX;
       var winShowcaseLift = (world.won && !(world.winModalDelay > 0)) ? -Math.round(s.height * 0.115) : 0;
       var targetPY = inOverview ? 0 : (camView.targetPanY + winShowcaseLift);
@@ -1372,14 +1307,6 @@
         tapRipple: tapRipple.t > 0 ? tapRipple : null
       };
       renderer.render(ctx, playStateObj, now);
-      if (threeSession && threeSurface && threeSurface.isPrimaryWebGL) {
-        threeSurface.resize(s.width, s.height, s.dpr);
-        if (renderer.active3DWorld) {
-          threeSession.render(world, playStateObj, s.width, s.height, s.dpr, now);
-        } else {
-          threeSession.present2DOnly(s.width, s.height, s.dpr);
-        }
-      }
     }
 
     // 启动默认进入全新设计的童话首页；支持 URL 快捷直达关卡/难度/视角以加速预览验收

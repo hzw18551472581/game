@@ -1,5 +1,5 @@
 {
-  "description": "浮空石阶 · 2.5D 立体画块旋转空间解谜微信小游戏",
+  "description": "浮空石阶 · 晨曦轻量版 · Canvas 2D 空间解谜 · 100 关",
   "setting": {
     "urlCheck": false,
     "es6": false,
@@ -87,6 +87,18 @@
       {
         "value": "release.config.json",
         "type": "file"
+      },
+      {
+        "value": "src/vendor",
+        "type": "folder"
+      },
+      {
+        "value": "src/geo3d/geoThreeScene.js",
+        "type": "file"
+      },
+      {
+        "value": "subpackages/models",
+        "type": "folder"
       }
     ],
     "include": []

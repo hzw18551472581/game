@@ -1,7 +1,7 @@
 {
   "appid": "wx3adead8d634a2485",
   "privateKeyPath": "private.wx3adead8d634a2485.key",
-  "experienceVersion": "1.0.0.31",
+  "experienceVersion": "1.0.0.32",
   "commitBeforeRelease": true,
   "pushBeforeRelease": true,
   "rules": {
