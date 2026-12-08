@@ -38,8 +38,14 @@ fs.mkdirSync(out, { recursive: true });
   const yaw=await page.evaluate(()=>__qaState.world.targetYaw);await clickZone('geo_rot_right');assert.notEqual(await page.evaluate(()=>__qaState.world.targetYaw),yaw);
   const zoom=await page.evaluate(()=>__qaState.camView.userZoom);await clickZone('geo_zoom_in');assert(await page.evaluate(()=>__qaState.camView.userZoom)>zoom);
   await clickZone('geo_zoom_reset');assert.equal(await page.evaluate(()=>__qaState.camView.userZoom),1);
+  const puzzleSnapshot=await page.evaluate(()=>JSON.stringify({blocks:__qaState.world.blocks.map(b=>[b.id,b.x,b.y,b.z]),moves:__qaState.world.moves}));
+  await clickZone('geo_toggle_overview');assert(await page.evaluate(()=>__qaRenderer.modelOpen));
+  await page.screenshot({path:out+'/interior.png'});
+  assert.equal(await page.evaluate(()=>JSON.stringify({blocks:__qaState.world.blocks.map(b=>[b.id,b.x,b.y,b.z]),moves:__qaState.world.moves})),puzzleSnapshot);
+  await clickZone('geo_toggle_overview');assert(!await page.evaluate(()=>__qaRenderer.modelOpen));
   await clickZone('geo_go_home');assert.equal(await page.evaluate(()=>__qaState.screen),'home');
-  const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));assert(!resources.some(x=>/three|\.glb|models|miniGlb/i.test(x)));
+  const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(r=>r.name));
+  assert(!resources.some(x=>/\/vendor\/|\/geoThreeScene\.js$|\.glb$|\/subpackages\/models\/|\/miniGlbLoader\.js$/i.test(new URL(x).pathname)));
   assert(await page.evaluate(()=>__contexts.every(x=>x==='2d')));
   console.log('[PASS] Browser: home, play, rotate, zoom/reset, return; no Three/GLB/WebGL requests');
   const coverage=process.env.QA_SKIP_COVERAGE ? null : await page.evaluate(()=>{

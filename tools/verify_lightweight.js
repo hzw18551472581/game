@@ -156,6 +156,22 @@ for (const difficulty of ['easy', 'normal', 'hard']) {
 }
 console.log('[PASS] 300 level definitions; ' + renderCount + ' finite Canvas renders across phone/tablet and orthographic views');
 
+const modelWorld = engine.createWorld(levelsModule.getLevelsForDifficulty('hard')[0]);
+const modelRenderer = new Renderer();
+const modelState = { screen: 'play', width: 390, height: 844, sceneId: 'kids',
+  world: modelWorld, levels: levelsModule.getLevelsForDifficulty('hard'), starsMap: {},
+  camView: { zoom: 1, pitchOffset: 0, focusMix: 0, overview: false } };
+modelRenderer.updateLayout(390, 844, modelWorld);
+const modelSnapshot = JSON.stringify(modelWorld);
+modelRenderer.render(ctx, modelState, 2000);
+const closedHits = JSON.stringify(modelRenderer.blockHits);
+modelState.camView.overview = true;
+modelRenderer.render(ctx, modelState, 2000);
+assert(modelRenderer.modelOpen, 'overview should expose miniature interiors');
+assert.strictEqual(JSON.stringify(modelWorld), modelSnapshot, 'model inspection must not mutate the puzzle');
+assert.strictEqual(JSON.stringify(modelRenderer.blockHits), closedHits, 'interiors must preserve touch geometry');
+console.log('[PASS] Miniature interiors preserve puzzle state and all touch polygons');
+
 for (const [difficulty, id] of [['easy', 1], ['normal', 1], ['hard', 1], ['hard', 2], ['hard', 3]]) {
   const world = engine.createWorld(levelsModule.getLevelsForDifficulty(difficulty)[id - 1]);
   const solution = engine.solveFromWorld(world, 12000);

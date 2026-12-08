@@ -3,14 +3,16 @@
 // 支持：四向垂直墙面行走、3D 滑块黄铜导轨、三阶段视角 HUD、100 关三篇分页选关弹窗
 // ============================================================================
 (function (root, factory) {
-  var exp = factory();
+  var modelKit = (typeof module !== 'undefined' && module.exports)
+    ? require('./geoModelKit.js') : root.Geo3D.modelKit;
+  var exp = factory(modelKit);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = exp;
   } else {
     root.Geo3D = root.Geo3D || {};
     root.Geo3D.renderer = exp;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (modelKit) {
   var ISO_PITCH = Math.atan(Math.SQRT1_2);
 
   // 三套公共晨曦材质：奶油石、薄荷玉、蜜桃陶与灰紫屋顶，全部由 Canvas 绘制。
@@ -315,17 +317,7 @@
       var pa = this.project3D(x0, y0, z0, yaw, pitch);
       var pb = this.project3D(x1, y1, z1, yaw, pitch);
 
-      ctx.save();
-      ctx.strokeStyle = dir < 0 ? 'rgba(182, 232, 255, 0.62)' : 'rgba(255, 236, 178, 0.58)';
-      ctx.lineWidth = 3.6;
-      ctx.lineCap = 'round';
-      ctx.setLineDash([5, 5]);
-      ctx.beginPath();
-      ctx.moveTo(pa.x, pa.y);
-      ctx.lineTo(pb.x, pb.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
+      modelKit.rail(ctx, pa, pb, this.scale);
     }
   };
 
@@ -457,9 +449,7 @@
     var z0 = b.vz - 0.5, z1 = b.vz + 0.5;
 
     // 温暖童话原木栅栏配色（动漫场景偏暖白木栏，童话场景偏蜂蜜原木栏）
-    var woodPal = this.sceneId === 'anime'
-      ? { top: '#fffaf2', left: '#e6d8cc', right: '#cbb8a8', bottom: '#a69282', stroke: 'rgba(66, 52, 68, 0.36)' }
-      : { top: '#fff2dc', left: '#e6b882', right: '#c99358', bottom: '#9e6d3b', stroke: 'rgba(92, 56, 26, 0.34)' };
+    var woodPal = modelKit.wood;
 
     var parts = [];
     var pushPart = function (px0, px1, py0, py1, pz0, pz1, pPal) {
@@ -478,6 +468,8 @@
     for (var xi = 0; xi < 2; xi++) {
       for (var zi = 0; zi < 2; zi++) {
         pushPart(xs[xi], xs[xi] + postW, y0 + 0.15, y1 + 0.10, zs[zi], zs[zi] + postW, woodPal);
+        pushPart(xs[xi] - 0.015, xs[xi] + postW + 0.015, y0 + 0.24, y0 + 0.30, zs[zi] - 0.015, zs[zi] + postW + 0.015, modelKit.brass);
+        pushPart(xs[xi] - 0.015, xs[xi] + postW + 0.015, y1 - 0.09, y1 - 0.03, zs[zi] - 0.015, zs[zi] + postW + 0.015, modelKit.brass);
       }
     }
 
@@ -601,32 +593,18 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // 圆柱表面暖光拱窗
-    var winX = pTop.x - rx * 0.22;
-    var winY = pTop.y + bodyH * 0.56;
-    var ww = Math.max(3.6, sc * 0.12);
-    var wh = Math.max(6.0, sc * 0.24);
-    ctx.beginPath();
-    ctx.moveTo(winX - ww, winY + wh * 0.5);
-    ctx.lineTo(winX - ww, winY - wh * 0.2);
-    ctx.quadraticCurveTo(winX, winY - wh * 0.72, winX + ww, winY - wh * 0.2);
-    ctx.lineTo(winX + ww, winY + wh * 0.5);
-    ctx.closePath();
-    ctx.fillStyle = theme.archDark || '#ffe9a3';
-    ctx.fill();
-    ctx.strokeStyle = theme.archFrame || '#b58a66';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(winX, winY - wh * 0.45);
-    ctx.lineTo(winX, winY + wh * 0.5);
-    ctx.moveTo(winX - ww, winY + wh * 0.08);
-    ctx.lineTo(winX + ww, winY + wh * 0.08);
-    ctx.strokeStyle = theme.archFrame || '#b58a66';
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
+    // 微缩小屋的凹入房间；俯瞰模式展开窗扇，展示后墙、家具和木地板。
+    var roomW = rx * 0.67;
+    var roomBottom = pBot.y - Math.min(bodyH * 0.16, sc * 0.15);
+    var roomTop = Math.max(pTop.y + ry * 0.6, roomBottom - Math.min(bodyH * 0.76, sc * 1.2));
+    if (roomBottom - roomTop > 2) {
+      modelKit.facade(ctx, [
+        { x: pTop.x - roomW, y: roomBottom }, { x: pTop.x + roomW, y: roomBottom },
+        { x: pTop.x + roomW, y: roomTop }, { x: pTop.x - roomW, y: roomTop }
+      ], 'colonnade', theme, this.modelOpen, Math.round(b.vx + b.vz));
+    }
 
-    // 3. 顶部圆形石台 + 环绕女墙垛口 + 薰衣草紫锥形尖塔帽
+    // 3. 顶部圆形石台 + 可从四个方向观察的微缩山墙屋顶
     ctx.beginPath();
     ctx.ellipse(pTop.x, pTop.y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fillStyle = pal.top || '#fffcf4';
@@ -635,44 +613,7 @@
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
-    if (b.decorCap === 'turret') {
-      // 前排弧形小女墙垛口（沿前缘 0..Math.PI 弧线排列）
-      for (var bi = 0; bi < 5; bi++) {
-        var ang = Math.PI * (0.12 + bi * 0.19);
-        var bx = pTop.x + Math.cos(ang) * rx * 0.86;
-        var by = pTop.y + Math.sin(ang) * ry * 0.86;
-        var mw = Math.max(4.5, rx * 0.28);
-        var mh = Math.max(4.5, sc * 0.16);
-        ctx.fillStyle = bi < 2 ? (pal.right || '#e2cba9') : (pal.top || '#fffcf4');
-        ctx.fillRect(bx - mw * 0.5, by - mh, mw, mh);
-        ctx.strokeStyle = pal.stroke || 'rgba(130, 96, 68, 0.22)';
-        ctx.lineWidth = 0.75;
-        ctx.strokeRect(bx - mw * 0.5, by - mh, mw, mh);
-      }
-      // 锥形薰衣草尖顶（从左沿 -> 塔尖 -> 右沿 -> 前弧闭合）
-      var coneY = pTop.y - sc * 0.10;
-      var coneApex = { x: pTop.x, y: coneY - sc * 0.92 };
-      var coneGrad = ctx.createLinearGradient(pTop.x - rx, 0, pTop.x + rx, 0);
-      coneGrad.addColorStop(0, '#c6cce8');
-      coneGrad.addColorStop(0.38, '#a4add9');
-      coneGrad.addColorStop(1, '#7983b5');
-      ctx.beginPath();
-      ctx.moveTo(pTop.x - rx * 0.90, coneY);
-      ctx.lineTo(coneApex.x, coneApex.y);
-      ctx.lineTo(pTop.x + rx * 0.90, coneY);
-      ctx.ellipse(pTop.x, coneY, rx * 0.90, ry * 0.84, 0, 0, Math.PI, false);
-      ctx.closePath();
-      ctx.fillStyle = coneGrad;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 252, 248, 0.55)';
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(coneApex.x, coneApex.y - 2, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffe278';
-      ctx.fill();
-    }
+    if (b.decorCap === 'turret') this.drawMiniatureRoof(ctx, b, yaw, pitch, pal);
 
     // 4. 塔身绕浮柔白云团（无 shadowBlur）
     if (b.mistBase) {
@@ -686,39 +627,43 @@
     ctx.restore();
   };
 
-  GeoRenderer.prototype.drawClayFacade = function (ctx, poly, style, theme) {
-    var ux = poly[1].x - poly[0].x, uy = poly[1].y - poly[0].y;
-    var vx = poly[3].x - poly[0].x, vy = poly[3].y - poly[0].y;
-    if (Math.abs(ux * vy - uy * vx) < 6) return;
-    ctx.save();
-    ctx.transform(ux, uy, vx, vy, poly[0].x, poly[0].y);
-    ctx.lineWidth = 0.022;
-    // 浅色檐口只描一条，避免每一层石块都出现密集砖纹。
-    ctx.beginPath();
-    ctx.moveTo(0.05, 0.90); ctx.lineTo(0.95, 0.90);
-    ctx.strokeStyle = 'rgba(255, 252, 242, 0.38)';
-    ctx.stroke();
-    if (style === 'colonnade' || style === 'window') {
-      var halfW = style === 'window' ? 0.13 : 0.27;
-      var bottom = style === 'window' ? 0.28 : 0.04;
-      var shoulder = style === 'window' ? 0.62 : 0.57;
-      ctx.beginPath();
-      ctx.moveTo(0.5 - halfW, bottom);
-      ctx.lineTo(0.5 - halfW, shoulder);
-      ctx.bezierCurveTo(0.5 - halfW, 0.89, 0.5 + halfW, 0.89, 0.5 + halfW, shoulder);
-      ctx.lineTo(0.5 + halfW, bottom);
-      ctx.closePath();
-      ctx.fillStyle = style === 'window' ? theme.archDark : (theme.archRecess || '#9db6b2');
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 247, 228, 0.65)';
-      ctx.lineWidth = 0.032;
-      ctx.stroke();
-      if (style === 'window') {
-        ctx.beginPath(); ctx.moveTo(0.5, bottom); ctx.lineTo(0.5, 0.75);
-        ctx.strokeStyle = theme.archFrame; ctx.lineWidth = 0.018; ctx.stroke();
+  GeoRenderer.prototype.drawClayFacade = function (ctx, poly, style, theme, seed) {
+    modelKit.facade(ctx, poly, style, theme, this.modelOpen, seed || 0);
+  };
+
+  GeoRenderer.prototype.drawMiniatureRoof = function (ctx, b, yaw, pitch, pal) {
+    var y = b.vy + 0.5;
+    var verts = [
+      [b.vx - 0.54, y + 0.04, b.vz - 0.54], [b.vx + 0.54, y + 0.04, b.vz - 0.54],
+      [b.vx + 0.54, y + 0.04, b.vz + 0.54], [b.vx - 0.54, y + 0.04, b.vz + 0.54],
+      [b.vx, y + 0.68, b.vz - 0.54], [b.vx, y + 0.68, b.vz + 0.54]
+    ];
+    var self = this;
+    var pts = verts.map(function (v) { return self.project3D(v[0], v[1], v[2], yaw, pitch); });
+    var cp = Math.cos(pitch), camX = cp * Math.cos(yaw), camZ = cp * Math.sin(yaw), camY = Math.sin(pitch);
+    var faces = [
+      { ids: [0, 3, 5, 4], dot: -0.64 * camX + 0.54 * camY, col: '#b5b1c8' },
+      { ids: [4, 5, 2, 1], dot: 0.64 * camX + 0.54 * camY, col: '#958ca8' },
+      { ids: [0, 4, 1], dot: -camZ, col: pal.left },
+      { ids: [3, 2, 5], dot: camZ, col: pal.right }
+    ];
+    faces.forEach(function (f) {
+      f.depth = f.ids.reduce(function (sum, id) { return sum + pts[id].depth; }, 0) / f.ids.length;
+    });
+    faces.sort(function (a, c) { return a.depth - c.depth; });
+    for (var i = 0; i < faces.length; i++) {
+      var f = faces[i];
+      if (f.dot <= 0.005) continue;
+      modelKit.polygon(ctx, f.ids.map(function (id) { return pts[id]; }), f.col, 'rgba(255, 249, 234, 0.72)', 0.7);
+      if (f.ids.length === 3) {
+        var g = f.ids.map(function (id) { return pts[id]; });
+        var cx = (g[0].x + g[1].x + g[2].x) / 3, cy = (g[0].y + g[1].y + g[2].y) / 3;
+        ctx.beginPath(); ctx.arc(cx, cy, Math.max(1.0, this.scale * 0.055), 0, Math.PI * 2);
+        ctx.fillStyle = '#f1d69e'; ctx.fill();
       }
     }
-    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(pts[4].x, pts[4].y); ctx.lineTo(pts[5].x, pts[5].y);
+    ctx.strokeStyle = '#e8d4ad'; ctx.lineWidth = 1.1; ctx.stroke();
   };
 
   GeoRenderer.prototype.drawCube = function (ctx, b, yaw, pitch, time, world) {
@@ -791,6 +736,7 @@
         ? (b.role === 'switch' && swActive ? (isGroupB ? '#d4fff8' : '#fff0a8') : pal.top)
         : f.col;
       ctx.fill();
+      modelKit.finish(ctx, poly, f.key === 'top');
       ctx.strokeStyle = pal.stroke;
       ctx.lineWidth = this.sceneId === 'anime' ? 0.85 : 0.65;
       ctx.stroke();
@@ -815,39 +761,29 @@
       var mx = (poly[0].x + poly[2].x) * 0.5;
       var my = (poly[0].y + poly[2].y) * 0.5;
 
+      if (b.sliderId || b.pivotId) {
+        var mechanismPhase = 0;
+        for (var mi = 0; mi < world.sliders.length; mi++) {
+          if (world.sliders[mi].id === b.sliderId) mechanismPhase = world.sliders[mi].visualPos || 0;
+        }
+        for (var mp = 0; mp < world.pivots.length; mp++) {
+          if (world.pivots[mp].id === b.pivotId) mechanismPhase = world.pivots[mp].rot * Math.PI * 0.5;
+        }
+        modelKit.mechanicalFace(ctx, poly, f.key === 'top', mechanismPhase, Boolean(b.pivotId));
+      }
+
       // 共享立面组件：装饰留在侧面，路面与机关保持干净；不加载外部贴图。
       if (isDecorPillar && f.key !== 'top' && f.key !== 'bottom') {
         var faceHash = Math.abs((b.x * 7 + b.y * 13 + b.z * 5 + fi * 3) % 10);
         var facadeStyle = b.decorStyle || (faceHash < 3 ? 'colonnade' : 'plain');
         if (facadeStyle === 'window' && faceHash % 3 !== 0) facadeStyle = 'plain';
-        this.drawClayFacade(ctx, poly, facadeStyle, theme);
+        this.drawClayFacade(ctx, poly, facadeStyle, theme, faceHash);
       }
 
       // 装饰塔顶 / 终点圣殿城堡垛口与花坛小景
       if ((isDecorPillar || b.decorCap === 'battlement') && f.key === 'top') {
         if (b.decorCap === 'turret') {
-          var spireH = 0.72;
-          var tApex = this.project3D(b.vx, b.vy + 0.5 + spireH, b.vz, yaw, pitch);
-          var tBase = insetPoly(poly, 0.12);
-          var tCols = ['#b8c0e6', '#9ba3d1', '#7d86b8', '#a8b0dc'];
-          for (var tci = 0; tci < 4; tci++) {
-            var tp0 = tBase[tci];
-            var tp1 = tBase[(tci + 1) % 4];
-            ctx.beginPath();
-            ctx.moveTo(tp0.x, tp0.y);
-            ctx.lineTo(tp1.x, tp1.y);
-            ctx.lineTo(tApex.x, tApex.y);
-            ctx.closePath();
-            ctx.fillStyle = tCols[tci];
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(255, 252, 248, 0.45)';
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-          ctx.beginPath();
-          ctx.arc(tApex.x, tApex.y - 2, 2.3, 0, Math.PI * 2);
-          ctx.fillStyle = '#ffe278';
-          ctx.fill();
+          this.drawMiniatureRoof(ctx, b, yaw, pitch, pal);
         } else if (b.decorCap === 'battlement') {
           var crenelPts = [
             [x0 + 0.14, z0 + 0.14], [x1 - 0.14, z0 + 0.14],
@@ -911,28 +847,7 @@
       }
 
       if (isWalkFace && b.role === 'switch') {
-        // 糖果弹性按钮机关（未踩时鼓起带高光，踩下后压平发光）
-        var btnLift = swActive ? 0.5 : 2.8;
-        ctx.save();
-        ctx.beginPath();
-        ctx.ellipse(mx, my + 1.5, 7.6, 4.4, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(56, 44, 62, 0.26)';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(mx, my - btnLift, 6.8, 4.0, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isGroupB
-          ? (swActive ? '#7cf7e4' : '#35c9b6')
-          : (swActive ? '#ffe673' : '#ffbd3d');
-        ctx.fill();
-        ctx.strokeStyle = '#fffef2';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        // 糖果小高光
-        ctx.beginPath();
-        ctx.ellipse(mx - 2.0, my - btnLift - 1.1, 2.2, 1.1, -0.3, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-        ctx.fill();
-        ctx.restore();
+        modelKit.button(ctx, mx, my, this.scale, swActive, isGroupB);
       } else if (isWalkFace && b.role === 'start') {
         // 起点柔和发光星纹起跳阵（随时间微脉动，一眼识别起点位置）
         var runePulse = 0.72 + Math.sin(time * 0.004) * 0.18;
@@ -1017,11 +932,9 @@
           var cr = Math.min(8.5, this.scale * 0.24);
           var rotOff = (pvObj.rot || 0) * (Math.PI / 2) + yaw;
           ctx.save();
-          ctx.strokeStyle = '#fff7e8';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(mx, my, cr * 0.65, 0, Math.PI * 2);
-          ctx.stroke();
+          modelKit.gear(ctx, mx, my, cr, rotOff, 10);
+          ctx.strokeStyle = '#f8e9b7';
+          ctx.lineWidth = 1.6;
           for (var pin = 0; pin < 4; pin++) {
             var pa = rotOff + pin * (Math.PI / 2);
             var px = mx + Math.cos(pa) * cr;
@@ -1237,6 +1150,7 @@
 
   GeoRenderer.prototype.render = function (ctx, state, time) {
     this.sceneId = state.sceneId || 'kids';
+    this.modelOpen = Boolean(state.camView && state.camView.overview);
     if (state.screen === 'home') {
       this.renderHomeScreen(ctx, state, time);
       return;
@@ -1937,7 +1851,7 @@
       ctx.fill();
       ctx.fillStyle = '#dff6ff';
       ctx.font = '600 11px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText('✦ 全局俯瞰 · 纵览建筑长廊全貌 · 点画面返回聚焦', width / 2, topY + barH + 19.5);
+      ctx.fillText('✦ 全局俯瞰 · 展开小屋内景 · 点画面返回', width / 2, topY + barH + 19.5);
     } else if (world.level.tip) {
       var tipW = Math.min(maxW, Math.max(200, String(world.level.tip).length * 12.2 + 28));
       var tipX = (width - tipW) / 2;
