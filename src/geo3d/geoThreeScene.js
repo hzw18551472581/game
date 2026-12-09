@@ -5736,13 +5736,13 @@
         addBox(root, 0.06, 0.24, 0.06, 3.46, 1.56, bz, MAT.cream);
       });
       addStair('st1', 3, 2, 2, 'z+', matTerra6, matTerra6);
-      addBox(root, 0.96, 1.0, 0.96, 3, 1.48, 2, MAT.cream);
+      addBox(root, 0.96, 0.5, 0.96, 3, 1.23, 2, MAT.cream);
       addTile('a1', 3, 2, 3, MAT.cream, MAT.creamTop, 1.05);
 
       // 2. 西侧太阳金印龛 sw1(1,2,5)（完全敞开不遮挡，225° 与 315° 均一眼可见）
       addTile('sw1', 1, 2, 5, matSage6, matSageTop6, 1.15);
       var swPlate6 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch6);
-      swPlate6.position.set(1, 2.55, 5);
+      swPlate6.position.set(1, 2.48, 5);
       root.add(swPlate6);
       var alcoveArch6 = createHollowColonnade(1, 1.02, 1.48, 0.36, 0.90, 0.62, matSage6);
       alcoveArch6.rotation.y = Math.PI / 2;
@@ -5816,17 +5816,17 @@
       addTile('e0', 5, 2, 5, matSage6, matSageTop6, 1.05, null, eastGrp);
       addTile('e0b', 6, 2, 5, matSage6, matSageTop6, 1.05, null, eastGrp);
       addStair('st2', 6, 3, 6, 'z+', matTerra6, matTerra6, eastGrp);
-      addBox(eastGrp, 0.96, 1.5, 0.96, 6, 2.0, 6, matSage6);
       addStair('st2b', 6, 4, 7, 'z+', matTerra6, matTerra6, eastGrp);
-      addBox(eastGrp, 0.96, 2.5, 0.96, 6, 2.5, 7, matSage6);
       addTile('e1', 6, 4, 8, matSage6, matSageTop6, 0.85, null, eastGrp);
       addTile('e2', 6, 4, 9, matSage6, matSageTop6, 0.85, null, eastGrp);
 
-      // 东侧隐形阶梯与高空双轨摆渡桥下方薄荷玉支撑拱廊（内收深度消除共面穿插）
-      var eastColon1 = createHollowColonnade(2, 0.98, 2.58, 0.32, 1.72, 0.74, matSage6);
-      eastColon1.rotation.y = Math.PI / 2;
-      eastColon1.position.set(6.0, 1.24, 6.5);
-      eastGrp.add(eastColon1);
+      // 支撑拱廊逐段随楼梯升高，拱顶始终位于最低踏面下方，给行走通道留空。
+      [{ z: 6, height: 1.24 }, { z: 7, height: 2.24 }].forEach(function (support) {
+        var stairArch = createHollowColonnade(1, 0.98, support.height, 0.24, support.height * 0.66, 0.74, matSage6);
+        stairArch.rotation.y = Math.PI / 2;
+        stairArch.position.set(6.0, 1.24, support.z);
+        eastGrp.add(stairArch);
+      });
       var eastColon2 = createHollowColonnade(2, 0.98, 2.72, 0.32, 1.82, 0.74, matSage6);
       eastColon2.rotation.y = Math.PI / 2;
       eastColon2.position.set(6.0, 1.24, 8.5);
@@ -5858,7 +5858,7 @@
 
       var vortexA = buildPortalArch6('p1a', 3, 4, 9, eastGrp);
 
-      // 5. 左上高崖（虫洞 B p1b -> u0 -> st3 -> u1 -> 315° 登金顶星亭 g0 -> g）
+      // 5. 高崖折返庭院：月印与低位升降台在不同视角衔接。
       mountGlbBaseShared(root, 'lv6_upper_cliff.glb', -0.25, 6.95, 5.5, function (cg) {
         var uMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.28, 0.95, 7.6, 7), matRock6);
         uMesh.position.set(-0.25, 3.15, 5.5);
@@ -5867,18 +5867,59 @@
       addMistClusterShared(root, mistL6, -0.25, -1.0, 5.5, 3.6, 4);
       var vortexB = buildPortalArch6('p1b', 0, 7, 4, root);
       addTile('u0', 0, 7, 5, matSage6, matSageTop6, 0.72);
-      addStair('st3', 0, 8, 6, 'z+', matJadeStair6, MAT.cream, root);
-      addTile('u1', 0, 8, 7, matSage6, matSageTop6, 0.72);
+      addTile('uWest', -1, 7, 5, matSage6, matSageTop6, 0.72);
+      addTile('uTurn', -1, 7, 6, matSage6, matSageTop6, 0.72);
+      addStair('st3', 0, 8, 6, 'x+', matJadeStair6, MAT.cream, root);
+      addTile('u1', 1, 8, 6, matSage6, matSageTop6, 0.72);
 
-      // 云端星亭悬臂拱桥（向西锚入左上高崖 lv6_upper_cliff，绝不悬空也不穿入下方中庭转桥 piv6）
-      addBox(root, 2.4, 0.46, 1.02, 1.8, 9.78, 5.0, matSage6);
+      addTile('swMoon', -1, 9, 7, matSage6, matSageTop6, 2.5, { role: 'switch' });
+      var moonPlate6 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.10, 0.76), matSunSwitch6.clone());
+      moonPlate6.material.map = makeTexture(128, function (ctx, s) {
+        ctx.fillStyle = '#b6d8c6'; ctx.fillRect(0, 0, s, s);
+        ctx.fillStyle = '#fff5c8'; ctx.beginPath(); ctx.arc(64, 64, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b6d8c6'; ctx.beginPath(); ctx.arc(78, 54, 29, 0, Math.PI * 2); ctx.fill();
+      });
+      moonPlate6.position.set(-1, 9.48, 7);
+      root.add(moonPlate6);
+      var moonMat6 = moonPlate6.material;
+      // 月龛背饰位于路面外侧，保留人物的行走净空。
+      var moonShape6 = new THREE.Shape();
+      moonShape6.moveTo(0.19, 0.33);
+      moonShape6.absarc(0, 0, 0.38, Math.PI / 3, Math.PI * 5 / 3, false);
+      moonShape6.quadraticCurveTo(-0.18, 0, 0.19, 0.33);
+      var moonRig6 = new THREE.Group();
+      moonRig6.position.set(-1, 10.25, 7.62);
+      var moonMark6 = new THREE.Mesh(new THREE.ExtrudeGeometry(moonShape6, {
+        depth: 0.055, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1, curveSegments: 14
+      }), MAT.gold);
+      moonRig6.add(moonMark6);
+      root.add(moonRig6);
+      addBox(root, 0.10, 0.58, 0.10, -1, 9.78, 7.52, matBrass6);
+
+      // 共用传动：下层渡台横移时，上层载人平台沿金色导轨升降。
+      addBox(root, 3.8, 0.46, 1.02, 2.5, 8.85, 5.0, matSage6);
       var gCantileverArch = createHollowColonnade(1, 2.2, 1.15, 0.46, 0.12, 0.92, matSage6);
-      gCantileverArch.position.set(1.75, 8.65, 5.0);
+      gCantileverArch.position.set(1.75, 7.55, 5.0);
       root.add(gCantileverArch);
-      addTile('g0', 3, 10, 5, matSage6, matSageTop6, 0.52);
-      addTile('g', 3, 10, 4, MAT.cream, MAT.creamTop, 0.56, { role: 'goal' });
+      var liftGrp6 = new THREE.Group();
+      root.add(liftGrp6);
+      addBox(liftGrp6, 0.96, 0.48, 0.96, 0, 0.26, 0, matSage6);
+      addBox(liftGrp6, 1.02, 0.08, 1.02, 0, 0.50, 0, matSageTop6);
+      [-0.44, 0.44].forEach(function (lz) {
+        addBox(liftGrp6, 0.88, 0.22, 0.12, 0, 0.62, lz, matSage6);
+        addBox(liftGrp6, 0.92, 0.06, 0.14, 0, 0.75, lz, matBrass6);
+        addBox(root, 0.10, 1.65, 0.10, 3, 9.60, 5 + lz * 1.5, matBrass6);
+      });
+      [-0.24, 0, 0.24].forEach(function (dx) {
+        var liftDot = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.04, 12), MAT.sliderDot);
+        liftDot.position.set(dx, 0.55, 0);
+        liftGrp6.add(liftDot);
+      });
+      tagMeta(liftGrp6, { id: 'g0', sliderId: 'sh6' });
+      var liftPiston6 = addBox(root, 0.28, 1, 0.28, 3, 9.05, 5, matBrass6);
+      addTile('g', 4, 10, 5, MAT.cream, MAT.creamTop, 1.65, { role: 'goal' });
       var gazebo6 = new THREE.Group();
-      gazebo6.position.set(3, 10.52, 4);
+      gazebo6.position.set(4, 10.52, 5);
       root.add(gazebo6);
       [[-0.44, -0.44], [0.44, -0.44], [-0.44, 0.44], [0.44, 0.44]].forEach(function (cp) {
         var col = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 1.56, 10), MAT.cream);
@@ -5911,7 +5952,7 @@
       tagMeta(gazebo6, { id: 'g', role: 'goal' });
 
       var starRig6 = new THREE.Group();
-      starRig6.position.set(3, 11.48, 4);
+      starRig6.position.set(4, 11.48, 5);
       root.add(starRig6);
       var starMesh6 = createGoldenStar();
       starMesh6.scale.setScalar(0.86);
@@ -5937,6 +5978,19 @@
         sync: function (world, tSec, blockById) {
           var blk = blockById['blk'];
           if (blk && blkGrp6) blkGrp6.position.set(blk.vx, blk.vy, blk.vz);
+          var lift = blockById.g0;
+          liftGrp6.visible = Boolean(lift && lift.visible);
+          liftPiston6.visible = liftGrp6.visible;
+          if (lift) {
+            liftGrp6.position.set(lift.vx, lift.vy, lift.vz);
+            var pistonHeight = Math.max(0.10, lift.vy - 8.90);
+            liftPiston6.scale.y = pistonHeight;
+            liftPiston6.position.y = 9.05 + pistonHeight * 0.5;
+          }
+          var moonOn = Boolean(world.triggeredGroups && world.triggeredGroups.starLift);
+          moonPlate6.position.y = moonOn ? 9.45 : 9.48;
+          moonPlate6.material = moonOn ? MAT.goldDone : moonMat6;
+          moonRig6.lookAt(camera.position);
 
           var pvObj = null;
           for (var pk = 0; pk < (world.pivots || []).length; pk++) {
@@ -5955,7 +6009,7 @@
           smoothEast += ((eastOn ? 1 : 0) - smoothEast) * 0.16;
           eastGrp.visible = eastOn || smoothEast > 0.03;
           eastGrp.position.y = (1 - smoothEast) * -0.9;
-          swPlate6.position.y = eastOn ? 2.515 : 2.55;
+          swPlate6.position.y = eastOn ? 2.45 : 2.48;
           swPlate6.material = eastOn ? MAT.goldDone : matSunSwitch6;
 
           if (pool6 && pool6.userData.water) {
@@ -5969,6 +6023,108 @@
           starMesh6.rotateZ(Math.sin(tSec * 1.4) * 0.14);
           haloRing6.lookAt(camera.position);
           for (var mbi = 0; mbi < mistL6.length; mbi++) mistL6[mbi].lookAt(camera.position);
+        }
+      };
+    }
+
+    // 第七关困难版，沿用已确认的低多边形预览结构和正式场景的交互入口。
+    function buildLevel7Variant(world) {
+      const T = THREE, model = new T.Group(), hits = [], platforms = Object.create(null);
+      const record = createHitRecorder(hits);
+      const boxGeo = new T.BoxGeometry(1,1,1);
+      const circleGeo = new T.CylinderGeometry(1,1,1,12);
+      const flat = function (color, metalness) {
+        return new T.MeshStandardMaterial({color: srgbCol(color), roughness: 0.78, metalness: metalness || 0});
+      };
+      const mats = {
+        cream: flat(0xf5dec1), top: flat(0xffedda), mint: flat(0xa7cbbc),
+        mintTop: flat(0xc5e4ce), peach: flat(0xe2a38d), peachTop: flat(0xf5bc9e),
+        gold: flat(0xd5a355, 0.15), stone: flat(0xbfc2ac)
+      };
+      let gate, door, stamp, goalStar, smoothRotation = null, openAmount = null;
+      scene.add(model);
+
+      function mesh(geo,mat,parent=model){const m=new T.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+      function box(x,y,z,w,h,d,mat,parent=model){const m=mesh(boxGeo,mat,parent);m.scale.set(w,h,d);m.position.set(x,y,z);return m;}
+      function cylinder(x,y,z,r,h,mat,parent=model){const m=mesh(circleGeo,mat,parent);m.scale.set(r,h,r);m.position.set(x,y,z);return m;}
+      function line(a,b,r=.025,mat=mats.gold,parent=model){const d=new T.Vector3().subVectors(b,a),m=mesh(new T.CylinderGeometry(r,r,d.length(),6),mat,parent);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;}
+      function arch(x,baseY,z,width,height,depth,opening,mat,rotation=0){const s=new T.Shape(),r=opening/2; s.moveTo(-width/2,0);s.lineTo(-width/2,height);s.lineTo(width/2,height);s.lineTo(width/2,0);s.lineTo(r,0);const archBase=height-r-.2;s.lineTo(r,archBase);s.absarc(0,archBase,r,0,Math.PI,false);s.lineTo(-r,0);s.closePath();const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:9});geo.translate(0,0,-depth/2);const m=mesh(geo,mat);m.position.set(x,baseY,z);m.rotation.y=rotation;return m;}
+      function tag(m,id){
+        const b=world.blocks.find(block=>block.id===id);
+        const meta={id:id};
+        if(b.sliderId)meta.sliderId=b.sliderId;
+        if(b.pivotId)meta.pivotId=b.pivotId;
+        record(m,meta);
+        return m;
+      }
+      function tile(b,parent=model,local=false){const g=new T.Group();parent.add(g);g.position.set(local?0:b.x,local?0:b.y,local?0:b.z);tag(box(0,.37,0,1,.22,1,b.role==='slider'?mats.mint:mats.cream,g),b.id);tag(box(0,.49,0,1.01,.06,1.01,b.role==='slider'?mats.mintTop:mats.top,g),b.id);if(b.role==='slider'){
+       [-.43,.43].forEach(z=>{tag(box(0,.66,z,.84,.05,.05,mats.gold,g),b.id);[-.33,.33].forEach(x=>box(x,.57,z,.04,.2,.04,mats.mint,g));});
+       [-.22,0,.22].forEach(x=>cylinder(x,.54,0,.044,.025,mats.gold,g));
+       }return g;}
+      function liftGuides(b){const height=b.id==='west'?3.5:(b.id==='east'?3.5:2.8),low=b.id==='west'?.5:(b.id==='east'?5.5:9.6);[-.64,.64].forEach(z=>{box(b.x,low+height/2,b.z+z,.065,height,.065,mats.gold);cylinder(b.x,low+.07,b.z+z,.11,.12,mats.cream);});box(b.x,low+height,b.z,1.13,.12,1.38,mats.cream);}
+      function makeStair(){const g=new T.Group();g.position.set(-3,5.5,1);model.add(g);for(let i=0;i<5;i++){const h=(i+1)/5,z=-.5+(i+.5)/5;tag(box(0,h/2,z,.98,h,.215,mats.peach,g),'stair');tag(box(0,h+.01,z,1,.035,.22,mats.peachTop,g),'stair');}cylinder(-3,5.37,1,.67,.16,mats.mint);cylinder(-3,5.45,1,.61,.04,mats.gold);const wheel=mesh(new T.TorusGeometry(.23,.027,6,18),mats.gold);wheel.position.set(-3.64,5.38,1);wheel.rotation.y=Math.PI/2;tag(wheel,'stair');[-1,0,1].forEach(i=>{const a=i*Math.PI/3;line(new T.Vector3(-3.64,5.38+Math.cos(a)*.23,1+Math.sin(a)*.23),new T.Vector3(-3.64,5.38-Math.cos(a)*.23,1-Math.sin(a)*.23),.017);});return g;}
+      function starShape(r=.32){const s=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.46:r;if(!i)s.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);else s.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}s.closePath();return s;}
+      function goal(b){const g=new T.Group();g.position.set(b.x,b.y+.52,b.z);model.add(g);[-.43,.43].forEach(x=>[-.43,.43].forEach(z=>{cylinder(x,.72,z,.055,1.44,mats.cream,g);}));box(0,1.47,0,1.18,.16,1.18,mats.mint,g);const roof=mesh(new T.ConeGeometry(.86,.56,4),mats.gold,g);roof.position.y=1.82;roof.rotation.y=Math.PI/4;const mark=mesh(new T.ExtrudeGeometry(starShape(.26),{depth:.04,bevelEnabled:false}),mats.gold,g);mark.position.set(0,2.35,0);goalStar=mark;return g;}
+      function architecture(level){
+       arch(-3,.15,0,2,4.92,.68,1.5,mats.cream,Math.PI/2);
+       arch(-3,-.1,0,3.1,1.27,.78,2.45,mats.mint);
+       box(-3,1.09,0,3.1,.18,.96,mats.cream);
+       box(0,1.45,0,.82,2.85,.82,mats.cream);box(0,2.99,0,1.03,.24,1.03,mats.mint);
+       box(-3,3.56,2,.9,3.18,.9,mats.cream);box(-3,2.05,2,1.15,.18,1.15,mats.mint);
+       box(-3,4.31,1,.68,2.2,.68,mats.cream);
+       arch(-4.5,4.0,-3,2.0,3.25,.82,1.3,mats.mint);
+       box(-4.5,7.1,-3,2,.2,.95,mats.cream);
+       arch(.5,8.15,-5,2.1,2.02,.82,1.3,mats.cream);
+       box(.5,10.11,-5,2.1,.18,1.02,mats.mint);
+       arch(3.2,8.7,-4,2.55,1.88,.78,1.78,mats.mint);
+       box(4,10.52,-4,.84,1.68,.84,mats.cream);
+       // 低多边形闭合底座，不使用贴图，也不给主路添加实体障碍。
+       [[-3,.12,0,2.0,.6],[-3,1.7,2,.76,.8],[-4.7,3.8,-3,1.18,.9],[.55,7.9,-5,1.3,.8]].forEach(p=>{const m=mesh(new T.CylinderGeometry(p[3],p[3]*.6,p[4],5),mats.stone);m.position.set(p[0],p[1]-p[4]/2,p[2]);});
+       // 石印亭的顶棚对应逻辑中的 roofY，阻挡不应成立的穿顶错位通路。
+       const seal=level.blocks.find(b=>b.id==='seal');[-.44,.44].forEach(x=>[-.44,.44].forEach(z=>{cylinder(seal.x+x,seal.y+1.24,seal.z+z,.045,1.4,mats.cream);}));box(seal.x,seal.y+2.01,seal.z,1.17,.16,1.17,mats.mint);box(seal.x,seal.y+2.14,seal.z,1.02,.10,1.02,mats.top);
+       stamp=cylinder(seal.x,seal.y+.48,seal.z,.34,.08,mats.gold);
+       // 石门有实体门框；机关仅抬起门板，建筑轮廓保持完整。
+       gate=new T.Group();gate.position.set(-5,7.52,-3);model.add(gate);[-.46,.46].forEach(x=>[-.46,.46].forEach(z=>box(x,.72,z,.12,1.44,.12,mats.cream,gate)));box(0,1.48,0,1.1,.16,1.1,mats.mint,gate);door=new T.Group();door.position.set(0,.62,.34);gate.add(door);box(0,0,0,.82,1.25,.10,mats.peach,door);[-.2,0,.2].forEach(x=>box(x,0,.065,.025,1.06,.04,mats.gold,door));
+       const a=new T.Vector3(-1,4.62,.67),b=new T.Vector3(-3,9.08,-3.67);line(a,b,.022);[a,b].forEach(p=>{const m=mesh(new T.TorusGeometry(.18,.025,6,16),mats.gold);m.position.copy(p);m.rotation.y=Math.PI/2;});
+      }
+      architecture(world.level);
+      const stairs = makeStair();
+      world.level.blocks.forEach(function (b) {
+        if (b.id === 'stair') return;
+        platforms[b.id] = tile(b);
+        if (b.sliderId) liftGuides(b);
+        if (b.role === 'goal') goal(b);
+      });
+      const framing = computeAutoFraming(model);
+      return {
+        mode: 'l7_hard',
+        root: model,
+        hitMeshes: hits,
+        center3D: framing.center3D,
+        frustumCfg: framing.frustumCfg,
+        wizardOffset: { x: 0, y: 0, z: 0 },
+        resetSmooth: function () { smoothRotation = null; openAmount = null; },
+        sync: function (w, tSec, blocksById) {
+          Object.keys(platforms).forEach(function (id) {
+            const b = blocksById[id];
+            if (!b) return;
+            platforms[id].position.set(b.vx, b.vy, b.vz);
+            // 门前石台始终可见，但通行和拾取由 engine 的 visible 状态控制。
+            platforms[id].visible = id === 'arch' || b.visible;
+          });
+          const pivot = w.pivots.find(function (p) { return p.id === 'stair7'; });
+          const rotation = pivot ? pivot.rot : 0;
+          if (smoothRotation === null) smoothRotation = rotation;
+          const delta = ((rotation - smoothRotation + 2) % 4 + 4) % 4 - 2;
+          smoothRotation += delta * 0.22;
+          stairs.rotation.y = -smoothRotation * Math.PI / 2;
+          const opened = Boolean(w.triggeredGroups && w.triggeredGroups.archive);
+          if (openAmount === null) openAmount = opened ? 1 : 0;
+          openAmount += ((opened ? 1 : 0) - openAmount) * 0.18;
+          door.position.y = 0.62 + 1.5 * openAmount;
+          stamp.material = opened ? MAT.goldDone : mats.gold;
+          goalStar.lookAt(camera.position);
+          goalStar.position.y = 2.35 + 0.05 * Math.sin(tSec * 2.2);
         }
       };
     }
@@ -5993,7 +6149,7 @@
         || 'normal';
       if (mode !== 'easy' && mode !== 'hard') mode = 'normal';
       var lvId = (world && world.level && !world.level.isTestLevel && world.level.id) || 0;
-      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4 || lvId === 5 || lvId === 6);
+      var isBespoke = (lvId === 1 || lvId === 2 || lvId === 3 || lvId === 4 || lvId === 5 || lvId === 6 || (lvId === 7 && mode === 'hard'));
       var key = isBespoke ? ('l' + lvId + '_' + mode) : ('g_' + lvId + '_' + mode);
 
       if (!variants[key]) {
@@ -6009,6 +6165,8 @@
           variants[key] = buildLevel5Variant(mode);
         } else if (lvId === 6) {
           variants[key] = buildLevel6Variant(mode);
+        } else if (lvId === 7 && mode === 'hard') {
+          variants[key] = buildLevel7Variant(world);
         } else {
           variants[key] = buildGenericLevelVariant(world, key);
           genericOrder.push(key);

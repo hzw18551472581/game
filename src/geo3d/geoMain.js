@@ -139,8 +139,10 @@
         renderer.setThreeBridge({
           shouldRenderWorld: function (w) {
             if (threeInitFailed || !w || !w.level || w.level.isTestLevel) return false;
-            // 默认对已确认渲染的第 1~6 关启用 Three.js；带 ?three=1 参数可按需预览后续关卡
-            return w.level.id === 1 || w.level.id === 2 || w.level.id === 3 || w.level.id === 4 || w.level.id === 5 || w.level.id === 6 || urlParams.three;
+            // 第 1~6 关和第 7 关困难版已有定制场景；?three=1 可预览其余通用场景。
+            return (w.level.id >= 1 && w.level.id <= 6)
+              || (w.level.id === 7 && w.level.difficulty === 'hard')
+              || urlParams.three;
           },
           prepareSceneFrame: function (uiCtx, w, st, width, height) {
             if (threeInitFailed || !threeSession) return false;
@@ -1451,6 +1453,15 @@
           loggedLoopErr = true;
           console.error('[Geo3D LoopError]', eLoop);
         }
+      }
+    }
+    // 先同步合成首屏，避免等待首个 requestAnimationFrame 时主屏仍是空缓冲。
+    try {
+      ctrl.updateAndRender(platform.ctx, 0, 0);
+    } catch (eFirstFrame) {
+      if (typeof console !== 'undefined' && console.error) {
+        loggedLoopErr = true;
+        console.error('[Geo3D FirstFrameError]', eFirstFrame);
       }
     }
     platform.requestFrame(loop);

@@ -39,17 +39,35 @@
     return STAIR_ROT_ORDER[(idx + ((rot % 4) + 4) % 4) % 4];
   }
 
-  // 计算旅人站在某块表面时的 3D 锚点位置（顶面 y+0.5 / 石阶 y+0.15 / 四向墙面）
+  // 带踏面规格的楼梯按实际五级模型取高度，并提前柔和抬脚跨过立面。
+  // 旧关卡未声明 stairSteps 时保留原有锚点，避免改变其美术资源的落脚位置。
+  function sampleWalkSurfaceY(b, x, z) {
+    var dx = x - b.vx, dz = z - b.vz;
+    if (Math.abs(dx) > 0.62 || Math.abs(dz) > 0.62) return null;
+    var dir = STAIR_DIRS[b.effStairDir || b.stairDir];
+    if (dir && b.stairSteps) {
+      var progress = dx * dir.x + dz * dir.z + 0.5;
+      var height = b.vy - 0.5 + b.surfaceOffset;
+      for (var i = 0; i < b.stairSteps; i++) {
+        var u = Math.max(0, Math.min(1, (progress - i / b.stairSteps + 0.12) / 0.12));
+        height += u * u * (3 - 2 * u) / b.stairSteps;
+      }
+      return height;
+    }
+    return b.vy + 0.5 + b.surfaceOffset;
+  }
+
+  // 计算旅人站在某块表面时的 3D 锚点位置。
   function getFaceSurfacePos(b) {
     if (b.effStairDir || b.stairDir) {
-      return { x: b.vx, y: b.vy + 0.15, z: b.vz, face: 'top' };
+      return { x: b.vx, y: b.stairSteps ? sampleWalkSurfaceY(b, b.vx, b.vz) : b.vy + 0.15, z: b.vz, face: 'top' };
     }
     var face = b.walkFace || 'top';
     if (face === 'right') return { x: b.vx + 0.5, y: b.vy, z: b.vz, face: 'right' };
     if (face === 'left')  return { x: b.vx - 0.5, y: b.vy, z: b.vz, face: 'left' };
     if (face === 'front') return { x: b.vx, y: b.vy, z: b.vz + 0.5, face: 'front' };
     if (face === 'back')  return { x: b.vx, y: b.vy, z: b.vz - 0.5, face: 'back' };
-    return { x: b.vx, y: b.vy + 0.5, z: b.vz, face: 'top' };
+    return { x: b.vx, y: b.vy + 0.5 + b.surfaceOffset, z: b.vz, face: 'top' };
   }
 
   function createWorld(levelDef) {
@@ -70,6 +88,8 @@
         walkFace: b.walkFace || 'top', // 'top' | 'right' | 'left' | 'front' | 'back'
         stairDir: b.stairDir || null,  // 'x+' | 'x-' | 'z+' | 'z-'
         effStairDir: b.stairDir || null,
+        stairSteps: b.stairSteps || 0,
+        surfaceOffset: b.surfaceOffset || 0,
         decor: b.decor || null,        // 'arch' | 'spire' | null
         decorShape: b.decorShape || null,
         decorStyle: b.decorStyle || null,
@@ -915,6 +935,13 @@
           world.playerPos.x = sa.x + (sb.x - sa.x) * u;
           world.playerPos.y = sa.y + (sb.y - sa.y) * u;
           world.playerPos.z = sa.z + (sb.z - sa.z) * u;
+          if (a.stairSteps || b2.stairSteps || a.surfaceOffset || b2.surfaceOffset) {
+            var fromY = sampleWalkSurfaceY(a, world.playerPos.x, world.playerPos.z);
+            var toY = sampleWalkSurfaceY(b2, world.playerPos.x, world.playerPos.z);
+            if (fromY !== null || toY !== null) {
+              world.playerPos.y = Math.max(fromY === null ? -Infinity : fromY, toY === null ? -Infinity : toY);
+            }
+          }
         }
       }
       if (world.walkSeg) {

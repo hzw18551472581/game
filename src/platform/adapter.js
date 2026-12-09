@@ -185,6 +185,9 @@
       }
       if (!mainGlCtx && !threeDiag) threeDiag = 'webgl_ctx_null';
       if (mainGlCtx) {
+        // 不透明 WebGL 缓冲默认全黑；在场景/材质初始化及首个动画帧前先呈现天空底色。
+        mainGlCtx.clearColor(150 / 255, 201 / 255, 240 / 255, 1);
+        mainGlCtx.clear(mainGlCtx.COLOR_BUFFER_BIT);
         // 部分开发者工具模拟器 getContextAttributes() 返回空对象，补全兜底防 Three.js 读取 .alpha 报错
         var rawAttrs = null;
         try { rawAttrs = typeof mainGlCtx.getContextAttributes === 'function' ? mainGlCtx.getContextAttributes() : null; } catch (eAttr) {}

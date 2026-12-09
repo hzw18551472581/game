@@ -1283,8 +1283,8 @@
       }
 
       case 6: {
-        // 第 6 关 · 回旋星廊（一机多用：中央 L 型转桥 piv6 三度复用 + 高空双轨摆渡 sh6 往返载人 + 虫洞传送 + 315° 登顶星亭）
-        tip = '中庭星廊三度回旋，高空双轨渡渊登塔';
+        // 第 6 关 · 回旋星廊：日月双印、双视角折返，渡台与星亭升降台共用 sh6。
+        tip = '日月双印启星廊，回旋渡台升星亭';
         initView = 2;
         sliders = [{ id: 'sh6', axis: 'x', min: 0, max: 1, init: 0 }];
         pivots  = [{ id: 'piv6', cx: 3, cz: 5, init: 0 }];
@@ -1309,18 +1309,53 @@
           { id: 'e2',  x: 6, y: 4, z: 9, hiddenGroup: 'eastArch', color: 'sage' },
           { id: 'blk', x: 4, y: 4, z: 9, role: 'slider', sliderId: 'sh6', hiddenGroup: 'eastArch', color: 'sage' },
           { id: 'p1a', x: 3, y: 4, z: 9, role: 'portal', portalId: 'p1', hiddenGroup: 'eastArch', color: 'sage' },
-          // 左上高崖虫洞 B(p1b) -> u0 -> st3 -> u1 -> 315° 视错觉登金顶星亭 g(3,10,4)
+          // 上层先绕至月印，再返回另一视角登上低位升降台；必须载人升高才能接星亭。
           { id: 'p1b', x: 0, y: 7, z: 4, role: 'portal', portalId: 'p1', color: 'sage' },
           { id: 'u0',  x: 0, y: 7, z: 5, color: 'sage' },
-          { id: 'st3', x: 0, y: 8, z: 6, stairDir: 'z+', color: 'sage' },
-          { id: 'u1',  x: 0, y: 8, z: 7, color: 'sage' },
-          { id: 'g0',  x: 3, y: 10, z: 5, color: 'sage' },
-          { id: 'g',   x: 3, y: 10, z: 4, role: 'goal', color: 'cream', decorCap: 'battlement' }
+          { id: 'uWest', x: -1, y: 7, z: 5, color: 'sage' },
+          { id: 'uTurn', x: -1, y: 7, z: 6, color: 'sage' },
+          { id: 'st3', x: 0, y: 8, z: 6, stairDir: 'x+', color: 'sage' },
+          { id: 'u1',  x: 1, y: 8, z: 6, color: 'sage' },
+          { id: 'swMoon', x: -1, y: 9, z: 7, role: 'switch', switchGroup: 'starLift', color: 'sage' },
+          { id: 'g0',  x: 3, y: 9, z: 5, role: 'slider', sliderId: 'sh6', sliderAxis: 'y', hiddenGroup: 'starLift', color: 'sage' },
+          { id: 'g',   x: 4, y: 10, z: 5, role: 'goal', color: 'cream', decorCap: 'battlement' }
         ];
+        blocks.forEach(function (b) {
+          b.surfaceOffset = b.stairDir ? 0.0275 : (b.role === 'pivot' ? 0.05 : (b.role === 'slider' ? 0.04 : 0.02));
+          if (b.stairDir) b.stairSteps = 5;
+        });
         break;
       }
 
       case 7: {
+        // 已确认的第七关困难版：保留预览的坐标与机关，不叠加随机支柱或岔路。
+        if (diffId === 'hard') {
+          return {
+            id: 7, chapterId: 1, cameraMode: 'horizontal', difficulty: 'hard',
+            name: '逆重回廊', tip: '配重此起彼落，回廊另有归路',
+            initView: 2, initYaw: 5 * Math.PI / 4, initPitch: ISO_PITCH, parMoves: 19,
+            sliders: [{"id": "cw7", "axis": "y", "min": 0, "max": 2, "init": 0}],
+            pivots: [{"id": "stair7", "cx": -3, "cz": 1, "init": 0}],
+            blocks: [
+            {"id": "s", "x": -4, "y": 1, "z": 0, "role": "start", "surfaceOffset": 0.02},
+            {"id": "a0", "x": -3, "y": 1, "z": 0, "surfaceOffset": 0.02},
+            {"id": "a1", "x": -2, "y": 1, "z": 0, "surfaceOffset": 0.02},
+            {"id": "west", "x": -1, "y": 1, "z": 0, "role": "slider", "sliderId": "cw7", "surfaceOffset": 0.02},
+            {"id": "landing", "x": 0, "y": 3, "z": 0, "surfaceOffset": 0.02},
+            {"id": "entry", "x": -3, "y": 5, "z": 2, "surfaceOffset": 0.02},
+            {"id": "stair", "x": -3, "y": 6, "z": 1, "stairDir": "z+", "role": "pivot", "pivotId": "stair7", "surfaceOffset": 0.0275, "stairSteps": 5},
+            {"id": "seal", "x": -2, "y": 6, "z": 1, "role": "switch", "switchGroup": "archive", "roofY": 8, "surfaceOffset": 0.02},
+            {"id": "exit", "x": -3, "y": 5, "z": 0, "surfaceOffset": 0.02},
+            {"id": "arch", "x": -5, "y": 7, "z": -3, "hiddenGroup": "archive", "surfaceOffset": 0.02},
+            {"id": "turn", "x": -4, "y": 7, "z": -3, "surfaceOffset": 0.02},
+            {"id": "east", "x": -3, "y": 8, "z": -3, "role": "slider", "sliderId": "cw7", "sliderDir": -1, "surfaceOffset": 0.02},
+            {"id": "crown", "x": 0, "y": 10, "z": -5, "surfaceOffset": 0.02},
+            {"id": "crown2", "x": 1, "y": 10, "z": -5, "surfaceOffset": 0.02},
+            {"id": "spireDeck", "x": 3, "y": 12, "z": -4, "role": "slider", "surfaceOffset": 0.02, "sliderId": "cw7", "sliderDir": -1},
+            {"id": "g", "x": 4, "y": 11, "z": -4, "role": "goal", "surfaceOffset": 0.02}
+            ]
+          };
+        }
         // 螺旋云端长廊：阶梯起廊 + 三段错位空中回廊
         tip = '螺旋云廊 · 三转入天穹';
         initView = 0;
@@ -1778,6 +1813,7 @@
       initView: initView,
       initYaw: initView * Math.PI / 2 + Math.PI / 4,
       initPitch: ISO_PITCH,
+      parMoves: id === 6 ? 16 : undefined,
       sliders: sliders,
       pivots: pivots,
       blocks: blocks
